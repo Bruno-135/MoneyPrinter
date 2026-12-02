@@ -1085,10 +1085,25 @@ gerar → pré-visualizar → PDF → mandar ao dono → publicar → editar.
       usar a configuração «Instagram + Página» (1127418353674719: ativos Instagram + Páginas,
       com `pages_show_list`), posta na Vercel como `META_CONFIG_ID`. A primeira
       (2994089474302180, só Instagram, compatível com o login do Instagram) fica como reserva.
-- [ ] Fase 3, passo 2: responder pelo painel (Direct na janela de 24 h; resposta privada a um
-      comentário, uma vez, até 7 dias), gatilhos por palavra em comentários/stories/Direct que
-      mandam o link do WhatsApp do robô, e resultados. A primeira mensagem a quem nunca falou
-      connosco continua manual.
+- [x] **Fase 3, passo 2: responder, gatilhos e resultados** — migração 0053, mesmo ecrã
+      `/painel/robo`. CHAVE DE ENVIO: HMAC do `META_APP_SECRET` (`src/lib/instagram/chave.ts`),
+      só o servidor a calcula; a base guarda o sha256 (`instagram_sistema.chave_hash`), gravado
+      pelo dono ao abrir o ecrã ou ao ligar a conta (`instagram_definir_chave`). Com ela, as
+      funções `instagram_token / _registar_saida / _contexto / _reservar / _fechar /
+      _marcar_respondido` (anon, guardadas pela chave) deixam o webhook responder sem sessão.
+      RESPONDER pelo painel (`responderInstagram`): Direct se a pessoa escreveu nas últimas
+      24 h; senão resposta privada ao comentário dela (uma vez, até 7 dias); senão o ecrã diz
+      porquê (`modoDeResposta`, testado). GATILHOS (`instagram_gatilhos`): onde escutam
+      (comentário, Direct, story, anúncio), palavras (sem acentos, palavra inteira; vazio =
+      qualquer), resposta com {nome} e {whatsapp}, resposta pública opcional nos comentários,
+      «uma vez por pessoa». O webhook devolve os ids novos e, em `after()`, `processarGatilhos`
+      escolhe (os com palavras ganham), reserva (sem duplicados se a Meta repetir), manda e
+      fecha (`instagram_gatilho_envios`). {whatsapp} = wa.me do número em `instagram_config`
+      com o texto «Olá! Vim pelo Instagram 😊». RESULTADOS: conversas, respostas automáticas e
+      falhadas (30 dias), e «vieram para o WhatsApp» = números distintos cujas mensagens
+      recebidas no WhatsApp trazem esse texto. Só se responde a quem escreveu primeiro — a
+      primeira mensagem a quem nunca falou connosco continua manual. Em modo de
+      desenvolvimento a Meta pode recusar enviar a contas sem função na app.
 
 ---
 

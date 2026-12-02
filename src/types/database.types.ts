@@ -1640,6 +1640,81 @@ export type Database = {
           payload: Json
           quando: string
           created_at: string
+          respondido_em: string | null
+          origem: 'painel' | 'gatilho' | 'instagram' | null
+        }
+        Insert: Record<string, never>
+        Update: Record<string, never>
+        Relationships: []
+      }
+      instagram_config: {
+        Row: {
+          owner_id: string
+          whatsapp_numero: string | null
+          texto_whatsapp: string
+          updated_at: string
+        }
+        Insert: {
+          owner_id?: string
+          whatsapp_numero?: string | null
+          texto_whatsapp?: string
+          updated_at?: string
+        }
+        Update: {
+          whatsapp_numero?: string | null
+          texto_whatsapp?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      instagram_gatilhos: {
+        Row: {
+          id: string
+          owner_id: string
+          nome: string
+          ativo: boolean
+          onde: string[]
+          palavras: string[]
+          resposta: string
+          resposta_publica: string | null
+          uma_vez: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          nome: string
+          ativo?: boolean
+          onde?: string[]
+          palavras?: string[]
+          resposta: string
+          resposta_publica?: string | null
+          uma_vez?: boolean
+          created_at?: string
+        }
+        Update: {
+          nome?: string
+          ativo?: boolean
+          onde?: string[]
+          palavras?: string[]
+          resposta?: string
+          resposta_publica?: string | null
+          uma_vez?: boolean
+        }
+        Relationships: []
+      }
+      instagram_gatilho_envios: {
+        Row: {
+          id: string
+          owner_id: string
+          gatilho_id: string
+          mensagem_id: string | null
+          igsid: string
+          unico: boolean
+          estado: 'a_enviar' | 'enviado' | 'falhou'
+          erro: string | null
+          created_at: string
+          enviado_em: string | null
         }
         Insert: Record<string, never>
         Update: Record<string, never>
@@ -2112,7 +2187,43 @@ export type Database = {
       };
       instagram_receber: {
         Args: { p_token: string; p_eventos: Json };
-        Returns: number;
+        Returns: Json;
+      };
+      instagram_definir_chave: {
+        Args: { p_chave: string };
+        Returns: undefined;
+      };
+      instagram_token: {
+        Args: { p_chave: string; p_conta: string };
+        Returns: { ig_id: string; token: string }[];
+      };
+      instagram_registar_saida: {
+        Args: {
+          p_chave: string;
+          p_conta: string;
+          p_evento_id: string;
+          p_tipo: string;
+          p_igsid: string;
+          p_texto: string;
+          p_origem: string;
+        };
+        Returns: undefined;
+      };
+      instagram_marcar_respondido: {
+        Args: { p_chave: string; p_mensagem: string };
+        Returns: undefined;
+      };
+      instagram_contexto: {
+        Args: { p_chave: string; p_mensagem: string };
+        Returns: Json;
+      };
+      instagram_reservar: {
+        Args: { p_chave: string; p_gatilho: string; p_mensagem: string };
+        Returns: string | null;
+      };
+      instagram_fechar: {
+        Args: { p_chave: string; p_envio: string; p_ok: boolean; p_erro: string };
+        Returns: undefined;
       };
       whatsapp_acordar: {
         Args: { p_token: string };

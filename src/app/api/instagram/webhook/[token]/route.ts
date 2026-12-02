@@ -1,8 +1,9 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { NextResponse, after, type NextRequest } from 'next/server';
 import { getServerEnv } from '@/lib/env';
 import { createClient } from '@/lib/supabase/server';
 import { ehUuid } from '@/lib/emails/uuid';
 import { assinaturaValida, lerEventos } from '@/lib/instagram/webhook';
+import { processarGatilhos } from '@/lib/instagram/responder';
 import type { Json } from '@/types/database.types';
 
 /**
@@ -17,6 +18,8 @@ import type { Json } from '@/types/database.types';
  */
 
 export const dynamic = 'force-dynamic';
+// Os gatilhos respondem depois de a Meta ter o 200 (`after`).
+export const maxDuration = 30;
 
 type Contexto = { params: Promise<{ token: string }> };
 
@@ -77,6 +80,8 @@ export async function POST(request: NextRequest, { params }: Contexto) {
     console.error('webhook do Instagram: a base recusou', error.message);
     return NextResponse.json({ status: 'error' }, { status: 500 });
   }
-  if (data === -1) return NextResponse.json({ status: 'error' }, { status: 404 });
-  return NextResponse.json({ status: 'success', gravados: data });
+  if (data === null) return NextResponse.json({ status: 'error' }, { status: 404 });
+  const novas = Array.isArray(data) ? data.filter((x): x is string => typeof x === 'string') : [];
+  if (novas.length > 0) after(() => processarGatilhos(novas));
+  return NextResponse.json({ status: 'success', novas: novas.length });
 }

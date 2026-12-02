@@ -3,6 +3,7 @@ import { exigirSerDono } from '@/lib/equipa/quem-sou';
 import { createClient } from '@/lib/supabase/server';
 import { publicEnv } from '@/lib/env';
 import { ErroDaMeta, lerContas, lerNegocio, subscrever, trocarCodigo } from '@/lib/instagram/meta';
+import { chaveDeEnvio } from '@/lib/instagram/chave';
 
 /**
  * O regresso do login da Meta. Troca o código pelo token, lê as contas que o
@@ -50,6 +51,9 @@ export async function GET(request: NextRequest) {
     }
 
     const db = await createClient();
+    // A chave de envio (0053): sem ela o painel e os gatilhos não conseguem responder.
+    const chave = chaveDeEnvio();
+    if (chave) await db.rpc('instagram_definir_chave', { p_chave: chave });
     const falhas: string[] = [];
     for (const c of contas) {
       const { data: contaId, error } = await db.rpc('instagram_guardar_conta', {

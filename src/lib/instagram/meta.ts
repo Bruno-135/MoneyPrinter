@@ -115,3 +115,38 @@ export async function subscrever(igId: string, token: string): Promise<void> {
   const r = await pedir<{ success?: boolean }>(u, { method: 'POST', body: corpo });
   if (r.success !== true) throw new ErroDaMeta('A Meta não confirmou a subscrição.');
 }
+
+export type Destinatario = { id: string } | { comment_id: string };
+
+/**
+ * Manda uma mensagem pelo Direct (`{id: IGSID}`) ou como resposta privada a um
+ * comentário (`{comment_id}`). O token vai no cabeçalho, nunca no URL.
+ */
+export async function enviarMensagem(
+  igId: string,
+  token: string,
+  para: Destinatario,
+  texto: string,
+): Promise<{ messageId: string | null; recipientId: string | null }> {
+  const u = new URL(`${GRAPH}/${encodeURIComponent(igId)}/messages`);
+  const r = await pedir<{ message_id?: string; recipient_id?: string }>(u, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ recipient: para, message: { text: texto } }),
+  });
+  return { messageId: r.message_id ?? null, recipientId: r.recipient_id ?? null };
+}
+
+/** Resposta pública a um comentário (curta: «enviei-lhe por mensagem»). */
+export async function responderPublico(
+  comentarioId: string,
+  token: string,
+  texto: string,
+): Promise<void> {
+  const u = new URL(`${GRAPH}/${encodeURIComponent(comentarioId)}/replies`);
+  await pedir<{ id?: string }>(u, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ message: texto }),
+  });
+}
