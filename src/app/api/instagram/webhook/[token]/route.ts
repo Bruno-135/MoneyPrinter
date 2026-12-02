@@ -42,6 +42,7 @@ export async function POST(request: NextRequest, { params }: Contexto) {
   const segredo = getServerEnv().META_APP_SECRET;
   const cru = await request.text();
   if (!segredo || !assinaturaValida(cru, request.headers.get('x-hub-signature-256'), segredo)) {
+    console.warn('webhook do Instagram: assinatura inválida ou META_APP_SECRET em falta');
     return NextResponse.json({ status: 'error' }, { status: 401 });
   }
 
@@ -52,6 +53,19 @@ export async function POST(request: NextRequest, { params }: Contexto) {
     return NextResponse.json({ status: 'error' }, { status: 400 });
   }
   const eventos = lerEventos(corpo);
+  // Só contagens e campos: nunca o texto das mensagens nos registos.
+  const entradas = (
+    corpo as { entry?: { messaging?: unknown[]; changes?: { field?: string }[] }[] }
+  )?.entry;
+  console.info(
+    `webhook do Instagram: ${eventos.length} evento(s) de ${Array.isArray(entradas) ? entradas.length : 0} entrada(s)`,
+    Array.isArray(entradas)
+      ? entradas.map((e) => ({
+          messaging: Array.isArray(e?.messaging) ? e.messaging.length : 0,
+          changes: Array.isArray(e?.changes) ? e.changes.map((c) => c?.field) : [],
+        }))
+      : [],
+  );
   if (eventos.length === 0) return NextResponse.json({ status: 'success', gravados: 0 });
 
   const db = await createClient();
