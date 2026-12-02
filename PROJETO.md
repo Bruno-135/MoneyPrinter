@@ -1080,7 +1080,11 @@ gerar → pré-visualizar → PDF → mandar ao dono → publicar → editar.
       pessoa. Limitação da Meta: se a conta estiver ligada a uma página do Facebook e só a conta
       for partilhada, os `messages` podem não chegar — então é preciso uma configuração com a
       página e `pages_show_list`, ou ler `/{ig}/conversations`. Para gente sem função na app:
-      App Review (Advanced Access) e modo Live.
+      App Review (Advanced Access) e modo Live. NA PRÁTICA (02/12): a @agenciavaidesign está
+      ligada à página «Vai Design» e os comentários chegavam mas o Direct não — passou-se a
+      usar a configuração «Instagram + Página» (1127418353674719: ativos Instagram + Páginas,
+      com `pages_show_list`), posta na Vercel como `META_CONFIG_ID`. A primeira
+      (2994089474302180, só Instagram, compatível com o login do Instagram) fica como reserva.
 - [ ] Fase 3, passo 2: responder pelo painel (Direct na janela de 24 h; resposta privada a um
       comentário, uma vez, até 7 dias), gatilhos por palavra em comentários/stories/Direct que
       mandam o link do WhatsApp do robô, e resultados. A primeira mensagem a quem nunca falou
