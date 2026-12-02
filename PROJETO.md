@@ -1104,6 +1104,12 @@ gerar → pré-visualizar → PDF → mandar ao dono → publicar → editar.
       recebidas no WhatsApp trazem esse texto. Só se responde a quem escreveu primeiro — a
       primeira mensagem a quem nunca falou connosco continua manual. Em modo de
       desenvolvimento a Meta pode recusar enviar a contas sem função na app.
+      Migração 0054: o {whatsapp} passou a ser o LINK CURTO `vaidesign.net/wa/ig`
+      (`src/app/wa/ig/route.ts` lê `instagram_destino_whatsapp` e reencaminha para o wa.me
+      com o texto; sem número, o da agência) — o wa.me com a mensagem codificada ficava
+      ilegível no Instagram. E os ECOS da Meta (que às vezes vêm com outro id) já não duplicam
+      as nossas mensagens na caixa; as respostas públicas da própria conta vão para a
+      conversa de quem comentou (pelo `parent_id`) e as dos gatilhos ficam marcadas como tal.
 
 ---
 

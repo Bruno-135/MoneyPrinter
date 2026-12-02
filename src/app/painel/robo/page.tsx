@@ -12,6 +12,7 @@ import {
   linkDoWhatsapp,
   modoDeResposta,
 } from '@/lib/instagram/gatilhos';
+import { linkCurto } from '@/lib/instagram/responder';
 import { BotaoEnviar } from '../disparos/botao-enviar';
 import {
   criarGatilho,
@@ -198,7 +199,9 @@ export default async function InstagramPage({
   const urlDoWebhook = token
     ? new URL(`/api/instagram/webhook/${token}`, publicEnv.NEXT_PUBLIC_SITE_URL).toString()
     : null;
-  const link = linkDoWhatsapp(config?.whatsapp_numero ?? null, config?.texto_whatsapp ?? null);
+  // O que vai nas mensagens é o link curto; o wa.me é para onde ele leva.
+  const destino = linkDoWhatsapp(config?.whatsapp_numero ?? null, config?.texto_whatsapp ?? null);
+  const link = destino ? linkCurto() : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -320,14 +323,16 @@ export default async function InstagramPage({
           </BotaoEnviar>
         </form>
         {link ? (
-          <a
-            href={link}
-            target="_blank"
-            rel="noreferrer"
-            className="text-[12px] break-all underline"
-          >
-            {link}
-          </a>
+          <p className="text-[12px]">
+            Nas mensagens vai{' '}
+            <a href={link} target="_blank" rel="noreferrer" className="font-semibold underline">
+              {link}
+            </a>
+            <span className="text-ink3">
+              {' '}
+              — leva ao WhatsApp {config?.whatsapp_numero} com a mensagem já escrita.
+            </span>
+          </p>
         ) : (
           <p className="text-[12px] text-amber-700 dark:text-amber-300">
             Sem número, os gatilhos que usam {'{whatsapp}'} não respondem.

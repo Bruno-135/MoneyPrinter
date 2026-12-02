@@ -14,6 +14,11 @@ import { ErroDaMeta, enviarMensagem, responderPublico, type Destinatario } from 
 
 type Db = SupabaseClient<Database>;
 
+/** O link do WhatsApp que vai nas mensagens: curto e do domínio da agência. */
+export function linkCurto(): string {
+  return new URL('/wa/ig', publicEnv.NEXT_PUBLIC_SITE_URL).toString();
+}
+
 /** Cliente sem sessão — o webhook não tem nenhuma; a chave é que abre as funções. */
 export function clienteSemSessao(): Db {
   return createSupabaseClient<Database>(
@@ -114,7 +119,8 @@ export async function processarGatilhos(mensagens: readonly string[]): Promise<v
 
     const texto = montarResposta(gatilho.resposta, {
       nome: m.username,
-      whatsapp: linkDoWhatsapp(ctx.whatsapp.numero, ctx.whatsapp.texto),
+      // O link curto (vaidesign.net/wa/ig) e não o wa.me com a mensagem codificada.
+      whatsapp: linkDoWhatsapp(ctx.whatsapp.numero, ctx.whatsapp.texto) ? linkCurto() : null,
     });
     if (!texto) {
       console.warn(`gatilhos do Instagram: «${gatilho.nome}» precisa do número de WhatsApp`);

@@ -2189,6 +2189,10 @@ export type Database = {
         Args: { p_token: string; p_eventos: Json };
         Returns: Json;
       };
+      instagram_destino_whatsapp: {
+        Args: Record<PropertyKey, never>;
+        Returns: { numero: string; texto: string }[];
+      };
       instagram_definir_chave: {
         Args: { p_chave: string };
         Returns: undefined;
