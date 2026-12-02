@@ -5,6 +5,7 @@ import { haQuantoTempo } from '@/components/quando';
 import { publicEnv } from '@/lib/env';
 import { CAMPOS_DO_WEBHOOK, metaConfigurada } from '@/lib/instagram/meta';
 import { desligarInstagram } from './actions';
+import { Atualizar } from './atualizar';
 
 /**
  * O Instagram oficial (API da Meta com login unificado): ligar a conta da
@@ -193,7 +194,11 @@ export default async function InstagramPage({
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">Caixa do Instagram</h2>
+        <Atualizar />
+        <h2 className="font-semibold">
+          Caixa do Instagram{' '}
+          <span className="text-ink3 text-[12px] font-normal">· atualiza sozinha</span>
+        </h2>
         {lista.length === 0 ? (
           <p className="text-ink3 text-[13px]">
             Ainda não chegou nada. Quando alguém mandar Direct, comentar ou mencionar a conta num
