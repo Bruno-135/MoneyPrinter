@@ -83,6 +83,14 @@ const serverSchema = z.object({
   EVOLUTION_API_URL: z.string().url("EVOLUTION_API_URL tem de ser um URL válido").optional(),
   EVOLUTION_API_KEY: z.string().min(1).optional(),
 
+  // O Instagram oficial (API da Meta, login unificado). O App Secret assina o
+  // webhook e troca o código do login pelo token: só existe aqui, nunca no
+  // browser. O ID da app e o da configuração não são segredo e têm valor por
+  // omissão (src/lib/instagram/meta.ts); estas duas só os trocam se for preciso.
+  META_APP_SECRET: z.string().min(1).optional(),
+  META_APP_ID: z.string().regex(/^[0-9]+$/, "META_APP_ID são só dígitos").optional(),
+  META_CONFIG_ID: z.string().regex(/^[0-9]+$/, "META_CONFIG_ID são só dígitos").optional(),
+
   PUBLIC_SITE_DEFAULT_TTL_DAYS: z.coerce.number().int().positive().default(30),
   REGION_SEARCH_CACHE_DAYS: z.coerce.number().int().positive().default(30),
 });

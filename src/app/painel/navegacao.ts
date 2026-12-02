@@ -48,7 +48,7 @@ export const MENU: readonly SeccaoDeMenu[] = [
   {
     grupo: 'Canais',
     itens: [
-      { href: '/painel/robo', label: 'Conversas do robô', acesso: 'robo', porLigar: true },
+      { href: '/painel/robo', label: 'Instagram (Direct)', acesso: 'robo' },
       { href: '/painel/whatsapp', label: 'Lista de WhatsApp', acesso: 'whatsapp' },
       { href: '/painel/disparos', label: 'Disparos de WhatsApp', acesso: 'whatsapp' },
       { href: '/painel/instagram', label: 'Lista de Instagram', acesso: 'whatsapp' },
@@ -95,7 +95,7 @@ const TITULOS: Record<string, [string, string]> = {
   '/painel/varrimento': ['Prospetar leads', 'Google Places · dinheiro real'],
   '/painel/paginas': ['Sites criados', 'gerados, no ar e vendidos'],
   '/painel/modelos': ['Modelos de site', 'o que se mostra antes de dizer o preço'],
-  '/painel/robo': ['Conversas do robô', 'Instagram → WhatsApp'],
+  '/painel/robo': ['Instagram', 'Direct, comentários e stories, pela API oficial'],
   '/painel/whatsapp': ['Lista de WhatsApp', 'leads com telemóvel, para abrir a conversa'],
   '/painel/disparos': ['Disparos de WhatsApp', 'chips, aquecimento e envios automáticos'],
   '/painel/disparos/nova': ['Novo disparo', 'escolher, ver como fica, começar'],

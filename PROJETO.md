@@ -405,6 +405,7 @@ limitada à "Places API (New)", mais uma quota diária de pedidos.
 | `PEXELS_API_KEY` | **Só servidor** | Não | Fotografias de banco grátis. Sem ela, as páginas usam as imagens geradas |
 | `EVOLUTION_API_URL` | **Só servidor** | Não | Servidor da Evolution API (WhatsApp por QR, Hostinger). Sem ela, o ecrã de disparos diz o que falta |
 | `EVOLUTION_API_KEY` | **Só servidor** | Não | Chave global da Evolution — abre TODOS os números. Só na Vercel, como *Secret*; nunca na base nem no browser |
+| `META_APP_SECRET` | **Só servidor** | Não | Instagram oficial: troca o código do login pelo token e confere a assinatura do webhook. Na Vercel como *Sensitive*. `META_APP_ID`/`META_CONFIG_ID` são opcionais (valor por omissão em `src/lib/instagram/meta.ts`) |
 
 Na Vercel, as mesmas variáveis são definidas em **Project Settings → Environment Variables**
 para Production, Preview e Development.
@@ -1062,7 +1063,28 @@ gerar → pré-visualizar → PDF → mandar ao dono → publicar → editar.
       o sistema monta o site com os dados dela do Google Maps e manda o link para ver.
 - [ ] Mandar a proposta pelo WhatsApp.
 - [ ] Treinar a IA para conduzir um funil de vendas completo na conversa.
-- [ ] Fase 3: Instagram oficial (Direct, comentários, stories, anúncios → WhatsApp do robô).
+- [x] **Fase 3, passo 1: Instagram oficial ligado e a receber** — `/painel/robo` (menu
+      «Canais → Instagram (Direct)», área `robo`), migração 0052. App da Meta «VaiDesign
+      Sistema» com a «API do Instagram com login unificado» (sem página do Facebook; precisa de
+      portfólio de empresa). «Ligar Instagram» (só o dono) → `/api/instagram/ligar` (state num
+      cookie) → login da Meta → `/api/instagram/retorno`: troca o código pelo token (SUAT, não
+      caduca), lê `client_business_id` e `assigned_instagram_accounts`, guarda cada conta com
+      `instagram_guardar_conta` — O TOKEN VAI PARA O COFRE (Supabase Vault, tabela
+      `instagram_tokens` sem políticas) e nunca volta ao browser — e faz `subscribed_apps` com
+      `messages, comments, messaging_postbacks, messaging_referral`. O webhook é
+      `/api/instagram/webhook/<token de instagram_sistema>` (o «Verificar token» é o mesmo
+      token); o POST só passa com `X-Hub-Signature-256` certo (App Secret), traduz o corpo em
+      `src/lib/instagram/webhook.ts` (testado: Direct, ecos, menção/resposta a story, anúncio,
+      comentário) e grava por `instagram_receber` em `instagram_mensagens` (repetidos fora pelo
+      id do evento). O ecrã mostra as contas, o que colar na Meta (só o dono) e a caixa por
+      pessoa. Limitação da Meta: se a conta estiver ligada a uma página do Facebook e só a conta
+      for partilhada, os `messages` podem não chegar — então é preciso uma configuração com a
+      página e `pages_show_list`, ou ler `/{ig}/conversations`. Para gente sem função na app:
+      App Review (Advanced Access) e modo Live.
+- [ ] Fase 3, passo 2: responder pelo painel (Direct na janela de 24 h; resposta privada a um
+      comentário, uma vez, até 7 dias), gatilhos por palavra em comentários/stories/Direct que
+      mandam o link do WhatsApp do robô, e resultados. A primeira mensagem a quem nunca falou
+      connosco continua manual.
 
 ---
 

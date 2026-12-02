@@ -1592,6 +1592,59 @@ export type Database = {
         }
         Relationships: []
       }
+      instagram_contas: {
+        Row: {
+          id: string
+          owner_id: string
+          ig_id: string
+          username: string
+          business_id: string | null
+          subscrito: boolean
+          erro: string | null
+          ligada_em: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          ig_id: string
+          username?: string
+          business_id?: string | null
+          subscrito?: boolean
+          erro?: string | null
+          ligada_em?: string
+          updated_at?: string
+        }
+        Update: {
+          subscrito?: boolean
+          erro?: string | null
+          username?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      instagram_mensagens: {
+        Row: {
+          id: string
+          owner_id: string
+          conta_id: string
+          evento_id: string
+          tipo: 'dm' | 'comentario' | 'mencao_story' | 'resposta_story' | 'anuncio' | 'botao'
+          direcao: 'entrada' | 'saida'
+          igsid: string
+          username: string | null
+          texto: string | null
+          comentario_id: string | null
+          media_id: string | null
+          media_tipo: string | null
+          payload: Json
+          quando: string
+          created_at: string
+        }
+        Insert: Record<string, never>
+        Update: Record<string, never>
+        Relationships: []
+      }
       whatsapp_robo: {
         Row: {
           owner_id: string
@@ -2041,6 +2094,26 @@ export type Database = {
       };
     };
     Functions: {
+      instagram_webhook_token: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      instagram_verificar: {
+        Args: { p_token: string };
+        Returns: boolean;
+      };
+      instagram_guardar_conta: {
+        Args: { p_ig_id: string; p_username: string; p_business_id: string; p_token: string };
+        Returns: string;
+      };
+      instagram_desligar_conta: {
+        Args: { p_conta: string };
+        Returns: undefined;
+      };
+      instagram_receber: {
+        Args: { p_token: string; p_eventos: Json };
+        Returns: number;
+      };
       whatsapp_acordar: {
         Args: { p_token: string };
         Returns: undefined;
