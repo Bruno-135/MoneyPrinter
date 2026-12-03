@@ -1110,6 +1110,12 @@ gerar → pré-visualizar → PDF → mandar ao dono → publicar → editar.
       ilegível no Instagram. E os ECOS da Meta (que às vezes vêm com outro id) já não duplicam
       as nossas mensagens na caixa; as respostas públicas da própria conta vão para a
       conversa de quem comentou (pelo `parent_id`) e as dos gatilhos ficam marcadas como tal.
+      Migração 0055: QUEM CHEGA AO WHATSAPP PELO LINK é atendido pelo robô — uma mensagem com
+      o texto de `instagram_config.texto_whatsapp` conta como «veio do Instagram»
+      (`whatsapp_veio_do_instagram`) e entra em `whatsapp_robo_pode` seja qual for o
+      «responder a». Um gatilho na entrada de mensagens (`whatsapp_ao_entrar_mensagem`) faz o
+      robô retomar uma conversa que tinha sido passada a uma pessoa há mais de 12 h (com o
+      contexto a começar aí) e marca o chip como ligado — uma mensagem a entrar prova-o.
 
 ---
 
