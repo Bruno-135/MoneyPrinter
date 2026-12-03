@@ -1056,13 +1056,31 @@ gerar → pré-visualizar → PDF → mandar ao dono → publicar → editar.
       etapa e leva ao cartão. As conversas de teste (`teste = true`) aparecem nos dois sítios com o
       selo «TESTE», para não se confundirem com clientes.
 
-### Pedido pelo dono, para depois (WhatsApp)
+### PLANEAMENTO DO DONO (lista de trabalho)
 
-- [ ] Afinar os textos e o tom das conversas do robô, e mudanças/acréscimos na automação.
-- [ ] Modelos de site com fotos ilustrativas para mostrar no WhatsApp; se a pessoa quiser,
-      o sistema monta o site com os dados dela do Google Maps e manda o link para ver.
-- [ ] Mandar a proposta pelo WhatsApp.
-- [ ] Treinar a IA para conduzir um funil de vendas completo na conversa.
+Quando o Bruno perguntar «o que falta fazer do planeamento», responde-se com ESTA lista (as
+que estão por fazer), por esta ordem. Lista dada pelo dono a 03/12/2026, junta com os pedidos
+anteriores; ir marcando [x] à medida que se faz.
+
+- [ ] **Instagram para prospetar profissionais autónomos** — encontrar no Instagram
+      nutricionistas, advogados, psicólogos, arquitetos (e afins) e oferecer-lhes uma página
+      web. Lembrar: a primeira mensagem a quem nunca falou connosco é manual (regra da Meta e
+      do projeto); o sistema pode encontrar e organizar a lista e preparar a mensagem.
+- [ ] **Entrega automática de site pelo WhatsApp** — a pessoa pede um exemplo, a IA monta o
+      modelo e manda o link: com os dados do Google Maps se o negócio estiver no Maps; senão
+      com conteúdo de exemplo, para a pessoa ter uma ideia visual.
+- [ ] **Modelos de site melhores por segmento** — encontrar bons modelos; fotos ilustrativas
+      quando não há Maps, as fotos do Maps quando há. Mostrar primeiro o modelo e depois
+      perguntar se a pessoa quer que se monte um já com os dados dela.
+- [ ] **Preços na IA** — valores pré-definidos no robô; se for algo personalizado/diferente,
+      a IA faz um orçamento que sai em minutos e o manda pelo WhatsApp.
+- [ ] **Ligar a IA do WhatsApp ao site, ao Instagram e ao resto** — um só robô em todos os
+      canais (o formulário do site incluído). [Instagram já feito: ver em baixo.]
+- [ ] **Usar tudo o que dá para fazer com o servidor/rede contratado** (a Hostinger/Evolution;
+      confirmar com o Bruno a que «rede» se refere) — outras formas de o aproveitar.
+- [ ] **Mandar a proposta pelo WhatsApp, automática.**
+- [ ] **Fluxo de mensagens** — o funil de conversa completo (treinar a IA para conduzir o
+      funil de vendas do início ao fecho; afinar os textos e o tom do robô).
 - [x] **Fase 3, passo 1: Instagram oficial ligado e a receber** — `/painel/robo` (menu
       «Canais → Instagram (Direct)», área `robo`), migração 0052. App da Meta «VaiDesign
       Sistema» com a «API do Instagram com login unificado» (sem página do Facebook; precisa de
