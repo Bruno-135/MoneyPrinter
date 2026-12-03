@@ -1641,7 +1641,7 @@ export type Database = {
           quando: string
           created_at: string
           respondido_em: string | null
-          origem: 'painel' | 'gatilho' | 'instagram' | null
+          origem: 'painel' | 'gatilho' | 'instagram' | 'robo' | null
         }
         Insert: Record<string, never>
         Update: Record<string, never>
@@ -1652,17 +1652,20 @@ export type Database = {
           owner_id: string
           whatsapp_numero: string | null
           texto_whatsapp: string
+          robo_ativo: boolean
           updated_at: string
         }
         Insert: {
           owner_id?: string
           whatsapp_numero?: string | null
           texto_whatsapp?: string
+          robo_ativo?: boolean
           updated_at?: string
         }
         Update: {
           whatsapp_numero?: string | null
           texto_whatsapp?: string
+          robo_ativo?: boolean
           updated_at?: string
         }
         Relationships: []
@@ -1718,6 +1721,44 @@ export type Database = {
         }
         Insert: Record<string, never>
         Update: Record<string, never>
+        Relationships: []
+      }
+      instagram_conversas: {
+        Row: {
+          id: string
+          owner_id: string
+          conta_id: string
+          igsid: string
+          robo_ativo: boolean
+          humano_desde: string | null
+          respostas_robo: number
+          quente: boolean
+          quente_em: string | null
+          motivo: string | null
+          link_enviado_em: string | null
+          a_responder_desde: string | null
+          contexto_desde: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          conta_id: string
+          igsid: string
+          robo_ativo?: boolean
+          humano_desde?: string | null
+          respostas_robo?: number
+          contexto_desde?: string | null
+          updated_at?: string
+        }
+        Update: {
+          robo_ativo?: boolean
+          humano_desde?: string | null
+          respostas_robo?: number
+          contexto_desde?: string | null
+          updated_at?: string
+        }
         Relationships: []
       }
       whatsapp_robo: {
@@ -2192,6 +2233,28 @@ export type Database = {
       instagram_destino_whatsapp: {
         Args: Record<PropertyKey, never>;
         Returns: { numero: string; texto: string }[];
+      };
+      instagram_reclamar_robo: {
+        Args: { p_chave: string; p_mensagem: string };
+        Returns: Json;
+      };
+      instagram_robo_resultado: {
+        Args: {
+          p_chave: string;
+          p_conversa: string;
+          p_enviou: boolean;
+          p_quente: boolean;
+          p_humano: boolean;
+          p_sair: boolean;
+          p_motivo: string;
+          p_link: boolean;
+        };
+        Returns: {
+          avisar: boolean;
+          avisar_numero: string | null;
+          instancia: string | null;
+          username: string | null;
+        }[];
       };
       instagram_definir_chave: {
         Args: { p_chave: string };

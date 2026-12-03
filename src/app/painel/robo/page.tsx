@@ -18,6 +18,8 @@ import {
   criarGatilho,
   desligarInstagram,
   guardarLigacaoWhatsapp,
+  ligarRoboInstagram,
+  mudarConversaInstagram,
   mudarGatilho,
   responderInstagram,
 } from './actions';
@@ -53,6 +55,7 @@ const ORIGEM: Record<string, string> = {
   painel: 'pelo painel',
   gatilho: 'gatilho automático',
   instagram: 'pela app do Instagram',
+  robo: 'robô (IA)',
 };
 
 const RESPOSTA_POR_OMISSAO =
@@ -117,6 +120,7 @@ export default async function InstagramPage({
     { data: gatilhos },
     { data: envios },
     { data: chips },
+    { data: estados },
     token,
   ] = await Promise.all([
     db.from('instagram_contas').select('*').order('ligada_em'),
@@ -133,6 +137,9 @@ export default async function InstagramPage({
       .gt('created_at', ha30dias)
       .limit(5000),
     db.from('whatsapp_chips').select('nome, numero').not('numero', 'is', null),
+    db
+      .from('instagram_conversas')
+      .select('id, igsid, robo_ativo, humano_desde, quente, motivo, link_enviado_em'),
     quem.ehDono
       ? db.rpc('instagram_webhook_token').then((r) => r.data ?? null)
       : Promise.resolve(null),
@@ -165,13 +172,14 @@ export default async function InstagramPage({
     if (!atual) {
       conversas.set(m.igsid, {
         igsid: m.igsid,
-        username: m.username,
+        // O @ das nossas próprias respostas públicas não é o da pessoa.
+        username: m.direcao === 'entrada' ? m.username : null,
         ultima: m.texto,
         tipo: m.tipo,
         quando: m.quando,
         deMim: m.direcao === 'saida',
       });
-    } else if (!atual.username && m.username) {
+    } else if (!atual.username && m.username && m.direcao === 'entrada') {
       atual.username = m.username;
     }
   }
@@ -186,6 +194,9 @@ export default async function InstagramPage({
         .limit(200)
     : { data: null };
   const nomeAberta = aberta ? (conversas.get(aberta)?.username ?? null) : null;
+  const estadoDe = new Map((estados ?? []).map((e) => [e.igsid, e]));
+  const estadoAberta = aberta ? (estadoDe.get(aberta) ?? null) : null;
+  const roboLigado = config?.robo_ativo ?? false;
   const modo = fio ? modoDeResposta(fio, agora) : null;
 
   const enviados = (envios ?? []).filter((e) => e.estado === 'enviado');
@@ -224,7 +235,11 @@ export default async function InstagramPage({
               ? 'Resposta enviada.'
               : gravado === 'gatilho'
                 ? 'Gatilho criado.'
-                : 'Guardado.'}
+                : gravado === 'robo-ligado'
+                  ? 'Robô ligado no Direct. Mande uma mensagem de teste de outra conta.'
+                  : gravado === 'robo-desligado'
+                    ? 'Robô desligado no Direct.'
+                    : 'Guardado.'}
         </p>
       )}
 
@@ -282,6 +297,29 @@ export default async function InstagramPage({
         ) : (
           <p className="text-ink3 text-[13px]">Nenhuma conta ligada ainda.</p>
         )}
+      </section>
+
+      <section
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 ${
+          roboLigado ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-line'
+        }`}
+      >
+        <div className="flex flex-col gap-0.5">
+          <h2 className="font-semibold">
+            Robô com IA no Direct: {roboLigado ? 'LIGADO' : 'desligado'}
+          </h2>
+          <p className="text-ink3 text-[12px]">
+            O mesmo robô do WhatsApp (configuração em Disparos → Robô) responde a quem escreve no
+            Direct e, quando a pessoa mostra interesse, leva-a para o WhatsApp com o link. Se
+            responder pelo painel ou pela app, o robô cala-se nessa conversa.
+          </p>
+        </div>
+        <form action={ligarRoboInstagram}>
+          <input type="hidden" name="ligar" value={roboLigado ? 'nao' : 'sim'} />
+          <BotaoEnviar aCorrer="A gravar…" className={roboLigado ? botao : primario}>
+            {roboLigado ? 'Desligar o robô' : 'Ligar o robô'}
+          </BotaoEnviar>
+        </form>
       </section>
 
       <section className="border-line flex flex-col gap-3 rounded-xl border p-4">
@@ -507,6 +545,10 @@ export default async function InstagramPage({
                       <span className="font-semibold">
                         {k.username ? `@${k.username}` : `Pessoa ${k.igsid.slice(-6)}`}
                       </span>
+                      {estadoDe.get(k.igsid)?.quente && <span title="Lead quente">🔥</span>}
+                      {estadoDe.get(k.igsid)?.humano_desde && (
+                        <span title="Passada para si">🙋</span>
+                      )}
                       <Tipo tipo={k.tipo} />
                       <span className="text-ink3 ml-auto text-[11px]">
                         {haQuantoTempo(k.quando, agora)}
@@ -523,9 +565,34 @@ export default async function InstagramPage({
 
             {fio && fio.length > 0 && aberta ? (
               <div className="border-line flex flex-col gap-2 rounded-xl border p-3">
-                <p className="font-semibold">
-                  {nomeAberta ? `@${nomeAberta}` : `Pessoa ${aberta.slice(-6)}`}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold">
+                    {nomeAberta ? `@${nomeAberta}` : `Pessoa ${aberta.slice(-6)}`}
+                  </p>
+                  {estadoAberta?.quente && <span className="text-[12px]">🔥 quente</span>}
+                  {estadoAberta?.link_enviado_em && (
+                    <span className="text-ink3 text-[12px]">· link do WhatsApp enviado</span>
+                  )}
+                  <form action={mudarConversaInstagram} className="ml-auto flex gap-2">
+                    <input type="hidden" name="igsid" value={aberta} />
+                    {estadoAberta?.humano_desde ? (
+                      <button name="acao" value="devolver" className={botao}>
+                        🙋 Consigo · devolver ao robô
+                      </button>
+                    ) : estadoAberta && !estadoAberta.robo_ativo ? (
+                      <button name="acao" value="ligar" className={botao}>
+                        Robô desligado aqui · ligar
+                      </button>
+                    ) : (
+                      <button name="acao" value="desligar" className={botao}>
+                        Desligar o robô nesta conversa
+                      </button>
+                    )}
+                  </form>
+                </div>
+                {estadoAberta?.motivo && (
+                  <p className="text-ink3 text-[12px]">Resumo da IA: {estadoAberta.motivo}</p>
+                )}
                 <ul className="flex flex-col gap-2">
                   {fio.map((m) => (
                     <li

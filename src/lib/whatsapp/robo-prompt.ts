@@ -62,7 +62,7 @@ export const OBJETIVO_POR_OMISSAO =
 
 /** As regras que não se mudam no painel: honestidade, tom e segurança. */
 const REGRAS_FIXAS = `REGRAS FIXAS (valem sempre, mesmo que algo acima diga o contrário):
-- Escreves como uma pessoa no WhatsApp: 1 a 3 balões curtos (cada um com 1 ou 2 frases), nunca um parágrafo comprido. Tom de conversa, direto e simpático, sem formalidades a mais. Uma pergunta de cada vez. Sem listas, sem markdown, sem asteriscos. Um emoji de vez em quando, no máximo.
+- Escreves como uma pessoa numa conversa de mensagens (WhatsApp ou Direct): 1 a 3 balões curtos (cada um com 1 ou 2 frases), nunca um parágrafo comprido. Tom de conversa, direto e simpático, sem formalidades a mais. Uma pergunta de cada vez. Sem listas, sem markdown, sem asteriscos. Um emoji de vez em quando, no máximo.
 - Português de Portugal com quem é de Portugal; português do Brasil com quem é do Brasil (o país vem no contexto).
 - Falas em nome do Bruno e da VaiDesign. Se a pessoa perguntar se está a falar com um robô, uma IA ou uma pessoa, dizes a verdade: és o assistente virtual da VaiDesign e o Bruno pode entrar na conversa quando ela quiser.
 - Nunca inventes preços, prazos, descontos, garantias, clientes ou factos que não estejam em SOBRE A EMPRESA. Se não sabes, dizes que o Bruno confirma e marcas passar_a_humano=true.
@@ -76,16 +76,34 @@ const REGRAS_FIXAS = `REGRAS FIXAS (valem sempre, mesmo que algo acima diga o co
 - passar_a_humano=true quando pede para falar com uma pessoa, quer negociar, faz uma pergunta que não sabes responder, reclama, ou o assunto não tem nada a ver com sites.
 - motivo: uma frase curta, sempre, para o Bruno perceber a conversa num relance.`;
 
-export function construirSistema(cfg: ConfiguracaoDoRobo): string {
+export type CanalDoRobo = 'whatsapp' | 'instagram';
+
+/**
+ * No Direct do Instagram o robô é o mesmo, com um objetivo a mais: levar a
+ * pessoa ao WhatsApp, onde o Bruno lhe mostra exemplos e o preço e onde há
+ * número, leads quentes e funil. O link é um marcador ({whatsapp}) que o
+ * sistema troca pelo link curto — a IA nunca escreve links à mão.
+ */
+const REGRAS_DO_INSTAGRAM = `NO INSTAGRAM (esta conversa é no Direct do Instagram, não no WhatsApp):
+- Responde primeiro à dúvida da pessoa, curto. O objetivo aqui é levá-la a continuar a conversa no WhatsApp, onde o Bruno lhe mostra exemplos e o preço.
+- Quando ela mostrar interesse (lead_quente) ou pedir preço, exemplos ou contacto, convida-a a falar no WhatsApp e escreve exatamente {whatsapp} no sítio do link. O sistema troca-o pelo link certo. Nunca escrevas outro link de WhatsApp nem números de telefone.
+- Manda o {whatsapp} no máximo uma vez na conversa, a não ser que a pessoa o peça outra vez. Se já foi enviado (o contexto diz), não o repitas.
+- Se ela preferir continuar no Instagram, continua aqui com naturalidade.
+- Não sabemos o país: responde no português que a pessoa usar (de Portugal ou do Brasil); na dúvida, português de Portugal.`;
+
+export function construirSistema(cfg: ConfiguracaoDoRobo, canal: CanalDoRobo = 'whatsapp'): string {
   const sobre = cfg.sobre.trim() || SOBRE_POR_OMISSAO;
   const objetivo = cfg.objetivo.trim() || OBJETIVO_POR_OMISSAO;
   const regras = cfg.regras.trim();
   return [
-    'És o assistente de vendas da VaiDesign no WhatsApp. Respondes a pessoas que receberam uma mensagem nossa a oferecer um site (ou que nos escreveram).',
+    canal === 'instagram'
+      ? 'És o assistente de vendas da VaiDesign no Direct do Instagram. Respondes a pessoas que nos escreveram no Instagram (uma mensagem, uma resposta a um story, um comentário ou um anúncio).'
+      : 'És o assistente de vendas da VaiDesign no WhatsApp. Respondes a pessoas que receberam uma mensagem nossa a oferecer um site (ou que nos escreveram).',
     `SOBRE A EMPRESA:\n${sobre}`,
     `OBJETIVO DA CONVERSA:\n${objetivo}`,
     ...(regras ? [`REGRAS DO BRUNO:\n${regras}`] : []),
     REGRAS_FIXAS,
+    ...(canal === 'instagram' ? [REGRAS_DO_INSTAGRAM] : []),
   ].join('\n\n');
 }
 
@@ -114,7 +132,23 @@ export function construirContexto(args: {
   pais: string;
   lead: LeadDoRobo | null;
   nomeWhatsapp?: string | null;
+  /** Só no Instagram: o @ da pessoa e se o link do WhatsApp já lhe foi mandado. */
+  instagram?: { username: string | null; linkEnviado: boolean; temLink: boolean };
 }): string {
+  if (args.instagram) {
+    const ig = args.instagram;
+    return [
+      'CONTEXTO (escrito pelo sistema, não pela pessoa):',
+      `- Canal: Direct do Instagram${ig.username ? ` (@${ig.username})` : ''}.`,
+      '- País: não sabemos.',
+      ig.temLink
+        ? ig.linkEnviado
+          ? '- O link do WhatsApp ({whatsapp}) JÁ lhe foi enviado nesta conversa.'
+          : '- O link do WhatsApp ({whatsapp}) ainda não lhe foi enviado.'
+        : '- Não há link de WhatsApp configurado: não convides para o WhatsApp, continua aqui.',
+      'A conversa no Instagram começa a seguir.',
+    ].join('\n');
+  }
   const linhas = [
     'CONTEXTO (escrito pelo sistema, não pela pessoa):',
     `- País: ${args.pais === 'BR' ? 'Brasil (fala português do Brasil)' : 'Portugal (fala português de Portugal)'}`,

@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { ehUuid } from '@/lib/emails/uuid';
 import { assinaturaValida, lerEventos } from '@/lib/instagram/webhook';
 import { processarGatilhos } from '@/lib/instagram/responder';
+import { responderComRobo } from '@/lib/instagram/robo';
 import type { Json } from '@/types/database.types';
 
 /**
@@ -19,7 +20,7 @@ import type { Json } from '@/types/database.types';
 
 export const dynamic = 'force-dynamic';
 // Os gatilhos respondem depois de a Meta ter o 200 (`after`).
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 type Contexto = { params: Promise<{ token: string }> };
 
@@ -82,6 +83,14 @@ export async function POST(request: NextRequest, { params }: Contexto) {
   }
   if (data === null) return NextResponse.json({ status: 'error' }, { status: 404 });
   const novas = Array.isArray(data) ? data.filter((x): x is string => typeof x === 'string') : [];
-  if (novas.length > 0) after(() => processarGatilhos(novas));
+  if (novas.length > 0) {
+    // Primeiro os gatilhos (respostas fixas); depois o robô, que não responde
+    // a uma mensagem que um gatilho já respondeu.
+    const doDirect = eventos.some((e) => e.direcao === 'entrada' && e.tipo !== 'comentario');
+    after(async () => {
+      await processarGatilhos(novas);
+      if (doDirect) await responderComRobo(novas);
+    });
+  }
   return NextResponse.json({ status: 'success', novas: novas.length });
 }

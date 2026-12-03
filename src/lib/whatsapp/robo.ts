@@ -8,6 +8,7 @@ import {
   construirMensagens,
   construirSistema,
   ehModeloDoRobo,
+  type CanalDoRobo,
   type ConfiguracaoDoRobo,
   type LeadDoRobo,
   type MensagemDoHistorico,
@@ -40,6 +41,8 @@ export async function gerarResposta(args: {
   nomeWhatsapp?: string | null;
   historico: readonly MensagemDoHistorico[];
   seguimento: boolean;
+  canal?: CanalDoRobo;
+  instagram?: { username: string | null; linkEnviado: boolean; temLink: boolean };
 }): Promise<ResultadoDoRobo> {
   const modelo: ModeloDoRobo = ehModeloDoRobo(args.modelo) ? args.modelo : 'claude-opus-5-5';
   const mensagens = construirMensagens({
@@ -47,6 +50,7 @@ export async function gerarResposta(args: {
       pais: args.pais,
       lead: args.lead,
       nomeWhatsapp: args.nomeWhatsapp,
+      instagram: args.canal === 'instagram' ? args.instagram : undefined,
     }),
     historico: args.historico,
     seguimento: args.seguimento,
@@ -65,7 +69,7 @@ export async function gerarResposta(args: {
       system: [
         {
           type: 'text',
-          text: construirSistema(args.configuracao),
+          text: construirSistema(args.configuracao, args.canal ?? 'whatsapp'),
           cache_control: { type: 'ephemeral' },
         },
       ],

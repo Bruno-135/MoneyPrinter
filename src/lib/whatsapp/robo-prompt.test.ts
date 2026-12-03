@@ -96,3 +96,29 @@ describe('contexto, modelos e aviso', () => {
     expect(t).toContain('https://vaidesign.net/painel/disparos/conversas?n=351912345678');
   });
 });
+
+describe('no Instagram', () => {
+  it('o sistema leva a regra do Instagram e o marcador {whatsapp}; o do WhatsApp não', () => {
+    const cfg = { sobre: 'x', objetivo: 'y', regras: '' };
+    expect(construirSistema(cfg, 'instagram')).toContain('{whatsapp}');
+    expect(construirSistema(cfg, 'instagram')).toContain('Direct do Instagram');
+    expect(construirSistema(cfg)).not.toContain('{whatsapp}');
+  });
+
+  it('o contexto diz o @ e se o link já foi', () => {
+    const c = construirContexto({
+      pais: 'PT',
+      lead: null,
+      instagram: { username: 'padaria_x', linkEnviado: true, temLink: true },
+    });
+    expect(c).toContain('@padaria_x');
+    expect(c).toContain('JÁ lhe foi enviado');
+    expect(
+      construirContexto({
+        pais: 'PT',
+        lead: null,
+        instagram: { username: null, linkEnviado: false, temLink: false },
+      }),
+    ).toContain('não convides para o WhatsApp');
+  });
+});

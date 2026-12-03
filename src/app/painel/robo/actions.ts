@@ -145,3 +145,51 @@ export async function responderInstagram(formData: FormData): Promise<void> {
   revalidatePath(ECRA);
   voltar({ c: igsid, enviado: '1' });
 }
+
+/** Liga ou desliga o robô com IA no Direct (a configuração do robô é a do WhatsApp). */
+export async function ligarRoboInstagram(formData: FormData): Promise<void> {
+  await exigirAcesso('robo');
+  const ligar = formData.get('ligar') === 'sim';
+  const db = await createClient();
+  const { data: atual } = await db.from('instagram_config').select('owner_id').maybeSingle();
+  const { error } = atual
+    ? await db
+        .from('instagram_config')
+        .update({ robo_ativo: ligar, updated_at: new Date().toISOString() })
+        .eq('owner_id', atual.owner_id)
+    : await db.from('instagram_config').insert({ robo_ativo: ligar });
+  revalidatePath(ECRA);
+  if (error) voltar({ erro: error.message });
+  voltar({ gravado: ligar ? 'robo-ligado' : 'robo-desligado' });
+}
+
+/** Numa conversa: devolver ao robô (depois de o Bruno ter entrado), desligá-lo ou ligá-lo. */
+export async function mudarConversaInstagram(formData: FormData): Promise<void> {
+  await exigirAcesso('robo');
+  const igsid = texto(formData, 'igsid', 60);
+  const acao = String(formData.get('acao') ?? '');
+  if (!/^[0-9A-Za-z_.:-]{1,60}$/.test(igsid)) return;
+  const db = await createClient();
+  const { data: msg } = await db
+    .from('instagram_mensagens')
+    .select('conta_id, owner_id')
+    .eq('igsid', igsid)
+    .limit(1)
+    .maybeSingle();
+  if (!msg) voltar({ erro: 'Conversa não encontrada.' });
+  const agora = new Date().toISOString();
+  const mudanca =
+    acao === 'devolver'
+      ? // A conversa velha não volta ao robô: o contexto começa agora.
+        { humano_desde: null, contexto_desde: agora, respostas_robo: 0, robo_ativo: true }
+      : { robo_ativo: acao === 'ligar' };
+  const { error } = await db
+    .from('instagram_conversas')
+    .upsert(
+      { owner_id: msg!.owner_id, conta_id: msg!.conta_id, igsid, ...mudanca, updated_at: agora },
+      { onConflict: 'conta_id,igsid' },
+    );
+  revalidatePath(ECRA);
+  if (error) voltar({ c: igsid, erro: error.message });
+  voltar({ c: igsid });
+}

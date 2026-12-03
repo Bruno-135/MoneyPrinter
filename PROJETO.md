@@ -1116,6 +1116,19 @@ gerar → pré-visualizar → PDF → mandar ao dono → publicar → editar.
       «responder a». Um gatilho na entrada de mensagens (`whatsapp_ao_entrar_mensagem`) faz o
       robô retomar uma conversa que tinha sido passada a uma pessoa há mais de 12 h (com o
       contexto a começar aí) e marca o chip como ligado — uma mensagem a entrar prova-o.
+- [x] **Robô com IA no Direct do Instagram** (forma 2: conversa no Direct e leva ao WhatsApp) —
+      migração 0056, `src/lib/instagram/robo.ts`. É o robô do WhatsApp (mesma configuração em
+      `whatsapp_robo`; `construirSistema(cfg, 'instagram')` junta as regras do Instagram e o
+      marcador {whatsapp}, trocado pelo link curto em `robo-texto.ts`, testado; se ficar quente
+      e o link nunca foi, junta-se um balão com o convite). Liga-se no ecrã do Instagram
+      (`instagram_config.robo_ativo`). Corre no webhook depois dos gatilhos: espera 8 s, a base
+      (`instagram_reclamar_robo`) só deixa responder à mensagem mais nova da pessoa, no Direct,
+      com o robô ligado, sem o Bruno na conversa e abaixo do máximo; `instagram_robo_resultado`
+      grava quente/humano/sair/link e diz se avisa o Bruno no WhatsApp. Estado por pessoa em
+      `instagram_conversas`. Uma mensagem nossa no Direct escrita no painel ou na app do
+      Instagram cala o robô nessa conversa (gatilho `instagram_ao_sair_mensagem`; os ecos do
+      robô/gatilhos a meio do envio não contam); no painel, «devolver ao robô» recomeça o
+      contexto. Mensagens temporárias (modo efémero) do Instagram não chegam à API.
 
 ---
 

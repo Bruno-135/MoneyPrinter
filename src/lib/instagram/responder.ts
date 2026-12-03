@@ -53,7 +53,7 @@ export async function mandar(args: {
   igsid: string;
   para: Destinatario;
   texto: string;
-  origem: 'painel' | 'gatilho';
+  origem: 'painel' | 'gatilho' | 'robo';
 }): Promise<string | null> {
   const { igId, token } = await lerToken(args.db, args.chave, args.conta);
   const r = await enviarMensagem(igId, token, args.para, args.texto);
