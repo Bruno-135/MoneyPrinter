@@ -155,6 +155,7 @@ begin
                  where x.conta_id = v.conta_id and x.igsid = v.igsid and x.username is not null and x.direcao = 'entrada'
                  order by x.quando desc limit 1),
     'link_enviado', v.link_enviado_em is not null,
+    'ja_quente', v.quente,
     'tem_link', cfg.whatsapp_numero is not null,
     'robo', jsonb_build_object('modelo', r.modelo, 'sobre', r.sobre, 'objetivo', r.objetivo, 'regras', r.regras),
     'mensagens', coalesce((

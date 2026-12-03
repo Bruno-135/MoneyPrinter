@@ -5,8 +5,9 @@
 
 export const MARCADOR = '{whatsapp}';
 
+/** Neutro de propósito: serve a quem escreve em português de Portugal e do Brasil. */
 export const CONVITE_PARA_O_WHATSAPP =
-  'Para lhe mostrar exemplos e o preço com calma, fale comigo no WhatsApp:';
+  'Para receber a proposta, toque no link e mande a mensagem no WhatsApp 👉';
 
 /**
  * Troca o {whatsapp} pelo link. Sem link, tira as frases que o levavam (para
@@ -36,20 +37,26 @@ export function trocarMarcador(
 }
 
 /**
- * Rede de segurança do objetivo: se a pessoa ficou quente e o link nunca foi,
- * junta-se um balão com o convite. Nunca passa de 3 balões.
+ * Rede de segurança do objetivo: a pessoa está quente e esta resposta não leva
+ * o link. Junta-se um balão com o convite quando o link nunca foi, ou quando é
+ * a resposta em que ela ficou quente (o fecho) — aí repete-se, porque o link
+ * antigo ficou lá em cima. Nunca passa de 3 balões.
  */
 export function garantirConvite(args: {
   mensagens: readonly string[];
   levouLink: boolean;
   quente: boolean;
+  jaEraQuente: boolean;
   linkJaEnviado: boolean;
   link: string | null;
 }): { mensagens: string[]; levouLink: boolean } {
-  const { mensagens, levouLink, quente, linkJaEnviado, link } = args;
-  if (!link || levouLink || linkJaEnviado || !quente)
+  const { mensagens, levouLink, quente, jaEraQuente, linkJaEnviado, link } = args;
+  const fecho = quente && !jaEraQuente;
+  if (!link || levouLink || !quente || (linkJaEnviado && !fecho)) {
     return { mensagens: [...mensagens], levouLink };
-  const convite = `${CONVITE_PARA_O_WHATSAPP} ${link}`;
-  const base = mensagens.slice(0, 2);
-  return { mensagens: [...base, convite], levouLink: true };
+  }
+  return {
+    mensagens: [...mensagens.slice(0, 2), `${CONVITE_PARA_O_WHATSAPP} ${link}`],
+    levouLink: true,
+  };
 }

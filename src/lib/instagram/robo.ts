@@ -28,6 +28,7 @@ interface Reclamada {
   igsid: string;
   username: string | null;
   link_enviado: boolean;
+  ja_quente: boolean;
   tem_link: boolean;
   robo: ConfiguracaoDoRobo & { modelo: string };
   mensagens: MensagemDoHistorico[];
@@ -105,6 +106,7 @@ export async function responderComRobo(mensagens: readonly string[]): Promise<vo
     const comLink = garantirConvite({
       ...trocarMarcador(r.mensagens, link),
       quente: r.lead_quente,
+      jaEraQuente: c.ja_quente,
       linkJaEnviado: c.link_enviado,
       link,
     });
