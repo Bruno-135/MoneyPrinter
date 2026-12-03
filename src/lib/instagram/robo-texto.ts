@@ -37,26 +37,18 @@ export function trocarMarcador(
 }
 
 /**
- * Rede de segurança do objetivo: a pessoa está quente e esta resposta não leva
- * o link. Junta-se um balão com o convite quando o link nunca foi, ou quando é
- * a resposta em que ela ficou quente (o fecho) — aí repete-se, porque o link
- * antigo ficou lá em cima. Nunca passa de 3 balões.
+ * Rede de segurança do objetivo: TODAS as respostas do robô no Instagram
+ * acabam a mandar a pessoa para o WhatsApp (pedido do Bruno). Se a IA se
+ * esqueceu do link, junta-se um balão com o convite — pode ficar com 4 balões,
+ * para não se cortar nada do que a IA escreveu. Quem pediu para sair não leva.
  */
 export function garantirConvite(args: {
   mensagens: readonly string[];
   levouLink: boolean;
-  quente: boolean;
-  jaEraQuente: boolean;
-  linkJaEnviado: boolean;
+  sair: boolean;
   link: string | null;
 }): { mensagens: string[]; levouLink: boolean } {
-  const { mensagens, levouLink, quente, jaEraQuente, linkJaEnviado, link } = args;
-  const fecho = quente && !jaEraQuente;
-  if (!link || levouLink || !quente || (linkJaEnviado && !fecho)) {
-    return { mensagens: [...mensagens], levouLink };
-  }
-  return {
-    mensagens: [...mensagens.slice(0, 2), `${CONVITE_PARA_O_WHATSAPP} ${link}`],
-    levouLink: true,
-  };
+  const { mensagens, levouLink, sair, link } = args;
+  if (!link || levouLink || sair) return { mensagens: [...mensagens], levouLink };
+  return { mensagens: [...mensagens, `${CONVITE_PARA_O_WHATSAPP} ${link}`], levouLink: true };
 }

@@ -87,8 +87,7 @@ export type CanalDoRobo = 'whatsapp' | 'instagram';
 const REGRAS_DO_INSTAGRAM = `NO INSTAGRAM (esta conversa é no Direct do Instagram, não no WhatsApp):
 - O OBJETIVO AQUI muda: a proposta, os exemplos e o preço são dados pelo Bruno no WhatsApp. O teu trabalho é responder às dúvidas, perceber o negócio e levar a pessoa a carregar no link do WhatsApp e mandar a mensagem que já vai escrita.
 - O link escreve-se exatamente {whatsapp} no sítio dele; o sistema troca-o pelo link certo. Nunca escrevas outro link de WhatsApp nem números de telefone.
-- Quando a pessoa mostrar interesse, pedir preço, exemplos ou contacto, ou ACEITAR a proposta: diz-lhe claramente para tocar no link e mandar a mensagem no WhatsApp para receber a proposta, com o {whatsapp} nesse balão. No fecho (quando aceita) manda SEMPRE o {whatsapp} outra vez, mesmo que já tenha sido enviado antes — o link antigo fica lá em cima e perde-se.
-- Fora disso, não repitas o {whatsapp} em todas as respostas.
+- TODAS as tuas respostas acabam com um convite curto para continuar no WhatsApp, com o {whatsapp} no último balão (ex.: «Para receber a proposta, toque aqui e mande a mensagem no WhatsApp: {whatsapp}»). Varia a frase de resposta para resposta, mas nunca a deixes de fora — mesmo que o link já tenha sido enviado antes. A única exceção é sair=true.
 - Não digas que o Bruno vai falar com ela por aqui nem ofereças continuar no Instagram: a continuação é no WhatsApp. Só se ela disser que não quer ou não pode usar o WhatsApp é que continuas aqui (e marcas passar_a_humano=true para o Bruno pegar).
 - Não sabemos o país: responde no português que a pessoa usar (de Portugal ou do Brasil); na dúvida, português de Portugal.`;
 

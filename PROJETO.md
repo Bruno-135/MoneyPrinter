@@ -1129,6 +1129,9 @@ gerar → pré-visualizar → PDF → mandar ao dono → publicar → editar.
       Instagram cala o robô nessa conversa (gatilho `instagram_ao_sair_mensagem`; os ecos do
       robô/gatilhos a meio do envio não contam); no painel, «devolver ao robô» recomeça o
       contexto. Mensagens temporárias (modo efémero) do Instagram não chegam à API.
+      Pedido do dono: TODAS as respostas do robô no Instagram acabam a convidar para o WhatsApp
+      com o link (na regra do prompt e, se a IA se esquecer, `garantirConvite` junta o balão;
+      só quem pede para sair não leva).
 
 ---
 
