@@ -1116,6 +1116,16 @@ anteriores; ir marcando [x] à medida que se faz.
          site = Instagram/Facebook/Linktree («só redes»), perfil Google fraco, «invisível no
          Google» (não aparece), «já tem site» (baixa). Telefone do Maps diferente = usar o do
          Maps. Juntar tudo numa nota 0–100 com os motivos à vista (o robô pode usá-los).
+      CORTE DAS EMPRESAS GRANDES (faturamento não é público; estima-se a faixa):
+      - Faixas pela Receita: MEI até R$ 81 mil/ano; porte ME até R$ 360 mil; EPP de R$ 360
+        mil a R$ 4,8 milhões; optante do Simples até R$ 4,8 milhões; porte «Demais» acima.
+      - Filtro principal: «tirar porte Demais» (= acima de ~R$ 4,8 milhões/ano) e, se se
+        quiser só os pequenos, «só MEI/ME». Configurável no painel.
+      - Reforços: tirar sociedades anónimas (S.A.), capital social acima de um valor
+        escolhido (ex.: R$ 1 milhão; o capital é declarado e muitas vezes simbólico, por isso
+        serve só para cortar por cima), empresas com muitas filiais, e quem no Maps já tem
+        site próprio e centenas de avaliações + várias lojas.
+      - Ressalva: o porte é declarado e às vezes não está atualizado; é estimativa.
       CUSTO DO MAPS: pesquisa «só ID» (grátis) para achar a empresa, depois detalhes só
       para quem foi encontrado (~0,02 US$ cada; a forma atual das prospeções custa ~0,035
       US$). ~1.000 grátis por mês por tipo de detalhe (não come a quota das prospeções).
