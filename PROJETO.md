@@ -1081,6 +1081,47 @@ anteriores; ir marcando [x] à medida que se faz.
 - [ ] **Mandar a proposta pelo WhatsApp, automática.**
 - [ ] **Fluxo de mensagens** — o funil de conversa completo (treinar a IA para conduzir o
       funil de vendas do início ao fecho; afinar os textos e o tom do robô).
+- [ ] **Base CNPJ do Brasil (dados abertos da Receita), versão sem custos novos** — avaliada
+      a 04/12/2026, nada implementado. Decisões:
+      - NÃO guardar o Brasil inteiro: só a «base-alvo» numa tabela leve no Supabase que já
+        existe (plano gratuito, 500 MB no total; ~1 milhão de empresas ≈ 250–300 MB). Colunas:
+        CNPJ, nome fantasia/razão social, CNAE, cidade (código Receita → IBGE), UF, bairro,
+        telefone, e-mail, porte, MEI/Simples, data de abertura. Simulador de contagens no
+        painel antes de importar, para não passar do limite; painel mostra o espaço usado.
+      - Importação na VPS da Hostinger que já se paga (a da Evolution), de madrugada, com
+        prioridade baixa: DuckDB lê um zip de cada vez, filtra e apaga (~1–2 GB de RAM).
+        Envia para o Supabase por função guardada por token (como o motor do WhatsApp), sem
+        chave de serviço. Alternativa grátis: GitHub Actions (a Receita é lenta fora do
+        Brasil). Descobrir a pasta mais recente da Receita (o caminho mudou em jan/2026),
+        validar layout e volume antes de trocar; reconstruir e trocar em vez de upsert;
+        atualização mensal/bimestral/trimestral configurável; aviso no WhatsApp se falhar.
+      - Sócios e CNAEs secundários NÃO se guardam: vêm por API pública gratuita por CNPJ
+        (ex.: BrasilAPI) ao abrir a ficha. Tirar o CPF da razão social dos MEI. LGPD:
+        legítimo interesse documentado, minimização, oposição pela lista de não-contactar.
+      - Ecrã «Base CNPJ» com filtros e ficha; botão «Trazer para os leads»; os dados de
+        prospeção ficam ligados pelo CNPJ e a atualização nunca os apaga (selo «fechou»).
+      - Se um dia se quiser o Brasil inteiro: o mesmo importador carrega um Postgres na VPS.
+      FILTROS PARA CONTACTOS QUALIFICADOS (três camadas, da mais barata para a mais cara):
+      1. Na importação (grátis): só celular (9 dígitos a começar por 9); descartar telefones
+         e e-mails repetidos em muitos CNPJs (contador); descartar e-mails de contabilidade
+         (contab, contador, assessoria, fiscal, escritorio, consultoria); gmail/hotmail =
+         bom sinal (dono); e-mail de domínio próprio = provavelmente já tem site (prioridade
+         baixa / oferta de renovação); só matriz; fora órgãos públicos, associações,
+         condomínios, igrejas, cooperativas; porte ME/EPP (MEI opcional), capital social
+         muito alto fora; nome fantasia preenchido; lista de CNAEs por segmento; abertas há
+         3–18 meses = muito quentes; fora quem já está nos leads ou em não-contactar.
+      2. Confirmar WhatsApp pela Evolution (grátis), em lotes pequenos e só nos que se vão
+         trabalhar, para não marcar o chip.
+      3. Cruzar com o Google Maps só nos escolhidos: muitas avaliações e sem site (🔥🔥),
+         site = Instagram/Facebook/Linktree («só redes»), perfil Google fraco, «invisível no
+         Google» (não aparece), «já tem site» (baixa). Telefone do Maps diferente = usar o do
+         Maps. Juntar tudo numa nota 0–100 com os motivos à vista (o robô pode usá-los).
+      CUSTO DO MAPS: pesquisa «só ID» (grátis) para achar a empresa, depois detalhes só
+      para quem foi encontrado (~0,02 US$ cada; a forma atual das prospeções custa ~0,035
+      US$). ~1.000 grátis por mês por tipo de detalhe (não come a quota das prospeções).
+      Exemplos: até ~1.000/mês ≈ 0; 2.000 ≈ 20 US$; 5.000 ≈ 80 US$. Teto mensal no painel
+      (para ao chegar e avisa), resultados guardados durante meses, estimativa antes de
+      correr. Confirmar os preços na consola da Google antes de implementar.
 - [x] **Fase 3, passo 1: Instagram oficial ligado e a receber** — `/painel/robo` (menu
       «Canais → Instagram (Direct)», área `robo`), migração 0052. App da Meta «VaiDesign
       Sistema» com a «API do Instagram com login unificado» (sem página do Facebook; precisa de
