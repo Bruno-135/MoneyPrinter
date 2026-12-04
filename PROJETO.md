@@ -1106,9 +1106,11 @@ anteriores; ir marcando [x] à medida que se faz.
       evento no Google Agenda (com link de videochamada) e manda o convite por e-mail ao
       cliente. Precisa de ligar a conta Google (OAuth) do Bruno ao sistema. Até lá, o robô
       pede dia/hora e e-mail e diz que o Bruno confirma.
-- [ ] **Incentivo das indicações** — a decidir (sugestão: quem indica ganha uma alteração
-      pequena grátis por cada indicação que fechar; quem é indicado ganha 10 € / R$ 30 de
-      desconto). Pedido de indicação depois da entrega do site.
+- [x] **Incentivo das indicações (decidido 04/12)** — quem indica alguém que fecha um site
+      ganha UM MÊS DE ACOMPANHAMENTO para alterações no site dele. Está em «sobre» do robô
+      (ele responde se perguntarem). Pedir a indicação depois da entrega do site.
+- [ ] **Pós-venda: pedir indicações automaticamente depois da entrega** (mensagem do robô
+      uns dias depois de o site estar no ar, com o incentivo).
 - [ ] **Base CNPJ do Brasil (dados abertos da Receita), versão sem custos novos** — avaliada
       a 04/12/2026, nada implementado. Decisões:
       - NÃO guardar o Brasil inteiro: só a «base-alvo» numa tabela leve no Supabase que já

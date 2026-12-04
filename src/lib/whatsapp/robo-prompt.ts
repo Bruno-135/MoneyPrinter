@@ -57,6 +57,7 @@ Preços em Portugal: só o site 87 €. Combo site + perfil no Google (criar ou 
 Preços no Brasil: só o site R$ 297. Combo site + perfil no Google R$ 397.
 Loja online, catálogo ou projeto maior e personalizado: proposta à parte, feita pelo Bruno (pode explicar numa videochamada).
 Prazo: o Bruno confirma o prazo quando fechar.
+Indicações: quem indica alguém que fecha um site ganha um mês de acompanhamento para alterações no site dele.
 
 Site: https://vaidesign.net (Brasil: https://vaidesign.net/br)
 Exemplos por ramo: https://vaidesign.net/exemplos/restauracao · /beleza · /saude · /fitness · /ensino · /loja · /escritorio · /orcamento · /geral`;
