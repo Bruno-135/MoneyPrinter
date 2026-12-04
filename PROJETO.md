@@ -1085,30 +1085,30 @@ anteriores; ir marcando [x] à medida que se faz.
       prontos para o cliente ver, com fotos grátis da web para ficar visual; modelos
       interativos também (ex.: restaurantes). Substituem os exemplos atuais
       (vaidesign.net/exemplos/…). O robô passa a mandar o modelo do ramo da pessoa.
-- [ ] **Funil de vendas do robô (decisões de 04/12, em curso — o Bruno ainda está a responder)**:
-      1. Nome da pessoa (perguntar ou descobrir) + quebra-gelo, numa mensagem só.
-      2. Apresentação curta da VaiDesign + convite leve: «se quiser, mando a apresentação
-         completa no WhatsApp: {link}»; se não carregar, continua no Direct.
-      3. Levantamento/dor: PEDIR LICENÇA primeiro («posso fazer umas perguntas rápidas para
-         entender o seu negócio? se não quiser agora, sem problema») e, se não quiser, seguir em
-         frente. Perguntas (só se a conversa fluir): de onde vêm os clientes (indicação,
-         Instagram, Google); se aparece no Google quando procuram o serviço na cidade; quantos
-         clientes novos chegam por mês pela internet.
-      4. Mostrar o modelo do ramo da pessoa e dar 1–2 ideias concretas para o negócio dela;
-         dizer que se pode alterar. Perguntar se pode usar as fotos e informações que já estão
-         no Google Maps (quando o perfil está bem preenchido).
-      5. Proposta: SITE (igual ao modelo do ramo) 87 €; COMBO site + perfil Google
-         (criar/otimizar para ficar bem posicionado, para quem não tem ou tem fraco) 135 €.
-         Loja, catálogo ou algo grande/personalizado: proposta à parte → link do WhatsApp para o
-         Bruno entender + oferecer videochamada para explicar o projeto.
-      6. Objeções (já tenho Instagram; está caro / vou pensar → vê primeiro e só paga se
-         gostar; não tenho tempo; é golpe?; não preciso → agradece e não insiste).
-      7. Fecho. 8. Indicações (depois da entrega, com incentivo — a definir).
-      REGRA PARA JÁ: quando a pessoa quiser fechar (mesmo sites simples), passa TUDO ao Bruno
-      pelo WhatsApp, até ele ganhar confiança para o robô fechar sozinho (plano futuro).
-      Por responder: o que mais entra nos 87 € (domínio? alojamento? alterações? mensalidade),
-      preço no Brasil, link de agenda para a videochamada, incentivo das indicações, o modelo
-      de referência da proposta.
+- [x] **Funil de vendas no robô (04/12)** — escrito em `OBJETIVO_POR_OMISSAO` e
+      `SOBRE_POR_OMISSAO` (`src/lib/whatsapp/robo-prompt.ts`) e gravado em `whatsapp_robo`
+      (vale para o WhatsApp e o Instagram; editável no painel em Disparos → Robô). Passos:
+      nome + quebra-gelo; apresentação numa frase (no Instagram, oferta leve da apresentação
+      completa no WhatsApp com o link); levantamento com licença («se não quiser agora, sem
+      problema»); exemplo do ramo + 1–2 ideias + pedir para usar fotos/infos do Google Maps;
+      proposta; objeções; FECHO = sempre o Bruno (passar_a_humano + lead_quente; no Instagram
+      com o link do WhatsApp); indicações só depois da entrega. PREÇOS: Portugal site 87 € /
+      combo site + perfil Google 135 €; Brasil R$ 297 / R$ 397. Site = principal, sobre,
+      serviços, contacto (como o da VaiDesign ou menos), feito como a pessoa quer; domínio à
+      parte; alterações cobradas à parte conforme o pedido; sem mensalidade (manutenção fixa
+      só se a pessoa quiser, à parte). Loja/catálogo/grande = proposta do Bruno, com
+      videochamada.
+- [ ] **Robô fechar sozinho os sites simples** — plano futuro, quando o Bruno ganhar
+      confiança. Por agora todo o fecho passa por ele.
+- [ ] **Reuniões por videochamada com o Google Agenda** — quando a pessoa quiser reunião, o
+      robô vê os horários livres na agenda do Bruno, propõe, pede o e-mail e deixa a reunião
+      PENDENTE numa área «Reuniões» do painel; o Bruno aprova e só então o sistema cria o
+      evento no Google Agenda (com link de videochamada) e manda o convite por e-mail ao
+      cliente. Precisa de ligar a conta Google (OAuth) do Bruno ao sistema. Até lá, o robô
+      pede dia/hora e e-mail e diz que o Bruno confirma.
+- [ ] **Incentivo das indicações** — a decidir (sugestão: quem indica ganha uma alteração
+      pequena grátis por cada indicação que fechar; quem é indicado ganha 10 € / R$ 30 de
+      desconto). Pedido de indicação depois da entrega do site.
 - [ ] **Base CNPJ do Brasil (dados abertos da Receita), versão sem custos novos** — avaliada
       a 04/12/2026, nada implementado. Decisões:
       - NÃO guardar o Brasil inteiro: só a «base-alvo» numa tabela leve no Supabase que já

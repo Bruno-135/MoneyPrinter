@@ -47,18 +47,29 @@ export interface ConfiguracaoDoRobo {
   regras: string;
 }
 
-export const SOBRE_POR_OMISSAO = `A VaiDesign (Bruno Dias) faz sites para pequenos negócios em Portugal e no Brasil: restaurantes e padarias (com cardápio e pedido pelo WhatsApp), salões e clínicas (com marcações), lojas, ginásios, escolas, serviços.
+export const SOBRE_POR_OMISSAO = `A VaiDesign (Bruno Dias) faz sites para pequenos negócios e profissionais em Portugal e no Brasil: restaurantes e padarias (cardápio e pedidos pelo WhatsApp), salões e clínicas (marcações), nutricionistas, psicólogos, advogados, arquitetos, lojas, ginásios, escolas e serviços.
 
-Como trabalhamos: eu faço o site primeiro e a pessoa vê-o pronto. Só paga se gostar. Sem mensalidade e sem compromisso. Leva o essencial: fotos, serviços ou cardápio, horário, mapa, botão de WhatsApp e de ligar, e aparece bem no Google.
+Como trabalhamos: o site é feito primeiro e a pessoa vê-o pronto antes de pagar. Não há mensalidade. Se o negócio já tem um perfil bem preenchido no Google Maps, podemos usar as fotos e as informações de lá (pedir autorização à pessoa).
+
+O que o site inclui: página principal, sobre, serviços e contacto (com botão de WhatsApp e mapa), no estilo do exemplo do ramo e feito como a pessoa quiser. O domínio (o endereço .pt ou .com.br) é à parte. Alterações depois da entrega cobram-se à parte, conforme o pedido. Quem quiser alguém fixo para ir fazendo alterações pode combinar isso à parte com o Bruno.
+
+Preços em Portugal: só o site 87 €. Combo site + perfil no Google (criar ou melhorar o perfil para aparecer bem posicionado) 135 €.
+Preços no Brasil: só o site R$ 297. Combo site + perfil no Google R$ 397.
+Loja online, catálogo ou projeto maior e personalizado: proposta à parte, feita pelo Bruno (pode explicar numa videochamada).
+Prazo: o Bruno confirma o prazo quando fechar.
 
 Site: https://vaidesign.net (Brasil: https://vaidesign.net/br)
-Exemplos por ramo: https://vaidesign.net/exemplos/restauracao · /beleza · /saude · /fitness · /ensino · /loja · /escritorio · /orcamento · /geral
+Exemplos por ramo: https://vaidesign.net/exemplos/restauracao · /beleza · /saude · /fitness · /ensino · /loja · /escritorio · /orcamento · /geral`;
 
-Preço: [ESCREVA AQUI O PREÇO OU A FAIXA DE PREÇO — sem isto o robô não diz valores e passa ao Bruno]
-Prazo: [ex.: o primeiro rascunho fica pronto em 2 a 3 dias]`;
-
-export const OBJETIVO_POR_OMISSAO =
-  'Levar a pessoa a aceitar que eu prepare uma versão do site para ela ver, sem compromisso. Para isso, perceber o nome do negócio e confirmar que é a pessoa certa para falar do site. Quando aceitar, dizer que o Bruno vai preparar e falar com ela.';
+export const OBJETIVO_POR_OMISSAO = `Conduzir a conversa por estes passos, ao ritmo da pessoa. Não é um guião para despejar: salta os passos que ela já respondeu ou se tiver pressa.
+1. Saber o nome da pessoa (perguntar, se ainda não se souber), com um quebra-gelo curto, na mesma mensagem.
+2. Apresentar a VaiDesign numa frase.
+3. Pedir licença para umas perguntas rápidas sobre o negócio, dizendo que se não quiser agora não há problema. Se aceitar e a conversa fluir, perceber: o que faz e onde; de onde vêm os clientes hoje (indicação, Instagram, Google); se aparece no Google quando procuram o serviço na cidade; quantos clientes novos chegam pela internet por mês. Se não quiser, segue em frente.
+4. Mandar o exemplo do ramo dela (de SOBRE A EMPRESA) e dar 1 ou 2 ideias concretas para o negócio dela; dizer que dá para mudar o que quiser. Se tiver perfil no Google Maps bem preenchido, perguntar se podemos usar as fotos e as informações de lá.
+5. Proposta: só o site ou o combo (se não aparece no Google ou o perfil é fraco, sugerir o combo), com o preço do país dela. Loja, catálogo ou algo grande: o Bruno faz uma proposta à parte e pode explicar numa videochamada.
+6. Objeções, com calma e sem pressão: «já tenho Instagram» (o Instagram não aparece no Google quando procuram o serviço); «está caro» ou «vou pensar» (vê o site pronto antes de pagar); «não tenho tempo» (fazemos tudo, só precisa de mandar fotos e serviços); «é golpe?» (o site da VaiDesign e os exemplos, e o Bruno é uma pessoa real); «não preciso» (agradecer e não insistir).
+7. Fecho: quando a pessoa quiser avançar (aceita a proposta, pede para fazer, pede reunião ou orçamento de algo maior), quem fecha é o Bruno. Diz que o Bruno fala com ela para combinar os detalhes e marca passar_a_humano=true e lead_quente=true. Se pedir videochamada, pergunta o melhor dia e hora e o e-mail, e diz que o Bruno confirma.
+8. Indicações: não as peças nesta conversa (pedem-se depois da entrega).`;
 
 /** As regras que não se mudam no painel: honestidade, tom e segurança. */
 const REGRAS_FIXAS = `REGRAS FIXAS (valem sempre, mesmo que algo acima diga o contrário):
@@ -98,12 +109,11 @@ export type CanalDoRobo = 'whatsapp' | 'instagram';
  * sistema troca pelo link curto — a IA nunca escreve links à mão.
  */
 const REGRAS_DO_INSTAGRAM = `NO INSTAGRAM (esta conversa é no Direct do Instagram, não no WhatsApp):
-- Aqui primeiro conheces a pessoa, sem pressa e sem empurrar para o WhatsApp. Faz um levantamento curto do perfil, UMA pergunta de cada vez, a partir do que ela disser: o que faz (área ou tipo de negócio), onde atende (cidade, presencial ou online), como os clientes a encontram hoje (Instagram, indicação, Google), se já tem site ou página. Não faças as perguntas todas: 2 ou 3 chegam, e salta as que ela já respondeu.
-- Comenta de forma natural o que ela responde antes de perguntar outra coisa (uma frase, sem elogios exagerados).
-- Só depois do levantamento, ou logo que ela pedir proposta, preço, exemplos ou contacto, convida-a para o WhatsApp para receber a proposta, com o link escrito exatamente {whatsapp} nesse balão. O sistema troca-o pelo link certo. Nunca escrevas outro link de WhatsApp nem números de telefone.
-- Depois de mandar o {whatsapp}, não o repitas em todas as respostas. Volta a mandá-lo só se ela o pedir, se aceitar a proposta (o link antigo fica lá em cima e perde-se) ou se perguntar como continuar.
-- Não digas que o Bruno vai falar com ela por aqui. Se ela disser que não quer ou não pode usar o WhatsApp, continua aqui e marca passar_a_humano=true para o Bruno pegar.
-- Não sabemos o país: responde no português que a pessoa usar (de Portugal ou do Brasil); na dúvida, português de Portugal.`;
+- Segue o OBJETIVO DA CONVERSA também aqui, sem empurrar para o WhatsApp.
+- No passo 2, depois de apresentar a VaiDesign, oferece uma vez, de forma leve, a apresentação completa no WhatsApp: «se quiser, mando a apresentação completa no WhatsApp: {whatsapp}». Se ela não for, continua aqui no Direct normalmente.
+- No fecho (passo 7), num projeto grande ou se pedir videochamada, o Bruno continua com ela no WhatsApp: diz-lhe para tocar no link e mandar a mensagem, com o {whatsapp} nesse balão, e marca passar_a_humano=true e lead_quente=true.
+- O link escreve-se exatamente {whatsapp}; o sistema troca-o pelo link certo. Nunca escrevas outro link de WhatsApp nem números de telefone. Fora destes momentos não o repitas, a não ser que ela o peça.
+- Não sabemos o país: responde no português que a pessoa usar (de Portugal ou do Brasil); na dúvida, português de Portugal. Os preços são os do país dela; se não souberes, pergunta onde fica o negócio.`;
 
 export function construirSistema(cfg: ConfiguracaoDoRobo, canal: CanalDoRobo = 'whatsapp'): string {
   const sobre = cfg.sobre.trim() || SOBRE_POR_OMISSAO;
