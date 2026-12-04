@@ -1081,6 +1081,34 @@ anteriores; ir marcando [x] à medida que se faz.
 - [ ] **Mandar a proposta pelo WhatsApp, automática.**
 - [ ] **Fluxo de mensagens** — o funil de conversa completo (treinar a IA para conduzir o
       funil de vendas do início ao fecho; afinar os textos e o tom do robô).
+- [ ] **Refazer todos os modelos de site, um por ramo (o Bruno faz)** — com inspirações,
+      prontos para o cliente ver, com fotos grátis da web para ficar visual; modelos
+      interativos também (ex.: restaurantes). Substituem os exemplos atuais
+      (vaidesign.net/exemplos/…). O robô passa a mandar o modelo do ramo da pessoa.
+- [ ] **Funil de vendas do robô (decisões de 04/12, em curso — o Bruno ainda está a responder)**:
+      1. Nome da pessoa (perguntar ou descobrir) + quebra-gelo, numa mensagem só.
+      2. Apresentação curta da VaiDesign + convite leve: «se quiser, mando a apresentação
+         completa no WhatsApp: {link}»; se não carregar, continua no Direct.
+      3. Levantamento/dor: PEDIR LICENÇA primeiro («posso fazer umas perguntas rápidas para
+         entender o seu negócio? se não quiser agora, sem problema») e, se não quiser, seguir em
+         frente. Perguntas (só se a conversa fluir): de onde vêm os clientes (indicação,
+         Instagram, Google); se aparece no Google quando procuram o serviço na cidade; quantos
+         clientes novos chegam por mês pela internet.
+      4. Mostrar o modelo do ramo da pessoa e dar 1–2 ideias concretas para o negócio dela;
+         dizer que se pode alterar. Perguntar se pode usar as fotos e informações que já estão
+         no Google Maps (quando o perfil está bem preenchido).
+      5. Proposta: SITE (igual ao modelo do ramo) 87 €; COMBO site + perfil Google
+         (criar/otimizar para ficar bem posicionado, para quem não tem ou tem fraco) 135 €.
+         Loja, catálogo ou algo grande/personalizado: proposta à parte → link do WhatsApp para o
+         Bruno entender + oferecer videochamada para explicar o projeto.
+      6. Objeções (já tenho Instagram; está caro / vou pensar → vê primeiro e só paga se
+         gostar; não tenho tempo; é golpe?; não preciso → agradece e não insiste).
+      7. Fecho. 8. Indicações (depois da entrega, com incentivo — a definir).
+      REGRA PARA JÁ: quando a pessoa quiser fechar (mesmo sites simples), passa TUDO ao Bruno
+      pelo WhatsApp, até ele ganhar confiança para o robô fechar sozinho (plano futuro).
+      Por responder: o que mais entra nos 87 € (domínio? alojamento? alterações? mensalidade),
+      preço no Brasil, link de agenda para a videochamada, incentivo das indicações, o modelo
+      de referência da proposta.
 - [ ] **Base CNPJ do Brasil (dados abertos da Receita), versão sem custos novos** — avaliada
       a 04/12/2026, nada implementado. Decisões:
       - NÃO guardar o Brasil inteiro: só a «base-alvo» numa tabela leve no Supabase que já
