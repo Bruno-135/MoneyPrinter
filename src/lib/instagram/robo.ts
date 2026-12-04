@@ -105,6 +105,9 @@ export async function responderComRobo(mensagens: readonly string[]): Promise<vo
     const link = c.tem_link ? linkCurto() : null;
     const comLink = garantirConvite({
       ...trocarMarcador(r.mensagens, link),
+      quente: r.lead_quente,
+      jaEraQuente: c.ja_quente,
+      linkJaEnviado: c.link_enviado,
       sair: r.sair,
       link,
     });

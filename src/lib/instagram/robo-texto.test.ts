@@ -19,23 +19,48 @@ describe('trocarMarcador', () => {
 });
 
 describe('garantirConvite', () => {
-  it('toda a resposta sem link leva o convite no fim', () => {
-    const r = garantirConvite({
-      mensagens: ['a', 'b', 'c'],
-      levouLink: false,
-      sair: false,
-      link: LINK,
-    });
-    expect(r.mensagens).toEqual(['a', 'b', 'c', `${CONVITE_PARA_O_WHATSAPP} ${LINK}`]);
+  const base = { mensagens: ['a', 'b'], levouLink: false, sair: false, link: LINK };
+
+  it('durante o levantamento (ainda não quente) não empurra o link', () => {
+    expect(
+      garantirConvite({ ...base, quente: false, jaEraQuente: false, linkJaEnviado: false })
+        .mensagens,
+    ).toEqual(['a', 'b']);
+  });
+
+  it('ficou quente agora (pediu proposta ou aceitou): junta o convite, mesmo já enviado', () => {
+    const r = garantirConvite({ ...base, quente: true, jaEraQuente: false, linkJaEnviado: true });
+    expect(r.mensagens).toEqual(['a', 'b', `${CONVITE_PARA_O_WHATSAPP} ${LINK}`]);
     expect(r.levouLink).toBe(true);
   });
 
-  it('não duplica, não convida quem quer sair e sem link não inventa', () => {
-    const base = { mensagens: ['a'], link: LINK };
-    expect(garantirConvite({ ...base, levouLink: true, sair: false }).mensagens).toEqual(['a']);
-    expect(garantirConvite({ ...base, levouLink: false, sair: true }).mensagens).toEqual(['a']);
+  it('já quente e o link já foi: não repete a cada resposta', () => {
     expect(
-      garantirConvite({ ...base, levouLink: false, sair: false, link: null }).mensagens,
-    ).toEqual(['a']);
+      garantirConvite({ ...base, quente: true, jaEraQuente: true, linkJaEnviado: true }).mensagens,
+    ).toEqual(['a', 'b']);
+  });
+
+  it('quente e o link nunca foi: junta; sair ou sem link: nunca', () => {
+    expect(
+      garantirConvite({ ...base, quente: true, jaEraQuente: true, linkJaEnviado: false }).levouLink,
+    ).toBe(true);
+    expect(
+      garantirConvite({
+        ...base,
+        sair: true,
+        quente: true,
+        jaEraQuente: false,
+        linkJaEnviado: false,
+      }).mensagens,
+    ).toEqual(['a', 'b']);
+    expect(
+      garantirConvite({
+        ...base,
+        link: null,
+        quente: true,
+        jaEraQuente: false,
+        linkJaEnviado: false,
+      }).mensagens,
+    ).toEqual(['a', 'b']);
   });
 });

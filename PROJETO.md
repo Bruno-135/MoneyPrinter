@@ -1198,9 +1198,17 @@ anteriores; ir marcando [x] à medida que se faz.
       Instagram cala o robô nessa conversa (gatilho `instagram_ao_sair_mensagem`; os ecos do
       robô/gatilhos a meio do envio não contam); no painel, «devolver ao robô» recomeça o
       contexto. Mensagens temporárias (modo efémero) do Instagram não chegam à API.
-      Pedido do dono: TODAS as respostas do robô no Instagram acabam a convidar para o WhatsApp
-      com o link (na regra do prompt e, se a IA se esquecer, `garantirConvite` junta o balão;
-      só quem pede para sair não leva).
+      04/12: o dono achou forçado mandar o link em todas as respostas. Agora o robô faz
+      primeiro um LEVANTAMENTO DO PERFIL (o que faz, onde atende, como os clientes a encontram,
+      se tem site; uma pergunta de cada vez, 2–3 chegam) e só depois, ou logo que a pessoa peça
+      proposta/preço/exemplos, convida para o WhatsApp com o link; não o repete a cada resposta,
+      só se pedirem, ao aceitar a proposta ou ao perguntar como continuar. `garantirConvite`
+      junta o balão do link só no fecho (ficou quente nesta resposta) ou se está quente e o
+      link nunca foi. E as REGRAS FIXAS (os dois canais) ganharam «Como soar a pessoa e não a
+      IA», a partir do guia da Wikipédia «Sinais de texto gerado por IA»: verbos simples,
+      acompanhar o tom da pessoa, sem «Ótima pergunta!/Claro!/Fico à disposição», lista de
+      palavras proibidas (crucial, fundamental, potencializar, jornada, além disso…), sem
+      «não é só X, é Y», sem regra de três, sem travessões, concreto em vez de vago.
 
 ---
 
