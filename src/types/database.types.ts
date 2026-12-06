@@ -1819,6 +1819,7 @@ export type Database = {
           numero: string
           chip_id: string | null
           business_id: string | null
+          pedido_id: string | null
           robo_ativo: boolean
           humano_desde: string | null
           devolvido_em: string | null
@@ -1966,6 +1967,7 @@ export type Database = {
           aviso: string | null;
           aviso_em: string | null;
           aviso_detalhe: string | null;
+          whatsapp_em: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -2233,6 +2235,10 @@ export type Database = {
       instagram_destino_whatsapp: {
         Args: Record<PropertyKey, never>;
         Returns: { numero: string; texto: string }[];
+      };
+      whatsapp_abrir_pelo_site: {
+        Args: { p_pedido: string; p_numero: string };
+        Returns: string;
       };
       instagram_reclamar_robo: {
         Args: { p_chave: string; p_mensagem: string };

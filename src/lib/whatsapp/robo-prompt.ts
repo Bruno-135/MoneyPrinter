@@ -140,6 +140,13 @@ export interface LeadDoRobo {
   site?: string | null;
 }
 
+export interface PedidoDoSite {
+  negocio: string | null;
+  pedido: string | null;
+  ramo: string | null;
+  prazo: string | null;
+}
+
 export interface MensagemDoHistorico {
   de_mim: boolean;
   texto: string | null;
@@ -159,6 +166,10 @@ export function construirContexto(args: {
   nomeWhatsapp?: string | null;
   /** Só no Instagram: o @ da pessoa e se o link do WhatsApp já lhe foi mandado. */
   instagram?: { username: string | null; linkEnviado: boolean; temLink: boolean };
+  /** A pessoa preencheu o formulário do site (0057). */
+  pedidoDoSite?: PedidoDoSite | null;
+  /** Ainda não há mensagem nenhuma nesta conversa: é o robô a escrever primeiro. */
+  primeiraMensagem?: boolean;
 }): string {
   if (args.instagram) {
     const ig = args.instagram;
@@ -184,7 +195,20 @@ export function construirContexto(args: {
   if (args.lead?.cidade) linhas.push(`- Cidade: ${args.lead.cidade}`);
   if (args.lead?.site)
     linhas.push(`- Situação: ${SITUACAO_DO_SITE[args.lead.site] ?? args.lead.site}`);
-  if (!args.lead) linhas.push('- Não é um lead conhecido da base.');
+  if (!args.lead && !args.pedidoDoSite) linhas.push('- Não é um lead conhecido da base.');
+  if (args.pedidoDoSite) {
+    const p = args.pedidoDoSite;
+    linhas.push('- Veio do formulário de contacto do site vaidesign.net. O que escreveu lá:');
+    if (p.negocio) linhas.push(`  · Negócio: ${p.negocio}`);
+    if (p.ramo) linhas.push(`  · Ramo: ${p.ramo}`);
+    if (p.pedido) linhas.push(`  · Pedido: ${p.pedido}`);
+    if (p.prazo) linhas.push(`  · Prazo: ${p.prazo}`);
+    if (args.primeiraMensagem) {
+      linhas.push(
+        '- Ainda não falaste com esta pessoa: escreve a PRIMEIRA mensagem. Cumprimenta, diz que és o assistente da VaiDesign e que viste o pedido dela no site, e segue o objetivo a partir do que ela já escreveu. Não perguntes o que já está no formulário.',
+      );
+    }
+  }
   linhas.push('A conversa no WhatsApp começa a seguir.');
   return linhas.join('\n');
 }

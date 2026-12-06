@@ -8,6 +8,7 @@ import {
   textoDoAviso,
   type LeadDoRobo,
   type MensagemDoHistorico,
+  type PedidoDoSite,
 } from '@/lib/whatsapp/robo-prompt';
 
 /**
@@ -94,6 +95,8 @@ interface ContextoDoRobo {
   lead: LeadDoRobo | null;
   nome_whatsapp: string | null;
   mensagens: MensagemDoHistorico[];
+  /** Veio do formulário do site (0057). */
+  pedido?: PedidoDoSite | null;
 }
 
 /**
@@ -132,6 +135,7 @@ async function responderComORobo(
         nomeWhatsapp: ctx.nome_whatsapp,
         historico: ctx.mensagens ?? [],
         seguimento: c.tipo === 'seguimento',
+        pedidoDoSite: ctx.pedido ?? null,
       });
 
       if (!gerada.ok) {

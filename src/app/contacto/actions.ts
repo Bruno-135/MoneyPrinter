@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { marcarAviso, registarPedido } from '@/lib/vaidesign/pedidos/repository';
 import { avisarDoPedido } from '@/lib/vaidesign/pedidos/aviso';
 import { julgarPedido, pareceRobo } from '@/lib/vaidesign/pedidos/campos';
+import { numeroDoFormulario } from '@/lib/vaidesign/pedidos/whatsapp';
 import { ENVIO_PARADO, type EstadoDoEnvio } from './estado';
 
 const AVISOS: Record<'negocio' | 'pedido', string> = {
@@ -66,6 +67,18 @@ export async function enviarPedido(
   // porquê: o resultado era deitado fora aqui mesmo.
   const aviso = await avisarDoPedido(julgamento.valores);
   await marcarAviso(db, id, aviso.estado, aviso.detalhe);
+
+  // Deixou um telemóvel: o robô do WhatsApp escreve-lhe já (migração 0057).
+  // Também é um extra — se falhar, o pedido e o email ficam como estavam.
+  const numero = numeroDoFormulario(julgamento.valores.contacto);
+  if (numero) {
+    const { data: resultado, error } = await db.rpc('whatsapp_abrir_pelo_site', {
+      p_pedido: id,
+      p_numero: numero,
+    });
+    if (error) console.error('robô do WhatsApp não abriu a conversa do pedido', error.message);
+    else if (resultado !== 'ok') console.info('pedido do site sem robô:', resultado);
+  }
 
   return { fase: 'enviado', falta: null, mensagem: null, valores: ENVIO_PARADO.valores };
 }

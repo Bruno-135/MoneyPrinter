@@ -12,6 +12,7 @@ import {
   type ConfiguracaoDoRobo,
   type LeadDoRobo,
   type MensagemDoHistorico,
+  type PedidoDoSite,
   type ModeloDoRobo,
 } from './robo-prompt';
 
@@ -43,6 +44,7 @@ export async function gerarResposta(args: {
   seguimento: boolean;
   canal?: CanalDoRobo;
   instagram?: { username: string | null; linkEnviado: boolean; temLink: boolean };
+  pedidoDoSite?: PedidoDoSite | null;
 }): Promise<ResultadoDoRobo> {
   const modelo: ModeloDoRobo = ehModeloDoRobo(args.modelo) ? args.modelo : 'claude-opus-5-5';
   const mensagens = construirMensagens({
@@ -51,6 +53,8 @@ export async function gerarResposta(args: {
       lead: args.lead,
       nomeWhatsapp: args.nomeWhatsapp,
       instagram: args.canal === 'instagram' ? args.instagram : undefined,
+      pedidoDoSite: args.pedidoDoSite,
+      primeiraMensagem: args.historico.length === 0,
     }),
     historico: args.historico,
     seguimento: args.seguimento,

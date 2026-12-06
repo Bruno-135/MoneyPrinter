@@ -101,6 +101,11 @@ export default async function PedidosPage() {
                     {p.aviso === 'sem-chave' ? 'sem email: falta a chave' : 'email não saiu'}
                   </span>
                 )}
+                {p.whatsappEm && (
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900">
+                    robô respondeu no WhatsApp
+                  </span>
+                )}
               </div>
 
               <div className="mt-2 flex flex-wrap items-center gap-2">

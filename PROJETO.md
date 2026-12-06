@@ -1074,8 +1074,19 @@ anteriores; ir marcando [x] à medida que se faz.
       perguntar se a pessoa quer que se monte um já com os dados dela.
 - [ ] **Preços na IA** — valores pré-definidos no robô; se for algo personalizado/diferente,
       a IA faz um orçamento que sai em minutos e o manda pelo WhatsApp.
-- [ ] **Ligar a IA do WhatsApp ao site, ao Instagram e ao resto** — um só robô em todos os
-      canais (o formulário do site incluído). [Instagram já feito: ver em baixo.]
+- [x] **Ligar a IA do WhatsApp ao site e ao Instagram** — um só robô nos canais. Instagram:
+      ver em baixo. SITE (06/12, migração 0057): quem preenche o formulário em
+      vaidesign.net/contacto (ou /br/contacto) com um TELEMÓVEL (`numeroDoFormulario`,
+      testado: PT 9[1236]…, BR DDD+9…, com ou sem indicativo) recebe em menos de um minuto a
+      primeira mensagem do robô no WhatsApp. A acção do formulário chama
+      `whatsapp_abrir_pelo_site` (sem sessão; só para um pedido de há menos de 10 min, uma
+      vez, e se o número bater com o contacto escrito), que abre a conversa com `pedido_id`,
+      agenda a resposta e acorda o motor. O contexto do robô leva o que a pessoa escreveu
+      (negócio, ramo, pedido, prazo) e, sem mensagens ainda, manda-o escrever a primeira:
+      cumprimenta, diz que viu o pedido no site e segue o funil sem repetir perguntas.
+      `whatsapp_robo_pode` aceita quem tem `pedido_id`. Se o Bruno falou com o número nas
+      últimas 12 h, o robô não entra. O email de aviso continua; no painel «E-mails
+      recebidos» aparece o selo «robô respondeu no WhatsApp». Email/fixo = só o email.
 - [ ] **Usar tudo o que dá para fazer com o servidor/rede contratado** (a Hostinger/Evolution;
       confirmar com o Bruno a que «rede» se refere) — outras formas de o aproveitar.
 - [ ] **Mandar a proposta pelo WhatsApp, automática.**

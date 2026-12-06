@@ -122,3 +122,35 @@ describe('no Instagram', () => {
     ).toContain('não convides para o WhatsApp');
   });
 });
+
+describe('pedido do site', () => {
+  const pedido = {
+    negocio: 'Clínica Sorriso',
+    pedido: 'Quero um site',
+    ramo: 'saude',
+    prazo: null,
+  };
+
+  it('o contexto leva o que a pessoa escreveu e, na primeira mensagem, manda o robô começar', () => {
+    const c = construirContexto({
+      pais: 'PT',
+      lead: null,
+      pedidoDoSite: pedido,
+      primeiraMensagem: true,
+    });
+    expect(c).toContain('formulário de contacto do site');
+    expect(c).toContain('Clínica Sorriso');
+    expect(c).toContain('PRIMEIRA mensagem');
+    expect(c).not.toContain('Não é um lead conhecido');
+  });
+
+  it('depois da primeira mensagem já não manda começar', () => {
+    const c = construirContexto({
+      pais: 'PT',
+      lead: null,
+      pedidoDoSite: pedido,
+      primeiraMensagem: false,
+    });
+    expect(c).not.toContain('PRIMEIRA mensagem');
+  });
+});

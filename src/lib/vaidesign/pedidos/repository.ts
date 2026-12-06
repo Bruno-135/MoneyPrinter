@@ -20,6 +20,8 @@ export interface Pedido {
   /** Se o email de aviso saiu. Nulo nos pedidos anteriores a isto existir. */
   aviso: EstadoDoAviso | null;
   avisoDetalhe: string | null;
+  /** Quando o robô do WhatsApp abriu conversa com quem fez o pedido (0057). */
+  whatsappEm: string | null;
 }
 
 type Linha = Database['public']['Tables']['pedidos']['Row'];
@@ -37,6 +39,7 @@ function montar(linha: Linha): Pedido {
     criadoEm: linha.created_at,
     aviso: (linha.aviso as EstadoDoAviso | null) ?? null,
     avisoDetalhe: linha.aviso_detalhe ?? null,
+    whatsappEm: linha.whatsapp_em ?? null,
   };
 }
 
