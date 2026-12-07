@@ -1087,6 +1087,13 @@ anteriores; ir marcando [x] à medida que se faz.
       `whatsapp_robo_pode` aceita quem tem `pedido_id`. Se o Bruno falou com o número nas
       últimas 12 h, o robô não entra. O email de aviso continua; no painel «E-mails
       recebidos» aparece o selo «robô respondeu no WhatsApp». Email/fixo = só o email.
+      BOTÃO DE WHATSAPP DO SITE (07/12, migração 0058): o `/wa` abria o WhatsApp sem texto e
+      o robô não respondia a quem escrevia «Olá». Agora os botões do site levam já escrito
+      «Olá! Vim pelo site da VaiDesign.» (`SAUDACAO_DO_SITE` em
+      `src/lib/vaidesign/pedidos/mensagem.ts`; a mensagem do formulário por WhatsApp também
+      começa assim) e `whatsapp_veio_do_site` faz o robô responder, como a marca do Instagram.
+      Uma conversa passada ao Bruno há mais de 12 h volta ao robô com essa marca. Se a pessoa
+      apagar o texto antes de mandar, não é reconhecida (alternativa: «responder a todos»).
 - [ ] **Usar tudo o que dá para fazer com o servidor/rede contratado** (a Hostinger/Evolution;
       confirmar com o Bruno a que «rede» se refere) — outras formas de o aproveitar.
 - [ ] **Mandar a proposta pelo WhatsApp, automática.**

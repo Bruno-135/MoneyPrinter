@@ -15,6 +15,14 @@ import type { PedidoLido } from './campos';
  * clicando, e um teste desses parte-se com um sopro.
  */
 
+/**
+ * A marca de quem chega ao WhatsApp pelo site. Vai já escrita na mensagem dos
+ * botões do site (`/wa`) e a base reconhece-a (`whatsapp_veio_do_site`, 0058)
+ * para o robô responder. Se mudar aqui, muda lá.
+ */
+export const MARCA_DO_SITE = 'Vim pelo site da VaiDesign';
+export const SAUDACAO_DO_SITE = `Olá! ${MARCA_DO_SITE}.`;
+
 /** Só o que a pessoa escreveu mesmo. Um campo vazio não gera linha nenhuma. */
 export function linhasDoPedido(v: Partial<PedidoLido>): string[] {
   return [
@@ -34,7 +42,14 @@ export function linhasDoPedido(v: Partial<PedidoLido>): string[] {
  */
 export function textoParaWhatsApp(v: Partial<PedidoLido>): string {
   const linhas = linhasDoPedido(v);
-  return linhas.length > 0 ? linhas.join('\n\n') : 'Olá! Queria falar sobre um site.';
+  if (linhas.length === 0) return `${SAUDACAO_DO_SITE} Queria falar sobre um site.`;
+  // A primeira linha diz de onde vem: é por ela que o robô do WhatsApp sabe que
+  // esta pessoa veio do site e lhe responde (migração 0058).
+  const [primeira, ...resto] = linhas;
+  const abertura = primeira!.startsWith('Olá! ')
+    ? `${SAUDACAO_DO_SITE} ${primeira!.slice('Olá! '.length)}`
+    : `${SAUDACAO_DO_SITE}\n\n${primeira}`;
+  return [abertura, ...resto].join('\n\n');
 }
 
 /**

@@ -40,6 +40,18 @@ describe('o que vai na mensagem', () => {
     expect(linhasDoPedido({})).toEqual([]);
   });
 
+  it('o WhatsApp diz que vem do site (é por isso que o robô responde)', () => {
+    expect(
+      textoParaWhatsApp(CHEIO).startsWith(
+        'Olá! Vim pelo site da VaiDesign. Sou da Padaria da Rita.',
+      ),
+    ).toBe(true);
+    expect(textoParaWhatsApp({ pedido: 'Quero um site.' })).toBe(
+      'Olá! Vim pelo site da VaiDesign.\n\nQuero um site.',
+    );
+    expect(textoParaWhatsApp({})).toContain('Vim pelo site da VaiDesign');
+  });
+
   it('um formulário vazio ainda começa uma conversa', () => {
     // Mais vale uma saudação do que um botão que parece não fazer nada.
     expect(textoParaWhatsApp({})).toContain('Queria falar sobre um site');
@@ -70,7 +82,9 @@ describe('os endereços que os botões abrem', () => {
   it('o do WhatsApp leva o número e o texto', () => {
     const url = enderecoDeWhatsApp('351913014170', CHEIO);
     expect(url.startsWith('https://wa.me/351913014170?text=')).toBe(true);
-    expect(decodeURIComponent(url)).toContain('Olá! Sou da Padaria da Rita.');
+    expect(decodeURIComponent(url)).toContain(
+      'Olá! Vim pelo site da VaiDesign. Sou da Padaria da Rita.',
+    );
   });
 
   it('o do email leva o assunto e o corpo separados', () => {

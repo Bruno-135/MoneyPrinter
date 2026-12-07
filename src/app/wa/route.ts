@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { WHATSAPP_DA_AGENCIA } from '@/lib/vaidesign/agencia';
+import { SAUDACAO_DO_SITE } from '@/lib/vaidesign/pedidos/mensagem';
 
 /**
  * A porta do WhatsApp, para o número não andar escrito no site.
@@ -28,10 +29,11 @@ export function GET(pedido: Request): NextResponse {
     return NextResponse.redirect(new URL('/contacto', pedido.url), 307);
   }
 
-  const texto = new URL(pedido.url).searchParams.get('texto')?.slice(0, MAXIMO) ?? '';
-  const destino = texto
-    ? `https://wa.me/${WHATSAPP_DA_AGENCIA}?text=${encodeURIComponent(texto)}`
-    : `https://wa.me/${WHATSAPP_DA_AGENCIA}`;
+  // Sem recado, vai a saudação do site: é por ela que o robô do WhatsApp sabe
+  // que a pessoa veio daqui e lhe responde (migração 0058).
+  const texto =
+    new URL(pedido.url).searchParams.get('texto')?.slice(0, MAXIMO).trim() || SAUDACAO_DO_SITE;
+  const destino = `https://wa.me/${WHATSAPP_DA_AGENCIA}?text=${encodeURIComponent(texto)}`;
 
   // 307 e não 301: um reencaminhamento permanente ficava guardado no browser
   // com o número lá dentro, e mudar de número deixava as pessoas presas ao
