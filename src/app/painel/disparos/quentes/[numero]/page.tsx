@@ -13,6 +13,8 @@ import {
 import { COLUNAS_DO_LEAD, negociosPorId, nomeDoLead } from '@/lib/whatsapp/leads-quentes';
 import { guardarLead, responder } from '../../actions';
 import { BotaoEnviar } from '../../botao-enviar';
+import { ramoDeExemplo } from '@/lib/propostas/proposta';
+import { PropostaEPosVenda } from './proposta';
 
 /**
  * Um lead quente: quem é, o que a IA percebeu, o tratamento (etapa, nome,
@@ -28,11 +30,11 @@ export default async function LeadQuentePage({
   searchParams,
 }: {
   params: Promise<{ numero: string }>;
-  searchParams: Promise<{ gravado?: string; erro?: string }>;
+  searchParams: Promise<{ gravado?: string; erro?: string; proposta?: string }>;
 }) {
   await exigirAcesso('whatsapp');
   const { numero } = await params;
-  const { gravado, erro } = await searchParams;
+  const { gravado, erro, proposta } = await searchParams;
   if (!/^[1-9][0-9]{7,14}$/.test(numero)) notFound();
   const db = await createClient();
 
@@ -176,6 +178,14 @@ export default async function LeadQuentePage({
           <p className="text-ink3 text-[11px]">A etapa passa também para o Funil e para a ficha.</p>
         )}
       </form>
+
+      <PropostaEPosVenda
+        numero={numero}
+        negocio={negocio?.name ?? c.nome ?? nomeWhatsapp ?? ''}
+        nome={c.nome ?? nomeWhatsapp ?? null}
+        ramo={ramoDeExemplo(negocio?.business_category ?? null)}
+        criada={proposta && /^[a-z0-9]{8,16}$/.test(proposta) ? proposta : undefined}
+      />
 
       <section className="border-line flex flex-col rounded-xl border">
         <div className="border-line flex items-center justify-between border-b px-4 py-2">

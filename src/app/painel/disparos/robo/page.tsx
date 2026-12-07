@@ -237,6 +237,31 @@ export default async function RoboPage({
             </label>
           </div>
 
+          <fieldset className="border-line flex flex-col gap-2 rounded-lg border p-3">
+            <legend className="px-1 text-[13px] font-semibold">Pós-venda: pedido de indicações</legend>
+            <p className="text-ink3 text-[12px]">
+              Sai quando carrega em «Site entregue» na página do lead, passados estes dias, entre as
+              10h e as 19h de quem recebe. {'{nome}'} vira o primeiro nome da pessoa.
+            </p>
+            <label className="flex items-center gap-2 text-[13px]">
+              Dias depois da entrega
+              <input
+                name="dias_indicacao"
+                type="number"
+                min={1}
+                max={60}
+                defaultValue={robo?.dias_indicacao ?? 5}
+                className={`${entrada} w-20`}
+              />
+            </label>
+            <textarea
+              name="texto_indicacao"
+              rows={3}
+              defaultValue={robo?.texto_indicacao ?? ''}
+              className="border-line rounded-md border bg-transparent p-2 text-[13px]"
+            />
+          </fieldset>
+
           <BotaoEnviar
             aCorrer="A gravar…"
             className="bg-brand-600 self-start rounded-md px-4 py-2 text-sm font-semibold text-white"

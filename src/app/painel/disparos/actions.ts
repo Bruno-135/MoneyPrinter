@@ -22,6 +22,14 @@ import { gerarResposta } from '@/lib/whatsapp/robo';
 import { ehModeloDoRobo, type RespostaDoRobo } from '@/lib/whatsapp/robo-prompt';
 import { ETAPA_PARA_FUNIL, ehEtapaDoLead } from '@/lib/whatsapp/etapas';
 import { setStage } from '@/lib/deals/repository';
+import {
+  ehPlano,
+  ehRamoDeExemplo,
+  precoPorOmissao,
+  textoDoEnvio,
+  type Pais as PaisDaProposta,
+  type Plano as PlanoDaProposta,
+} from '@/lib/propostas/proposta';
 
 /**
  * As acções do ecrã de disparos. Todas com a sessão de quem carrega (a RLS
@@ -496,6 +504,10 @@ export async function guardarRobo(form: FormData): Promise<void> {
     max_respostas: inteiro('max_respostas', 1, 50, 12),
     seguimento: texto(form, 'seguimento') === 'sim',
     seguimento_horas: inteiro('seguimento_horas', 2, 168, 24),
+    dias_indicacao: inteiro('dias_indicacao', 1, 60, 5),
+    ...(texto(form, 'texto_indicacao')
+      ? { texto_indicacao: texto(form, 'texto_indicacao').slice(0, 1000) }
+      : {}),
     updated_at: new Date().toISOString(),
   });
   if (error) voltarComErro(`Não foi possível gravar: ${error.message}`, `${CAMINHO}/robo`);
@@ -716,4 +728,137 @@ export async function guardarLead(form: FormData): Promise<void> {
       ? `${CAMINHO}/conversas?n=${numero}`
       : `${CAMINHO}/quentes/${numero}?gravado=1`;
   redirect(volta as Route);
+}
+
+// ---------------------------------------------------------------------------
+// Proposta com um clique e pós-venda (migração 0059)
+// ---------------------------------------------------------------------------
+
+function codigoDaProposta(): string {
+  const letras = 'abcdefghijkmnpqrstuvwxyz23456789';
+  return Array.from(randomBytes(10), (b) => letras[b % letras.length]).join('');
+}
+
+/**
+ * Cria a proposta de um lead quente e, se pedido, manda o link pela conversa
+ * do WhatsApp (pelo mesmo chip). Mandar pela mão do painel é o Bruno a falar:
+ * o robô cala-se nessa conversa, como em «Responder».
+ */
+export async function criarProposta(form: FormData): Promise<void> {
+  await exigirAcesso('whatsapp');
+  const numero = texto(form, 'numero');
+  if (!/^[1-9][0-9]{7,14}$/.test(numero)) return;
+  const volta = `${CAMINHO}/quentes/${numero}`;
+  const plano = texto(form, 'plano');
+  if (!ehPlano(plano)) voltarComErro('Escolha o plano.', volta);
+  const pais: PaisDaProposta = texto(form, 'pais') === 'BR' ? 'BR' : 'PT';
+  const negocio = texto(form, 'negocio').slice(0, 120);
+  if (!negocio) voltarComErro('Escreva o nome do negócio.', volta);
+  const precoEscrito = texto(form, 'preco').replace(',', '.');
+  const preco = precoEscrito
+    ? Number.parseFloat(precoEscrito)
+    : precoPorOmissao(pais, plano as PlanoDaProposta);
+  if (preco != null && (!Number.isFinite(preco) || preco < 0)) voltarComErro('O preço não parece certo.', volta);
+  const ramo = texto(form, 'ramo');
+
+  const db = await createClient();
+  const codigo = codigoDaProposta();
+  const nome = texto(form, 'nome').slice(0, 120) || null;
+  const { error } = await db.from('propostas').insert({
+    codigo,
+    numero,
+    nome,
+    negocio,
+    pais,
+    plano,
+    preco,
+    ramo: ehRamoDeExemplo(ramo) ? ramo : 'geral',
+    ideias: texto(form, 'ideias').slice(0, 2000) || null,
+  });
+  if (error) voltarComErro(`Não foi possível criar a proposta: ${error.message}`, volta);
+  const link = `${publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, '')}/p/${codigo}`;
+
+  if (texto(form, 'enviar') === 'sim') {
+    const { data: ultima } = await db
+      .from('whatsapp_mensagens')
+      .select('chip_id, business_id, owner_id')
+      .eq('numero', numero)
+      .order('enviada_em', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const { data: chip } = ultima
+      ? await db.from('whatsapp_chips').select('instancia').eq('id', ultima.chip_id).maybeSingle()
+      : { data: null };
+    if (!ultima || !chip) voltarComErro('Proposta criada, mas esta conversa não tem chip para enviar. Copie o link.', volta);
+    const mensagem = textoDoEnvio({ nome, negocio, link, pais });
+    const enviado = await enviarTexto(chip!.instancia, numero, mensagem, 1200);
+    if (!enviado.ok) voltarComErro(`Proposta criada, mas não saiu pelo WhatsApp: ${enviado.erro}`, volta);
+    await db.from('whatsapp_mensagens').insert({
+      owner_id: ultima!.owner_id,
+      chip_id: ultima!.chip_id,
+      numero,
+      business_id: ultima!.business_id,
+      de_mim: true,
+      texto: mensagem,
+      mensagem_id: enviado.ok ? enviado.dados.id : null,
+      lida: true,
+      origem: 'painel',
+    });
+    await db
+      .from('propostas')
+      .update({ estado: 'enviada', enviada_em: new Date().toISOString() })
+      .eq('codigo', codigo)
+      .eq('estado', 'criada');
+    const { data: conversa } = await db
+      .from('whatsapp_conversas')
+      .select('id, etapa, business_id, humano_desde')
+      .eq('numero', numero)
+      .maybeSingle();
+    if (conversa) {
+      const mudaEtapa = conversa.etapa === 'novo' || conversa.etapa === 'em_andamento';
+      await db
+        .from('whatsapp_conversas')
+        .update({
+          humano_desde: conversa.humano_desde ?? new Date().toISOString(),
+          responder_em: null,
+          seguimento_em: null,
+          ...(mudaEtapa ? { etapa: 'negociando', etapa_em: new Date().toISOString() } : {}),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', conversa.id);
+      if (conversa.business_id) await setStage(db, conversa.business_id, 'proposal_sent');
+    }
+  }
+  revalidatePath(volta);
+  redirect(`${volta}?proposta=${codigo}` as Route);
+}
+
+/** «Site entregue»: daqui a N dias o motor pede indicações (0059). Ou cancela o pedido. */
+export async function entregarSite(form: FormData): Promise<void> {
+  await exigirAcesso('whatsapp');
+  const numero = texto(form, 'numero');
+  if (!/^[1-9][0-9]{7,14}$/.test(numero)) return;
+  const volta = `${CAMINHO}/quentes/${numero}`;
+  const db = await createClient();
+  const agora = new Date();
+  if (texto(form, 'acao') === 'cancelar') {
+    await db.from('whatsapp_conversas').update({ indicacao_em: null }).eq('numero', numero).is('indicacao_feita_em', null);
+  } else {
+    const { data: robo } = await db.from('whatsapp_robo').select('dias_indicacao').maybeSingle();
+    const dias = robo?.dias_indicacao ?? 5;
+    const { error } = await db
+      .from('whatsapp_conversas')
+      .update({
+        entregue_em: agora.toISOString(),
+        indicacao_em: new Date(agora.getTime() + dias * 86_400_000).toISOString(),
+        indicacao_feita_em: null,
+        etapa: 'fechado',
+        etapa_em: agora.toISOString(),
+        updated_at: agora.toISOString(),
+      })
+      .eq('numero', numero);
+    if (error) voltarComErro(error.message, volta);
+  }
+  revalidatePath(volta);
+  redirect(`${volta}?gravado=1` as Route);
 }

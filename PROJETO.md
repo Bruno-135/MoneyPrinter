@@ -1096,7 +1096,26 @@ anteriores; ir marcando [x] à medida que se faz.
       apagar o texto antes de mandar, não é reconhecida (alternativa: «responder a todos»).
 - [ ] **Usar tudo o que dá para fazer com o servidor/rede contratado** (a Hostinger/Evolution;
       confirmar com o Bruno a que «rede» se refere) — outras formas de o aproveitar.
-- [ ] **Mandar a proposta pelo WhatsApp, automática.**
+- [x] **Proposta com um clique (08/12, migração 0059)** — na página de um lead quente
+      (`/painel/disparos/quentes/[numero]`, secção «Proposta»): plano (só o site / site +
+      Google / personalizado), preço do país (vazio = 87 € / 135 €; R$ 297 / R$ 397), exemplo
+      do ramo (palpite por `ramoDeExemplo`), ideias. «Criar e enviar pelo WhatsApp» grava em
+      `propostas` e manda o link pela conversa (é o Bruno a falar: robô cala-se, lead passa a
+      «Negociando», funil a «proposta enviada»). Página pública `/p/<código>` com o visual da
+      VaiDesign: o que inclui, o que fica à parte (domínio, alterações), ideias, exemplo,
+      validade 15 dias, «Aceitar» (POST → `proposta_aceitar`: marca aceite, avisa o Bruno se
+      houver número de avisos, abre o WhatsApp da agência com «Aceito a proposta…»), «Tenho
+      uma dúvida» e «Marcar videochamada». Regista quando foi vista (não conta a
+      pré-visualização do WhatsApp, `ehPrevisualizacao`). Regras em
+      `src/lib/propostas/proposta.ts` (testadas). Envio automático pelo robô fica para quando
+      ele puder fechar sozinho.
+- [x] **Pós-venda: pedido de indicações (08/12, migração 0059)** — «Site entregue» na página
+      do lead (passa a «Fechado») agenda o pedido para N dias depois (por omissão 5); o motor
+      (`whatsapp_reclamar_indicacoes` / `whatsapp_indicacao_resultado`, acordado por
+      `whatsapp_chamar_motor`) manda entre as 10h e as 19h de quem recebe o texto de
+      `whatsapp_robo.texto_indicacao` ({nome} = primeiro nome; incentivo: mês de
+      acompanhamento), gravado com origem «posvenda». Dias e texto editáveis em Disparos →
+      Robô. Pode cancelar-se antes de sair.
 - [ ] **Fluxo de mensagens** — o funil de conversa completo (treinar a IA para conduzir o
       funil de vendas do início ao fecho; afinar os textos e o tom do robô).
 - [ ] **Refazer todos os modelos de site, um por ramo (o Bruno faz)** — com inspirações,
@@ -1127,8 +1146,6 @@ anteriores; ir marcando [x] à medida que se faz.
 - [x] **Incentivo das indicações (decidido 04/12)** — quem indica alguém que fecha um site
       ganha UM MÊS DE ACOMPANHAMENTO para alterações no site dele. Está em «sobre» do robô
       (ele responde se perguntarem). Pedir a indicação depois da entrega do site.
-- [ ] **Pós-venda: pedir indicações automaticamente depois da entrega** (mensagem do robô
-      uns dias depois de o site estar no ar, com o incentivo).
 - [ ] **Base CNPJ do Brasil (dados abertos da Receita), versão sem custos novos** — avaliada
       a 04/12/2026, nada implementado. Decisões:
       - NÃO guardar o Brasil inteiro: só a «base-alvo» numa tabela leve no Supabase que já

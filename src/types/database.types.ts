@@ -1761,6 +1761,47 @@ export type Database = {
         }
         Relationships: []
       }
+      propostas: {
+        Row: {
+          id: string
+          owner_id: string
+          codigo: string
+          numero: string | null
+          nome: string | null
+          negocio: string
+          pais: string
+          plano: string
+          preco: number | null
+          ramo: string
+          ideias: string | null
+          valida_ate: string
+          estado: 'criada' | 'enviada' | 'vista' | 'aceite'
+          enviada_em: string | null
+          vista_em: string | null
+          aceite_em: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          codigo: string
+          numero?: string | null
+          nome?: string | null
+          negocio: string
+          pais?: string
+          plano: string
+          preco?: number | null
+          ramo?: string
+          ideias?: string | null
+          valida_ate?: string
+          estado?: 'criada' | 'enviada' | 'vista' | 'aceite'
+        }
+        Update: {
+          estado?: 'criada' | 'enviada' | 'vista' | 'aceite'
+          enviada_em?: string | null
+        }
+        Relationships: []
+      }
       whatsapp_robo: {
         Row: {
           owner_id: string
@@ -1776,6 +1817,8 @@ export type Database = {
           max_respostas: number
           seguimento: boolean
           seguimento_horas: number
+          dias_indicacao: number
+          texto_indicacao: string
           updated_at: string
         }
         Insert: {
@@ -1792,6 +1835,8 @@ export type Database = {
           max_respostas?: number
           seguimento?: boolean
           seguimento_horas?: number
+          dias_indicacao?: number
+          texto_indicacao?: string
           updated_at?: string
         }
         Update: {
@@ -1808,6 +1853,8 @@ export type Database = {
           max_respostas?: number
           seguimento?: boolean
           seguimento_horas?: number
+          dias_indicacao?: number
+          texto_indicacao?: string
           updated_at?: string
         }
         Relationships: []
@@ -1820,6 +1867,9 @@ export type Database = {
           chip_id: string | null
           business_id: string | null
           pedido_id: string | null
+          entregue_em: string | null
+          indicacao_em: string | null
+          indicacao_feita_em: string | null
           robo_ativo: boolean
           humano_desde: string | null
           devolvido_em: string | null
@@ -1871,6 +1921,9 @@ export type Database = {
           notas?: string | null
         }
         Update: {
+          entregue_em?: string | null
+          indicacao_em?: string | null
+          indicacao_feita_em?: string | null
           id?: string
           owner_id?: string
           numero?: string
@@ -2235,6 +2288,46 @@ export type Database = {
       instagram_destino_whatsapp: {
         Args: Record<PropertyKey, never>;
         Returns: { numero: string; texto: string }[];
+      };
+      proposta_publica: {
+        Args: { p_codigo: string; p_marcar?: boolean };
+        Returns: {
+          codigo: string;
+          nome: string | null;
+          negocio: string;
+          pais: string;
+          plano: string;
+          preco: number | null;
+          ramo: string;
+          ideias: string | null;
+          valida_ate: string;
+          aceite: boolean;
+        }[];
+      };
+      proposta_aceitar: {
+        Args: { p_codigo: string };
+        Returns: {
+          negocio: string;
+          numero: string | null;
+          plano: string;
+          avisar_numero: string | null;
+          instancia: string | null;
+          primeira: boolean;
+        }[];
+      };
+      whatsapp_reclamar_indicacoes: {
+        Args: { p_token: string };
+        Returns: { conversa_id: string; numero: string; instancia: string; texto: string }[];
+      };
+      whatsapp_indicacao_resultado: {
+        Args: {
+          p_token: string;
+          p_conversa: string;
+          p_ok: boolean;
+          p_mensagem_id: string | null;
+          p_texto: string;
+        };
+        Returns: undefined;
       };
       whatsapp_abrir_pelo_site: {
         Args: { p_pedido: string; p_numero: string };

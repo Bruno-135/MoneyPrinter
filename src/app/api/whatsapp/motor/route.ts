@@ -81,13 +81,45 @@ export async function POST(request: NextRequest) {
   );
 
   const respondidas = await responderComORobo(db, token);
+  const indicacoes = await pedirIndicacoes(db, token);
 
   return NextResponse.json({
     status: 'success',
     enviados: resultados.filter(Boolean).length,
     falhados: resultados.filter((ok) => !ok).length,
     respondidas,
+    indicacoes,
   });
+}
+
+/**
+ * Pós-venda (0059): os pedidos de indicação que já estão na hora (N dias depois
+ * de «Site entregue», entre as 10h e as 19h de quem recebe). Texto fixo, do
+ * painel do Robô — sem IA, para dizer sempre o mesmo incentivo.
+ */
+async function pedirIndicacoes(
+  db: Awaited<ReturnType<typeof createClient>>,
+  token: string,
+): Promise<number> {
+  const { data, error } = await db.rpc('whatsapp_reclamar_indicacoes', { p_token: token });
+  if (error) {
+    console.error('pós-venda: a base não entregou os pedidos de indicação', error.message);
+    return 0;
+  }
+  let feitos = 0;
+  for (const p of data ?? []) {
+    const enviado = await enviarTexto(p.instancia, p.numero, p.texto, atrasoDeEscrita());
+    await db.rpc('whatsapp_indicacao_resultado', {
+      p_token: token,
+      p_conversa: p.conversa_id,
+      p_ok: enviado.ok,
+      p_mensagem_id: enviado.ok ? enviado.dados.id : null,
+      p_texto: p.texto,
+    });
+    if (enviado.ok) feitos++;
+    else console.error('pós-venda: não saiu', enviado.erro);
+  }
+  return feitos;
 }
 
 interface ContextoDoRobo {
