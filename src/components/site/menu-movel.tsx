@@ -227,8 +227,11 @@ export function MenuMovel() {
             target="_blank"
             rel="noreferrer"
             style={{ color: '#BA4100', textDecoration: 'none', fontWeight: 600 }}
+            aria-label={`Instagram @${INSTAGRAM_DA_AGENCIA}`}
           >
-            @{INSTAGRAM_DA_AGENCIA}
+            {/* «Instagram» e não o @: ao lado do «Facebook», quem lê tem de
+                perceber logo para onde vai cada um. */}
+            Instagram
           </a>
           {' · '}
           <a
