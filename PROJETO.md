@@ -1062,6 +1062,17 @@ Quando o Bruno perguntar «o que falta fazer do planeamento», responde-se com E
 que estão por fazer), por esta ordem. Lista dada pelo dono a 03/12/2026, junta com os pedidos
 anteriores; ir marcando [x] à medida que se faz.
 
+- [ ] **Análise da Meta / modo Live do Instagram** — guia passo a passo e textos em inglês
+      para colar em `docs/instagram-analise-meta.md`. Primeiro tenta-se o caminho A (app só
+      da própria empresa = «Acesso padrão», sem análise: preencher Básico e pôr em Live, testar
+      com uma conta SEM função na app); se os comentários ou o Direct não chegarem, caminho B
+      (verificação da empresa + «Acesso avançado» a instagram_basic, _manage_messages,
+      _manage_comments, pages_show_list). Feito do nosso lado (08/12): `/privacidade` e
+      `/eliminar-dados` (PT com resumo em inglês, `src/components/site/pagina-legal.tsx`) e o
+      ícone 1024 em `/vaidesign/marca/icone-1024.png`. A política descreve o que o sistema faz
+      DE FACTO (Meta, Supabase, Vercel, Anthropic, Google; conversas até 2 anos) — se o sistema
+      mudar, muda-se a página. Falta o Bruno: preencher, publicar, testar, e se preciso a
+      verificação e o vídeo.
 - [ ] **Instagram para prospetar profissionais autónomos** — encontrar no Instagram
       nutricionistas, advogados, psicólogos, arquitetos (e afins) e oferecer-lhes uma página
       web. Lembrar: a primeira mensagem a quem nunca falou connosco é manual (regra da Meta e
