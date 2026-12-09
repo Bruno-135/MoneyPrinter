@@ -1056,6 +1056,30 @@ gerar → pré-visualizar → PDF → mandar ao dono → publicar → editar.
       etapa e leva ao cartão. As conversas de teste (`teste = true`) aparecem nos dois sítios com o
       selo «TESTE», para não se confundirem com clientes.
 
+### TAREFAS PENDENTES DO BRUNO (o que só ele pode fazer)
+
+Quando o Bruno perguntar «o que eu tenho de fazer» / «as minhas tarefas», responde-se com
+ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
+
+- [ ] **Meta: permissões para ler perfis (prospeção de autónomos)** — no NOTEBOOK (no
+      telemóvel o painel da Meta fica cortado). developers.facebook.com → app VaiDesign
+      Sistema:
+      1. «Casos de uso» → «Gerenciar mensagens e conteúdo no Instagram» → Personalizar /
+         Permissões → Adicionar `instagram_manage_insights` e `pages_read_engagement`.
+      2. «Login do Facebook para Empresas» → Configurações → «Instagram + Página» → Editar →
+         marcar as duas permissões → Salvar.
+      3. No painel: Canais → Instagram (Direct) → «Ligar Instagram» e aceitar tudo.
+      4. Testar: Canais → Autónomos no Instagram → colar 3–4 perfis de nutricionistas ou
+         psicólogos → «Juntar e ler». Se aparecer aviso de permissão, mandar print.
+- [ ] **Testar as afinações do robô no Instagram** (com a conta eudias19): o link do
+      WhatsApp já não vai a meio de uma pergunta; comentar numa publicação durante uma
+      conversa no Direct só dá a resposta pública.
+- [ ] **Google Agenda (videochamadas)** — quando se começar esse item: criar a credencial
+      OAuth na Google Cloud (guiado passo a passo, no notebook).
+- [ ] **Base CNPJ do Brasil** — mandar print da Hostinger com a RAM e o disco livre da VPS.
+- [ ] **Modelos de site novos por ramo** — feitos pelo Bruno; depois ligam-se às propostas e
+      ao robô.
+
 ### PLANEAMENTO DO DONO (lista de trabalho)
 
 Quando o Bruno perguntar «o que falta fazer do planeamento», responde-se com ESTA lista (as
