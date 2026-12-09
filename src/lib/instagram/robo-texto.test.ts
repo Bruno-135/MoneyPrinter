@@ -34,6 +34,31 @@ describe('garantirConvite', () => {
     expect(r.levouLink).toBe(true);
   });
 
+  it('resposta que acaba numa pergunta (país, nome, negócio): não junta o link', () => {
+    const primeira = [
+      'Olá! Depende de onde fica o seu negócio. Fica em que país?',
+      'Já agora, como se chama? Fazemos sites para pequenos negócios.',
+    ];
+    const r = garantirConvite({
+      ...base,
+      mensagens: primeira,
+      quente: true,
+      jaEraQuente: false,
+      linkJaEnviado: false,
+    });
+    expect(r.mensagens).toEqual(primeira);
+    expect(r.levouLink).toBe(false);
+    expect(
+      garantirConvite({
+        ...base,
+        mensagens: ['Perfeito!', 'Qual é o seu negócio? 😊'],
+        quente: true,
+        jaEraQuente: true,
+        linkJaEnviado: false,
+      }).levouLink,
+    ).toBe(false);
+  });
+
   it('já quente e o link já foi: não repete a cada resposta', () => {
     expect(
       garantirConvite({ ...base, quente: true, jaEraQuente: true, linkJaEnviado: true }).mensagens,

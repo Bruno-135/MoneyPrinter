@@ -83,6 +83,8 @@ interface Contexto {
     respondido: boolean;
   };
   whatsapp: { numero: string | null; texto: string | null };
+  /** O robô está ligado e a pessoa escreveu no Direct nas últimas 24 h (migração 0060). */
+  conversa_ativa?: boolean;
   gatilhos: {
     id: string;
     nome: string;
@@ -134,18 +136,25 @@ export async function processarGatilhos(mensagens: readonly string[]): Promise<v
     });
     if (!envio) continue;
 
+    // Quem comenta e já está a falar com o robô no Direct não leva a resposta
+    // privada: chegava a meio da conversa, com o link, por cima do robô. Fica
+    // só a resposta pública ao comentário.
+    const soPublica = m.tipo === 'comentario' && ctx.conversa_ativa === true;
+
     try {
       const para: Destinatario =
         m.tipo === 'comentario' ? { comment_id: m.comentario_id! } : { id: m.igsid };
-      await mandar({
-        db,
-        chave,
-        conta: m.conta_id,
-        igsid: m.igsid,
-        para,
-        texto,
-        origem: 'gatilho',
-      });
+      if (!soPublica) {
+        await mandar({
+          db,
+          chave,
+          conta: m.conta_id,
+          igsid: m.igsid,
+          para,
+          texto,
+          origem: 'gatilho',
+        });
+      }
       if (m.tipo === 'comentario') {
         await db.rpc('instagram_marcar_respondido', { p_chave: chave, p_mensagem: m.id });
         if (gatilho.resposta_publica) {

@@ -44,7 +44,10 @@ export function trocarMarcador(
  *    exemplos, aceitou) — aí repete-se mesmo que já tenha ido antes, porque o
  *    link antigo ficou lá em cima;
  *  - quando está quente e o link nunca foi.
- * Fora disso não se junta nada. Quem pediu para sair nunca leva.
+ * Fora disso não se junta nada. Quem pediu para sair nunca leva. E se a
+ * resposta acaba numa pergunta (o país, o nome, o negócio) também não: a
+ * conversa ainda está a meio, e o link por baixo de uma pergunta é empurrar —
+ * foi o que aconteceu a quem perguntou o preço logo na primeira mensagem.
  */
 export function garantirConvite(args: {
   mensagens: readonly string[];
@@ -57,7 +60,8 @@ export function garantirConvite(args: {
 }): { mensagens: string[]; levouLink: boolean } {
   const { mensagens, levouLink, quente, jaEraQuente, linkJaEnviado, sair, link } = args;
   const fecho = quente && !jaEraQuente;
-  if (!link || levouLink || sair || !quente || (linkJaEnviado && !fecho)) {
+  const perguntou = mensagens.some((m) => /\?\s*\S{0,3}\s*$/u.test(m.trim()));
+  if (!link || levouLink || sair || !quente || perguntou || (linkJaEnviado && !fecho)) {
     return { mensagens: [...mensagens], levouLink };
   }
   return { mensagens: [...mensagens, `${CONVITE_PARA_O_WHATSAPP} ${link}`], levouLink: true };
