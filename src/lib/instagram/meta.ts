@@ -48,7 +48,15 @@ export function urlDoLogin(estado: string): string {
   return u.toString();
 }
 
-export class ErroDaMeta extends Error {}
+export class ErroDaMeta extends Error {
+  /** O código de erro da Meta (`error.code`), quando veio um. */
+  constructor(
+    message: string,
+    readonly codigo?: number,
+  ) {
+    super(message);
+  }
+}
 
 async function pedir<T>(url: URL, init?: RequestInit): Promise<T> {
   let resposta: Response;
@@ -62,11 +70,14 @@ async function pedir<T>(url: URL, init?: RequestInit): Promise<T> {
     throw new ErroDaMeta('A Meta não respondeu. Tente outra vez daqui a um minuto.');
   }
   const corpo = (await resposta.json().catch(() => null)) as
-    | (T & { error?: { message?: string } })
+    | (T & { error?: { message?: string; code?: number } })
     | null;
   if (!resposta.ok || !corpo || corpo.error) {
     // A mensagem da Meta nunca leva o token; o URL leva, por isso não se mostra.
-    throw new ErroDaMeta(corpo?.error?.message ?? `A Meta respondeu ${resposta.status}.`);
+    throw new ErroDaMeta(
+      corpo?.error?.message ?? `A Meta respondeu ${resposta.status}.`,
+      corpo?.error?.code,
+    );
   }
   return corpo;
 }
@@ -149,4 +160,81 @@ export async function responderPublico(
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: JSON.stringify({ message: texto }),
   });
+}
+
+/** Um perfil profissional de outra pessoa, como a Business Discovery o devolve. */
+export interface PerfilPublico {
+  username: string;
+  nome: string | null;
+  bio: string | null;
+  website: string | null;
+  seguidores: number | null;
+  publicacoes: number | null;
+  foto: string | null;
+  recentes: { legenda: string | null; quando: string | null; link: string | null }[];
+}
+
+const CAMPOS_DO_PERFIL =
+  'username,name,biography,website,followers_count,media_count,profile_picture_url,' +
+  'media.limit(6){caption,timestamp,permalink}';
+
+/**
+ * Lê o perfil público de uma conta profissional (empresa ou criador) pelo @,
+ * com a nossa conta (`igId`). Precisa de `instagram_manage_insights` e
+ * `pages_read_engagement` na configuração do login. Contas pessoais, privadas
+ * ou inexistentes dão erro (código 110 ou 100): quem chama trata como «não é
+ * profissional».
+ */
+export async function lerPerfilPublico(
+  igId: string,
+  token: string,
+  utilizador: string,
+): Promise<PerfilPublico> {
+  const u = new URL(`${GRAPH}/${encodeURIComponent(igId)}`);
+  u.searchParams.set('fields', `business_discovery.username(${utilizador}){${CAMPOS_DO_PERFIL}}`);
+  type Bruto = {
+    business_discovery?: {
+      username?: string;
+      name?: string;
+      biography?: string;
+      website?: string;
+      followers_count?: number;
+      media_count?: number;
+      profile_picture_url?: string;
+      media?: { data?: { caption?: string; timestamp?: string; permalink?: string }[] };
+    };
+  };
+  const r = await pedir<Bruto>(u, { headers: { authorization: `Bearer ${token}` } });
+  const b = r.business_discovery;
+  if (!b) throw new ErroDaMeta('A Meta não devolveu o perfil.', 110);
+  return {
+    username: (b.username ?? utilizador).toLowerCase(),
+    nome: b.name?.trim() || null,
+    bio: b.biography?.trim() || null,
+    website: b.website?.trim() || null,
+    seguidores: typeof b.followers_count === 'number' ? b.followers_count : null,
+    publicacoes: typeof b.media_count === 'number' ? b.media_count : null,
+    foto: b.profile_picture_url ?? null,
+    recentes: (b.media?.data ?? []).map((m) => ({
+      legenda: m.caption?.trim() || null,
+      quando: m.timestamp ?? null,
+      link: m.permalink ?? null,
+    })),
+  };
+}
+
+/**
+ * O @ de quem nos escreveu no Direct (o webhook só traz o IGSID). Só funciona
+ * para quem já nos mandou mensagem.
+ */
+export async function lerUtilizadorDaConversa(
+  igsid: string,
+  token: string,
+): Promise<{ username: string | null; nome: string | null }> {
+  const u = new URL(`${GRAPH}/${encodeURIComponent(igsid)}`);
+  u.searchParams.set('fields', 'username,name');
+  const r = await pedir<{ username?: string; name?: string }>(u, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  return { username: r.username?.toLowerCase() ?? null, nome: r.name ?? null };
 }

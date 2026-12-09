@@ -1080,10 +1080,32 @@ anteriores; ir marcando [x] à medida que se faz.
       link ia logo; (2) quem comenta e já fala com o robô no Direct (robô ligado + DM nas
       últimas 24 h, `instagram_contexto.conversa_ativa`) não leva a resposta PRIVADA do
       gatilho, só a pública.
-- [ ] **Instagram para prospetar profissionais autónomos** — encontrar no Instagram
+- [x] **Instagram para prospetar profissionais autónomos** — encontrar no Instagram
       nutricionistas, advogados, psicólogos, arquitetos (e afins) e oferecer-lhes uma página
       web. Lembrar: a primeira mensagem a quem nunca falou connosco é manual (regra da Meta e
       do projeto); o sistema pode encontrar e organizar a lista e preparar a mensagem.
+      FEITO (09/12): `/painel/instagram/autonomos` (menu «Canais → Autónomos no Instagram»,
+      área `whatsapp`), migração 0061. Decisão do dono: os perfis vêm de o Bruno COLAR os @ /
+      links que encontra no Instagram (a Meta não pesquisa por profissão; busca automática
+      na web ficou de fora por custo). Fluxo: colar (+ profissão, cidade, país opcionais) →
+      `instagram_prospetos` → `lerProspetosPendentes` (12 de cada vez, 3 em paralelo): Business
+      Discovery (`lerPerfilPublico`: bio, link, seguidores, nº e datas das publicações,
+      legendas) → `tipoDeSite` (nenhum / página de links ou marcações / só WhatsApp / outra
+      rede / site) e `notaDoPerfil` 0–100 (`prospecao.ts`, testado) → primeira mensagem pela
+      IA com o modelo do robô (`prospecao-ia.ts`: uma coisa concreta do perfil, sem links nem
+      preços, acaba numa pergunta, regras «soar a pessoa» = `COMO_SOAR_A_PESSOA`, agora
+      exportada de `robo-prompt.ts`). Lista por abas (por contactar por nota, enviados,
+      responderam, sem interesse, não lidos), «Copiar e abrir o Direct» (copia o texto
+      editado, abre ig.me, marca enviado), contador 20/24 h. Contas pessoais/privadas →
+      «não profissional». RESPOSTA: o webhook pergunta à Meta o @ de cada IGSID novo no
+      Direct (`ligarUtilizadores` → `instagram_sem_utilizador` / `instagram_ligar_utilizador`;
+      também enche o @ na caixa), marca o prospeto «respondeu», e `instagram_reclamar_robo`
+      passa 'prospeto' ao robô (contexto: foi o Bruno que abriu, não se reapresenta,
+      profissão, situação do site, bio). E a mensagem do Bruno numa conversa em que a pessoa
+      nunca escreveu (a abertura) JÁ NÃO cala o robô (`instagram_ao_sair_mensagem`).
+      PRECISA na Meta: a configuração do login «Instagram + Página» tem de ter
+      `instagram_manage_insights` e `pages_read_engagement` (Business Discovery) e voltar a
+      ligar o Instagram; sem isso o ecrã mostra `AVISO_DE_PERMISSAO`.
 - [ ] **Entrega automática de site pelo WhatsApp** — a pessoa pede um exemplo, a IA monta o
       modelo e manda o link: com os dados do Google Maps se o negócio estiver no Maps; senão
       com conteúdo de exemplo, para a pessoa ter uma ideia visual.

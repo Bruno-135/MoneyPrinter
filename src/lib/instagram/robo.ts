@@ -1,7 +1,11 @@
 import 'server-only';
 import { publicEnv } from '@/lib/env';
 import { gerarResposta } from '@/lib/whatsapp/robo';
-import type { ConfiguracaoDoRobo, MensagemDoHistorico } from '@/lib/whatsapp/robo-prompt';
+import type {
+  ConfiguracaoDoRobo,
+  MensagemDoHistorico,
+  ProspetoDoInstagram,
+} from '@/lib/whatsapp/robo-prompt';
 import { enviarTexto } from '@/lib/whatsapp/evolution';
 import { chaveDeEnvio } from './chave';
 import { ErroDaMeta } from './meta';
@@ -30,6 +34,8 @@ interface Reclamada {
   link_enviado: boolean;
   ja_quente: boolean;
   tem_link: boolean;
+  /** É um autónomo da prospeção (migração 0061). */
+  prospeto?: ProspetoDoInstagram | null;
   robo: ConfiguracaoDoRobo & { modelo: string };
   mensagens: MensagemDoHistorico[];
 }
@@ -83,7 +89,12 @@ export async function responderComRobo(mensagens: readonly string[]): Promise<vo
       historico: c.mensagens ?? [],
       seguimento: false,
       canal: 'instagram',
-      instagram: { username: c.username, linkEnviado: c.link_enviado, temLink: c.tem_link },
+      instagram: {
+        username: c.username,
+        linkEnviado: c.link_enviado,
+        temLink: c.tem_link,
+        prospeto: c.prospeto ?? null,
+      },
     });
 
     if (!gerada.ok) {

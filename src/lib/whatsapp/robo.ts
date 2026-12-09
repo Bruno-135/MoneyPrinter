@@ -9,6 +9,7 @@ import {
   construirSistema,
   ehModeloDoRobo,
   type CanalDoRobo,
+  type ContextoDoInstagram,
   type ConfiguracaoDoRobo,
   type LeadDoRobo,
   type MensagemDoHistorico,
@@ -43,7 +44,7 @@ export async function gerarResposta(args: {
   historico: readonly MensagemDoHistorico[];
   seguimento: boolean;
   canal?: CanalDoRobo;
-  instagram?: { username: string | null; linkEnviado: boolean; temLink: boolean };
+  instagram?: ContextoDoInstagram;
   pedidoDoSite?: PedidoDoSite | null;
 }): Promise<ResultadoDoRobo> {
   const modelo: ModeloDoRobo = ehModeloDoRobo(args.modelo) ? args.modelo : 'claude-opus-5-5';

@@ -3,7 +3,7 @@ import { getServerEnv } from '@/lib/env';
 import { createClient } from '@/lib/supabase/server';
 import { ehUuid } from '@/lib/emails/uuid';
 import { assinaturaValida, lerEventos } from '@/lib/instagram/webhook';
-import { processarGatilhos } from '@/lib/instagram/responder';
+import { ligarUtilizadores, processarGatilhos } from '@/lib/instagram/responder';
 import { responderComRobo } from '@/lib/instagram/robo';
 import type { Json } from '@/types/database.types';
 
@@ -88,6 +88,8 @@ export async function POST(request: NextRequest, { params }: Contexto) {
     // a uma mensagem que um gatilho já respondeu.
     const doDirect = eventos.some((e) => e.direcao === 'entrada' && e.tipo !== 'comentario');
     after(async () => {
+      // O @ de quem escreveu no Direct (o webhook só traz o IGSID): liga os prospetos.
+      if (doDirect) await ligarUtilizadores(novas);
       await processarGatilhos(novas);
       if (doDirect) await responderComRobo(novas);
     });

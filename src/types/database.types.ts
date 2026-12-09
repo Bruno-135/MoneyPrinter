@@ -1723,6 +1723,91 @@ export type Database = {
         Update: Record<string, never>
         Relationships: []
       }
+      instagram_prospetos: {
+        Row: {
+          id: string
+          owner_id: string
+          utilizador: string
+          ramo: string | null
+          cidade: string | null
+          pais: 'PT' | 'BR' | null
+          leitura: 'por_ler' | 'lido' | 'nao_profissional' | 'erro'
+          erro: string | null
+          lido_em: string | null
+          nome: string | null
+          bio: string | null
+          website: string | null
+          site: 'nenhum' | 'agregador' | 'whatsapp' | 'rede' | 'site' | null
+          seguidores: number | null
+          publicacoes: number | null
+          ultima_publicacao: string | null
+          foto: string | null
+          legendas: Json
+          nota: number | null
+          profissao: string | null
+          mensagem: string | null
+          estado: 'por_contactar' | 'enviado' | 'respondeu' | 'descartado'
+          enviado_em: string | null
+          respondeu_em: string | null
+          igsid: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          utilizador: string
+          ramo?: string | null
+          cidade?: string | null
+          pais?: 'PT' | 'BR' | null
+          leitura?: 'por_ler' | 'lido' | 'nao_profissional' | 'erro'
+          erro?: string | null
+          lido_em?: string | null
+          nome?: string | null
+          bio?: string | null
+          website?: string | null
+          site?: 'nenhum' | 'agregador' | 'whatsapp' | 'rede' | 'site' | null
+          seguidores?: number | null
+          publicacoes?: number | null
+          ultima_publicacao?: string | null
+          foto?: string | null
+          legendas?: Json
+          nota?: number | null
+          profissao?: string | null
+          mensagem?: string | null
+          estado?: 'por_contactar' | 'enviado' | 'respondeu' | 'descartado'
+          enviado_em?: string | null
+          respondeu_em?: string | null
+          igsid?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ramo?: string | null
+          cidade?: string | null
+          pais?: 'PT' | 'BR' | null
+          leitura?: 'por_ler' | 'lido' | 'nao_profissional' | 'erro'
+          erro?: string | null
+          lido_em?: string | null
+          nome?: string | null
+          bio?: string | null
+          website?: string | null
+          site?: 'nenhum' | 'agregador' | 'whatsapp' | 'rede' | 'site' | null
+          seguidores?: number | null
+          publicacoes?: number | null
+          ultima_publicacao?: string | null
+          foto?: string | null
+          legendas?: Json
+          nota?: number | null
+          profissao?: string | null
+          mensagem?: string | null
+          estado?: 'por_contactar' | 'enviado' | 'respondeu' | 'descartado'
+          enviado_em?: string | null
+          respondeu_em?: string | null
+          igsid?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       instagram_conversas: {
         Row: {
           id: string
@@ -2358,6 +2443,14 @@ export type Database = {
       instagram_definir_chave: {
         Args: { p_chave: string };
         Returns: undefined;
+      };
+      instagram_sem_utilizador: {
+        Args: { p_chave: string; p_mensagens: string[] };
+        Returns: { conta_id: string; igsid: string }[];
+      };
+      instagram_ligar_utilizador: {
+        Args: { p_chave: string; p_conta: string; p_igsid: string; p_username: string };
+        Returns: boolean;
       };
       instagram_token: {
         Args: { p_chave: string; p_conta: string };

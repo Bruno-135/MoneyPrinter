@@ -4,7 +4,13 @@ import { publicEnv } from '@/lib/env';
 import type { Database } from '@/types/database.types';
 import { chaveDeEnvio } from './chave';
 import { escolherGatilho, linkDoWhatsapp, montarResposta } from './gatilhos';
-import { ErroDaMeta, enviarMensagem, responderPublico, type Destinatario } from './meta';
+import {
+  ErroDaMeta,
+  enviarMensagem,
+  lerUtilizadorDaConversa,
+  responderPublico,
+  type Destinatario,
+} from './meta';
 
 /**
  * Mandar mensagens no Instagram, do servidor: as respostas do painel e as dos
@@ -28,7 +34,7 @@ export function clienteSemSessao(): Db {
   );
 }
 
-async function lerToken(
+export async function lerToken(
   db: Db,
   chave: string,
   conta: string,
@@ -176,6 +182,42 @@ export async function processarGatilhos(mensagens: readonly string[]): Promise<v
         p_ok: false,
         p_erro: erro,
       });
+    }
+  }
+}
+
+/**
+ * O webhook do Direct só traz o IGSID. Para quem ainda não tem @ conhecido,
+ * pergunta-se à Meta e guarda-se: a caixa mostra o @ e, se a pessoa for um
+ * prospeto (prospeção de autónomos), fica marcada como «respondeu» e o robô
+ * sabe quem é. Corre antes dos gatilhos e do robô. Uma falha aqui não impede
+ * nada: a conversa segue sem o @.
+ */
+export async function ligarUtilizadores(mensagens: readonly string[]): Promise<void> {
+  const chave = chaveDeEnvio();
+  if (!chave || mensagens.length === 0) return;
+  const db = clienteSemSessao();
+  const { data, error } = await db.rpc('instagram_sem_utilizador', {
+    p_chave: chave,
+    p_mensagens: [...mensagens],
+  });
+  if (error || !data?.length) return;
+  for (const { conta_id: conta, igsid } of data) {
+    try {
+      const { token } = await lerToken(db, chave, conta);
+      const { username } = await lerUtilizadorDaConversa(igsid, token);
+      if (!username) continue;
+      await db.rpc('instagram_ligar_utilizador', {
+        p_chave: chave,
+        p_conta: conta,
+        p_igsid: igsid,
+        p_username: username,
+      });
+    } catch (e) {
+      console.warn(
+        'Instagram: não deu para saber o @ de quem escreveu',
+        e instanceof ErroDaMeta ? e.message : e,
+      );
     }
   }
 }
