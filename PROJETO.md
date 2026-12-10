@@ -1079,6 +1079,9 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
 - [ ] **Base CNPJ do Brasil** — mandar print da Hostinger com a RAM e o disco livre da VPS.
 - [ ] **Modelos de site novos por ramo** — feitos pelo Bruno; depois ligam-se às propostas e
       ao robô.
+- [ ] **(Para a busca de e-mails no LinkedIn — último item do planeamento)** quando lá
+      chegarmos: testar a porta 25 da VPS (comando dado por mim), escolher o domínio e a caixa
+      de e-mail para prospeção, e ver se vale ativar o mês grátis do Sales Navigator.
 
 ### PLANEAMENTO DO DONO (lista de trabalho)
 
@@ -1261,6 +1264,55 @@ anteriores; ir marcando [x] à medida que se faz.
       Exemplos: até ~1.000/mês ≈ 0; 2.000 ≈ 20 US$; 5.000 ≈ 80 US$. Teto mensal no painel
       (para ao chegar e avisa), resultados guardados durante meses, estimativa antes de
       correr. Confirmar os preços na consola da Google antes de implementar.
+- [ ] **ÚLTIMO DA LISTA — Busca em massa de e-mails pelo LinkedIn (inspiração: snov.io)**
+      — pedido de 10/12, o dono quer fazer DEPOIS de tudo o resto. Objetivo: na página de uma
+      empresa no LinkedIn, um clique traz os funcionários (nome, cargo, e-mail confirmado,
+      telefone se houver) para a nossa base; o sistema qualifica e o robô manda a sequência
+      de e-mails. E MAIS TARDE vender isto como assinatura a vendedores/empresas (ex.: quem
+      vende seguros procura diretores de RH/financeiro de empresas de 50–500 pessoas).
+      DECISÕES/CONVERSA:
+      · Como a snov.io faz: base própria (alimentada pela extensão dos clientes + recolha +
+        compra), adivinha o formato do e-mail no domínio da empresa e confirma por SMTP
+        (RCPT TO, sem enviar), telefones de bases compradas.
+      · Riscos avisados: o LinkedIn proíbe ler dados com extensões (processou a Proxycurl,
+        2025; tirou as páginas da Apollo/Seamless); a CNIL multou a Kaspr em 240 mil €
+        (2024) por uma extensão que tirava contactos do LinkedIn. Tirar o envio automático
+        de mensagens no LinkedIn NÃO resolve (o problema é recolher e guardar). Por isso:
+        NADA automático no LinkedIn (nem convites nem mensagens) — só ler a página.
+      · VERSÃO 1 (uso interno do Bruno, quase grátis): extensão do Chrome «Guardar na
+        VaiDesign» no separador «Pessoas» da empresa — desce a página e carrega «Mostrar
+        mais» devagar, lê nome, cargo e link de cada cartão (o Bruno pode filtrar por cargo
+        antes); «Membro do LinkedIn» (fora da rede) fica de fora. Domínio pelo site da
+        empresa. Formato do e-mail a partir dos e-mails publicados no site (já temos
+        `emails/extrair.ts`); senão os 6–8 formatos comuns. Confirmação SMTP na VPS da
+        Hostinger (precisa da porta 25 aberta — TESTAR; ir devagar, centenas/hora, para o
+        IP não ir a listas negras). Esperado: 50–70% confirmáveis (Microsoft 365 e
+        «catch-all» ficam «arriscado/desconhecido»). Planos grátis Hunter/Snov (~25–50/mês)
+        para tapar falhas. Sales Navigator (≈80–100 US$/mês, 1 mês grátis) dá muito mais
+        nomes e filtros — opcional, quando houver volume.
+      · QUALIFICAR: (1) o e-mail — sintaxe, MX, genérico (contato@, rh@) à parte,
+        descartável, SMTP → válido / arriscado / inválido / desconhecido; só se envia a
+        válidos (arriscados em pouco volume). (2) o lead — nota pelo cargo (IA classifica
+        nível: dono/sócio/diretor/gerente/analista e área: financeiro/RH/comercial…),
+        empresa (setor, tamanho, cidade, site, Maps) e o PERFIL DE CLIENTE IDEAL de cada
+        utilizador; depois do envio, resposta e tom (interessado/mais tarde/sem interesse)
+        pela IA; quem pede para sair → `nao_contactar`.
+      · ENVIO: o robô manda a sequência (dia 0, lembrete dia 3, último dia 7), escrita pela
+        IA com cargo e empresa, pára quando responde ou pede para sair. NUNCA pela Resend
+        (proíbe e-mail não pedido): por caixas reais ligadas (SMTP/IMAP da Hostinger, Gmail
+        ou Outlook), lendo as respostas; domínio À PARTE para prospeção (o vaidesign.net
+        fica limpo), aquecimento, 30–50 por caixa por dia. Lei: Brasil basta link para sair;
+        Portugal só e-mails de empresa (profissionais por conta própria precisam de
+        consentimento).
+      · VERSÃO PARA VENDER (depois): a extensão lê só nome + site da empresa e os
+        funcionários vêm de um FORNECEDOR por API (Apollo — pesquisa por cargo/região; Snov
+        ou Hunter — e-mails por domínio), créditos incluídos em cada plano da assinatura;
+        cada cliente liga a sua caixa de e-mail; registo de clientes com dados separados,
+        planos, pagamento (Stripe/Mercado Pago), termos e privacidade do produto. Diferença
+        para a snov.io: Brasil/Portugal, WhatsApp na cadência, IA, robô, funil e propostas.
+      · ANTES DE COMEÇAR, confirmar com o Bruno: extensão a ler funcionários só para uso
+        interno (sim/não); teste da porta 25 na VPS (dar-lhe o comando, sem passwords no
+        chat); domínio e caixa de envio para prospeção.
 - [x] **Fase 3, passo 1: Instagram oficial ligado e a receber** — `/painel/robo` (menu
       «Canais → Instagram (Direct)», área `robo`), migração 0052. App da Meta «VaiDesign
       Sistema» com a «API do Instagram com login unificado» (sem página do Facebook; precisa de
