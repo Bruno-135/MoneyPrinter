@@ -1313,6 +1313,36 @@ anteriores; ir marcando [x] à medida que se faz.
       · ANTES DE COMEÇAR, confirmar com o Bruno: extensão a ler funcionários só para uso
         interno (sim/não); teste da porta 25 na VPS (dar-lhe o comando, sem passwords no
         chat); domínio e caixa de envio para prospeção.
+- [ ] **FIM DA LISTA (pedido de 10/12, inspirado na snov.io) — fazer junto com a busca de
+      e-mails no LinkedIn, depois de tudo o resto:**
+      1. **Guardar com um clique — extensão do Chrome só nossa** («Guardar na VaiDesign»):
+         num perfil do Instagram manda o @ para «Autónomos no Instagram» (lido e com
+         mensagem pronta, como hoje ao colar); no LinkedIn, a página «Pessoas» da empresa
+         (item acima). No iPhone, o equivalente é um Atalho na folha de partilha
+         («Partilhar perfil» → entra no painel). Só lê a página aberta; nunca age sozinha.
+      2. **Guardar os perfis — um contacto, um perfil**: a mesma pessoa/negócio com
+         WhatsApp, Instagram, e-mail e LinkedIn junta-se numa ficha só (hoje estão em
+         tabelas separadas: businesses, instagram_prospetos, conversas, pedidos), com o
+         histórico de tudo o que se falou por todos os canais.
+      3. **Caixa única de respostas**: WhatsApp, Instagram (Direct e comentários) e e-mail
+         num só ecrã. Cada conversa mostra DE ONDE VEIO o contacto (Google Maps/prospeção,
+         Autónomos no Instagram, site/formulário, botão do site, comentário/gatilho, disparo,
+         indicação, LinkedIn) e uma etiqueta posta pela IA (interessado, pediu preço, mais
+         tarde, sem interesse, pediu para sair). Responder dali para o canal certo.
+         Relatório por origem: quantos contactos, respostas, quentes e vendas cada fonte dá.
+      4. **Saúde do e-mail**: verificar SPF, DKIM e DMARC do domínio de envio, listas
+         negras do domínio/IP, validar os e-mails antes de enviar (válido / arriscado /
+         inválido), seguir devoluções (bounces) e queixas de spam, e parar sozinho se
+         passarem do limite; avisos no painel com o que corrigir.
+      5. **Campanhas dentro do sistema com os NOSSOS leads**: criar campanha → escolher os
+         leads da base por filtros (ramo, cidade, país, origem, nota, etapa, tem e-mail /
+         WhatsApp / Instagram, nunca contactado) → canal ou cadência multicanal (ex.: dia 0
+         WhatsApp, dia 3 e-mail se não respondeu, dia 6 tarefa de Direct manual; pára
+         quando responde por qualquer canal) → texto com variáveis e personalização pela
+         IA → pré-visualizar → agendar com limites por dia (chips com o ritmo seguro;
+         e-mail por caixas reais, nunca Resend para frio) → resultados por campanha
+         (enviados, respostas, quentes, vendas). Reaproveita os disparos de WhatsApp e o
+         envio de e-mails que já existem; a lista «não contactar» vale para tudo.
 - [x] **Fase 3, passo 1: Instagram oficial ligado e a receber** — `/painel/robo` (menu
       «Canais → Instagram (Direct)», área `robo`), migração 0052. App da Meta «VaiDesign
       Sistema» com a «API do Instagram com login unificado» (sem página do Facebook; precisa de
