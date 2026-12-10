@@ -1723,6 +1723,127 @@ export type Database = {
         Update: Record<string, never>
         Relationships: []
       }
+      agenda_config: {
+        Row: {
+          owner_id: string
+          slug: string
+          ativa: boolean
+          modo: 'aprovacao' | 'automatico'
+          titulo: string
+          duracao_min: number
+          intervalo_min: number
+          antecedencia_horas: number
+          dias_a_frente: number
+          fuso: string
+          dias: number[]
+          inicio: string
+          fim: string
+          google_email: string | null
+          ligada_em: string | null
+          erro: string | null
+          chave_hash: string | null
+          updated_at: string
+        }
+        Insert: {
+          owner_id?: string
+          slug?: string
+          ativa?: boolean
+          modo?: 'aprovacao' | 'automatico'
+          titulo?: string
+          duracao_min?: number
+          intervalo_min?: number
+          antecedencia_horas?: number
+          dias_a_frente?: number
+          fuso?: string
+          dias?: number[]
+          inicio?: string
+          fim?: string
+          google_email?: string | null
+          ligada_em?: string | null
+          erro?: string | null
+          chave_hash?: string | null
+          updated_at?: string
+        }
+        Update: {
+          slug?: string
+          ativa?: boolean
+          modo?: 'aprovacao' | 'automatico'
+          titulo?: string
+          duracao_min?: number
+          intervalo_min?: number
+          antecedencia_horas?: number
+          dias_a_frente?: number
+          fuso?: string
+          dias?: number[]
+          inicio?: string
+          fim?: string
+          google_email?: string | null
+          ligada_em?: string | null
+          erro?: string | null
+          chave_hash?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      reunioes: {
+        Row: {
+          id: string
+          owner_id: string
+          codigo: string
+          nome: string
+          email: string
+          telefone: string | null
+          negocio: string | null
+          assunto: string | null
+          origem: 'site' | 'whatsapp' | 'instagram' | 'painel'
+          inicio: string
+          fim: string
+          fuso_cliente: string | null
+          estado: 'pendente' | 'confirmada' | 'recusada' | 'cancelada'
+          google_evento_id: string | null
+          meet_link: string | null
+          erro: string | null
+          decidida_em: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          codigo?: string
+          nome?: string
+          email?: string
+          telefone?: string | null
+          negocio?: string | null
+          assunto?: string | null
+          origem?: 'site' | 'whatsapp' | 'instagram' | 'painel'
+          inicio?: string
+          fim?: string
+          fuso_cliente?: string | null
+          estado?: 'pendente' | 'confirmada' | 'recusada' | 'cancelada'
+          google_evento_id?: string | null
+          meet_link?: string | null
+          erro?: string | null
+          decidida_em?: string | null
+        }
+        Update: {
+          codigo?: string
+          nome?: string
+          email?: string
+          telefone?: string | null
+          negocio?: string | null
+          assunto?: string | null
+          origem?: 'site' | 'whatsapp' | 'instagram' | 'painel'
+          inicio?: string
+          fim?: string
+          fuso_cliente?: string | null
+          estado?: 'pendente' | 'confirmada' | 'recusada' | 'cancelada'
+          google_evento_id?: string | null
+          meet_link?: string | null
+          erro?: string | null
+          decidida_em?: string | null
+        }
+        Relationships: []
+      }
       instagram_prospetos: {
         Row: {
           id: string
@@ -2451,6 +2572,71 @@ export type Database = {
       instagram_ligar_utilizador: {
         Args: { p_chave: string; p_conta: string; p_igsid: string; p_username: string };
         Returns: boolean;
+      };
+      agenda_definir_chave: {
+        Args: { p_chave: string };
+        Returns: undefined;
+      };
+      agenda_guardar_ligacao: {
+        Args: { p_refresh: string; p_email: string };
+        Returns: undefined;
+      };
+      agenda_desligar: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      agenda_publica: {
+        Args: { p_slug: string };
+        Returns: Json;
+      };
+      agenda_token: {
+        Args: { p_chave: string; p_owner: string };
+        Returns: string | null;
+      };
+      agenda_pedir: {
+        Args: {
+          p_chave: string;
+          p_owner: string;
+          p_inicio: string;
+          p_fim: string;
+          p_nome: string;
+          p_email: string;
+          p_telefone: string;
+          p_negocio: string;
+          p_assunto: string;
+          p_origem: string;
+          p_fuso: string;
+        };
+        Returns: {
+          id: string;
+          codigo: string;
+          modo: string;
+          avisar_numero: string | null;
+          instancia: string | null;
+        }[];
+      };
+      agenda_registar_evento: {
+        Args: {
+          p_chave: string;
+          p_owner: string;
+          p_reuniao: string;
+          p_evento: string | null;
+          p_meet: string | null;
+          p_erro: string | null;
+        };
+        Returns: undefined;
+      };
+      agenda_reuniao_publica: {
+        Args: { p_codigo: string };
+        Returns: {
+          titulo: string;
+          nome: string;
+          inicio: string;
+          fim: string;
+          estado: string;
+          meet_link: string | null;
+          fuso: string;
+        }[];
       };
       instagram_token: {
         Args: { p_chave: string; p_conta: string };

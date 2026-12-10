@@ -38,6 +38,7 @@ export const MENU: readonly SeccaoDeMenu[] = [
       { href: '/painel/pedidos', label: 'E-mails recebidos', acesso: 'pedidos' },
       { href: '/painel/contactar', label: 'Leads a contactar', acesso: 'contactar' },
       { href: '/painel/disparos/quentes', label: 'Leads quentes', acesso: 'whatsapp' },
+      { href: '/painel/agenda', label: 'Agenda (videochamadas)', acesso: 'whatsapp' },
       { href: '/painel/comercios', label: 'Leads', acesso: 'leads' },
       { href: '/painel/funil', label: 'Funil', acesso: 'funil' },
       { href: '/painel/varrimento', label: 'Prospetar leads', acesso: 'varrimento' },
@@ -103,6 +104,7 @@ const TITULOS: Record<string, [string, string]> = {
   '/painel/disparos/conversas': ['Conversas do WhatsApp', 'o que entra e sai nos chips'],
   '/painel/disparos/robo': ['Robô do WhatsApp', 'a IA que responde às conversas'],
   '/painel/disparos/quentes': ['Leads quentes', 'quem mostrou interesse no WhatsApp'],
+  '/painel/agenda': ['Agenda', 'videochamadas com o Google Meet'],
   '/painel/instagram': ['Lista de Instagram', 'leads com Instagram, para mandar pelo Direct'],
   '/painel/instagram/autonomos': [
     'Autónomos no Instagram',

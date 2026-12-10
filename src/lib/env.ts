@@ -91,6 +91,12 @@ const serverSchema = z.object({
   META_APP_ID: z.string().regex(/^[0-9]+$/, "META_APP_ID são só dígitos").optional(),
   META_CONFIG_ID: z.string().regex(/^[0-9]+$/, "META_CONFIG_ID são só dígitos").optional(),
 
+  // O Google Agenda (videochamadas). O Client ID não é segredo; o Client Secret
+  // troca o código do login pelo token e é a base da chave da agenda
+  // (src/lib/agenda/chave.ts). Sem as duas, o ecrã da Agenda diz o que falta.
+  GOOGLE_OAUTH_CLIENT_ID: z.string().min(10).optional(),
+  GOOGLE_OAUTH_CLIENT_SECRET: z.string().min(10).optional(),
+
   PUBLIC_SITE_DEFAULT_TTL_DAYS: z.coerce.number().int().positive().default(30),
   REGION_SEARCH_CACHE_DAYS: z.coerce.number().int().positive().default(30),
 });
