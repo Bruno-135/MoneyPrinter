@@ -46,6 +46,7 @@ export async function gerarResposta(args: {
   canal?: CanalDoRobo;
   instagram?: ContextoDoInstagram;
   pedidoDoSite?: PedidoDoSite | null;
+  agenda?: boolean;
 }): Promise<ResultadoDoRobo> {
   const modelo: ModeloDoRobo = ehModeloDoRobo(args.modelo) ? args.modelo : 'claude-opus-5-5';
   const mensagens = construirMensagens({
@@ -56,6 +57,7 @@ export async function gerarResposta(args: {
       instagram: args.canal === 'instagram' ? args.instagram : undefined,
       pedidoDoSite: args.pedidoDoSite,
       primeiraMensagem: args.historico.length === 0,
+      agenda: args.agenda,
     }),
     historico: args.historico,
     seguimento: args.seguimento,

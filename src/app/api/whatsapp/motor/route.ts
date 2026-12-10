@@ -4,6 +4,7 @@ import { ehUuid } from '@/lib/emails/uuid';
 import { enviarTexto, verificarNumero } from '@/lib/whatsapp/evolution';
 import { publicEnv } from '@/lib/env';
 import { gerarResposta } from '@/lib/whatsapp/robo';
+import { linkDaAgenda, trocarAgenda } from '@/lib/agenda/marcador';
 import {
   textoDoAviso,
   type LeadDoRobo,
@@ -129,6 +130,8 @@ interface ContextoDoRobo {
   mensagens: MensagemDoHistorico[];
   /** Veio do formulário do site (0057). */
   pedido?: PedidoDoSite | null;
+  /** O endereço da página de marcação, se a agenda estiver aberta (0063). */
+  agenda?: string | null;
 }
 
 /**
@@ -168,6 +171,7 @@ async function responderComORobo(
         historico: ctx.mensagens ?? [],
         seguimento: c.tipo === 'seguimento',
         pedidoDoSite: ctx.pedido ?? null,
+        agenda: Boolean(ctx.agenda),
       });
 
       if (!gerada.ok) {
@@ -184,9 +188,20 @@ async function responderComORobo(
       }
 
       const r = gerada.resposta;
+      // {agenda} → a página de marcação, já com o número e o nome desta pessoa.
+      const baloes = trocarAgenda(
+        r.mensagens,
+        ctx.agenda
+          ? linkDaAgenda(publicEnv.NEXT_PUBLIC_SITE_URL, ctx.agenda, {
+              origem: 'whatsapp',
+              telefone: c.numero,
+              nome: ctx.nome_whatsapp,
+            })
+          : null,
+      );
       // Um balão de cada vez, com «a escrever…» antes de cada um, como uma pessoa.
       const partes: { texto: string; id: string | null }[] = [];
-      for (const [n, texto] of r.mensagens.entries()) {
+      for (const [n, texto] of baloes.entries()) {
         const envio = await enviarTexto(c.instancia, c.numero, texto, atrasoDoRobo(texto, n));
         if (!envio.ok) {
           console.error('robô do WhatsApp: a Evolution não enviou', envio.erro);
@@ -195,7 +210,7 @@ async function responderComORobo(
         partes.push({ texto, id: envio.dados.id });
       }
       // Nada saiu: fica trancada e a base devolve-a à fila em 5 min.
-      if (r.mensagens.length > 0 && partes.length === 0) return false;
+      if (baloes.length > 0 && partes.length === 0) return false;
       const enviado = partes.length > 0;
 
       const { data: aviso } = await db.rpc('whatsapp_robo_resultado', {

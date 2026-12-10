@@ -1,6 +1,7 @@
 import 'server-only';
 import { publicEnv } from '@/lib/env';
 import { gerarResposta } from '@/lib/whatsapp/robo';
+import { linkDaAgenda, trocarAgenda } from '@/lib/agenda/marcador';
 import type {
   ConfiguracaoDoRobo,
   MensagemDoHistorico,
@@ -36,6 +37,8 @@ interface Reclamada {
   tem_link: boolean;
   /** É um autónomo da prospeção (migração 0061). */
   prospeto?: ProspetoDoInstagram | null;
+  /** O endereço da página de marcação, se a agenda estiver aberta (0063). */
+  agenda?: string | null;
   robo: ConfiguracaoDoRobo & { modelo: string };
   mensagens: MensagemDoHistorico[];
 }
@@ -95,6 +98,7 @@ export async function responderComRobo(mensagens: readonly string[]): Promise<vo
         temLink: c.tem_link,
         prospeto: c.prospeto ?? null,
       },
+      agenda: Boolean(c.agenda),
     });
 
     if (!gerada.ok) {
@@ -114,8 +118,14 @@ export async function responderComRobo(mensagens: readonly string[]): Promise<vo
 
     const r = gerada.resposta;
     const link = c.tem_link ? linkCurto() : null;
+    const comAgenda = trocarAgenda(
+      r.mensagens,
+      c.agenda
+        ? linkDaAgenda(publicEnv.NEXT_PUBLIC_SITE_URL, c.agenda, { origem: 'instagram' })
+        : null,
+    );
     const comLink = garantirConvite({
-      ...trocarMarcador(r.mensagens, link),
+      ...trocarMarcador(comAgenda, link),
       quente: r.lead_quente,
       jaEraQuente: c.ja_quente,
       linkJaEnviado: c.link_enviado,

@@ -204,6 +204,10 @@ function linhasDoProspeto(p: ProspetoDoInstagram): string[] {
   return linhas;
 }
 
+/** Com a agenda online ligada, a videochamada marca-se pela página, não na conversa. */
+export const REGRA_DA_AGENDA =
+  '- Videochamada: há uma agenda online. Se a pessoa quiser reunião ou videochamada (ou o fecho pedir uma), manda-lhe o link {agenda} para escolher o dia e a hora: não combines horas tu nem peças o e-mail, a página trata disso. Marca lead_quente=true. Escreve o link exatamente {agenda}; o sistema troca-o.';
+
 /** O contexto da conversa: quem é a pessoa e de onde é. Vai como primeira mensagem. */
 export function construirContexto(args: {
   pais: string;
@@ -215,7 +219,10 @@ export function construirContexto(args: {
   pedidoDoSite?: PedidoDoSite | null;
   /** Ainda não há mensagem nenhuma nesta conversa: é o robô a escrever primeiro. */
   primeiraMensagem?: boolean;
+  /** Há agenda online (0062/0063): o robô manda {agenda} a quem pede videochamada. */
+  agenda?: boolean;
 }): string {
+  const linhaDaAgenda = args.agenda ? [REGRA_DA_AGENDA] : [];
   if (args.instagram) {
     const ig = args.instagram;
     const p = ig.prospeto;
@@ -233,6 +240,7 @@ export function construirContexto(args: {
           ? '- O link do WhatsApp ({whatsapp}) JÁ lhe foi enviado nesta conversa.'
           : '- O link do WhatsApp ({whatsapp}) ainda não lhe foi enviado.'
         : '- Não há link de WhatsApp configurado: não convides para o WhatsApp, continua aqui.',
+      ...linhaDaAgenda,
       'A conversa no Instagram começa a seguir.',
     ].join('\n');
   }
@@ -260,6 +268,7 @@ export function construirContexto(args: {
       );
     }
   }
+  linhas.push(...linhaDaAgenda);
   linhas.push('A conversa no WhatsApp começa a seguir.');
   return linhas.join('\n');
 }

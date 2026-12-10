@@ -406,6 +406,7 @@ limitada à "Places API (New)", mais uma quota diária de pedidos.
 | `EVOLUTION_API_URL` | **Só servidor** | Não | Servidor da Evolution API (WhatsApp por QR, Hostinger). Sem ela, o ecrã de disparos diz o que falta |
 | `EVOLUTION_API_KEY` | **Só servidor** | Não | Chave global da Evolution — abre TODOS os números. Só na Vercel, como *Secret*; nunca na base nem no browser |
 | `META_APP_SECRET` | **Só servidor** | Não | Instagram oficial: troca o código do login pelo token e confere a assinatura do webhook. Na Vercel como *Sensitive*. `META_APP_ID`/`META_CONFIG_ID` são opcionais (valor por omissão em `src/lib/instagram/meta.ts`) |
+| `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` | **Só servidor** | Não | Google Agenda (videochamadas): login OAuth do dono e base da chave da agenda (`src/lib/agenda/chave.ts`). O secret na Vercel como *Sensitive*. Sem elas, o ecrã da Agenda mostra os passos para as criar |
 
 Na Vercel, as mesmas variáveis são definidas em **Project Settings → Environment Variables**
 para Production, Preview e Development.
@@ -1074,8 +1075,20 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
 - [ ] **Testar as afinações do robô no Instagram** (com a conta eudias19): o link do
       WhatsApp já não vai a meio de uma pergunta; comentar numa publicação durante uma
       conversa no Direct só dá a resposta pública.
-- [ ] **Google Agenda (videochamadas)** — quando se começar esse item: criar a credencial
-      OAuth na Google Cloud (guiado passo a passo, no notebook).
+- [ ] **Google Agenda (videochamadas) — o sistema já está pronto, falta a credencial**
+      (no notebook, ≈10 min; os passos também aparecem em Vender → Agenda):
+      1. console.cloud.google.com → criar projeto «VaiDesign».
+      2. APIs e serviços → Biblioteca → ativar «Google Calendar API».
+      3. Ecrã de consentimento OAuth: Externo, nome VaiDesign, e-mails; âmbitos
+         `calendar.events` e `calendar.freebusy`; depois «Publicar app» (em «Teste» o
+         acesso caduca em 7 dias).
+      4. Credenciais → ID de cliente OAuth → Aplicação Web → URI de redirecionamento
+         `https://vaidesign.net/api/agenda/retorno`.
+      5. Na Vercel: `GOOGLE_OAUTH_CLIENT_ID` e `GOOGLE_OAUTH_CLIENT_SECRET` (esta como
+         Sensitive) — a chave NUNCA passa pelo chat. Redeploy.
+      6. Painel → Agenda → «Ligar Google Agenda» (aceitar o aviso «app não verificada» →
+         Avançadas → Aceder), ver as definições (dias, horas) e testar a página
+         `vaidesign.net/marcar/vaidesign`.
 - [ ] **Base CNPJ do Brasil** — mandar print da Hostinger com a RAM e o disco livre da VPS.
 - [ ] **Modelos de site novos por ramo** — feitos pelo Bruno; depois ligam-se às propostas e
       ao robô.
@@ -1204,12 +1217,29 @@ anteriores; ir marcando [x] à medida que se faz.
       videochamada.
 - [ ] **Robô fechar sozinho os sites simples** — plano futuro, quando o Bruno ganhar
       confiança. Por agora todo o fecho passa por ele.
-- [ ] **Reuniões por videochamada com o Google Agenda** — quando a pessoa quiser reunião, o
-      robô vê os horários livres na agenda do Bruno, propõe, pede o e-mail e deixa a reunião
-      PENDENTE numa área «Reuniões» do painel; o Bruno aprova e só então o sistema cria o
-      evento no Google Agenda (com link de videochamada) e manda o convite por e-mail ao
-      cliente. Precisa de ligar a conta Google (OAuth) do Bruno ao sistema. Até lá, o robô
-      pede dia/hora e e-mail e diz que o Bruno confirma.
+- [x] **Reuniões por videochamada com o Google Agenda** — FEITO do nosso lado (10/12,
+      migrações 0062 e 0063); falta o Bruno criar a credencial Google (ver as tarefas dele).
+      Menu «Vender → Agenda (videochamadas)» (`/painel/agenda`, área `whatsapp`; ligar e
+      definições só o dono). Ligar Google: `/api/agenda/ligar` → `/api/agenda/retorno`
+      (escopos `calendar.events` + `calendar.freebusy` + email; refresh token NO COFRE,
+      `agenda_tokens` sem políticas). CHAVE DA AGENDA = HMAC do GOOGLE_OAUTH_CLIENT_SECRET
+      (`src/lib/agenda/chave.ts`), sha256 em `agenda_config.chave_hash`, gravada pelo dono ao
+      abrir o ecrã; com ela a página pública lê o token e grava pedidos (`agenda_token`,
+      `agenda_pedir`, `agenda_registar_evento`). PÁGINA PÚBLICA `/marcar/<slug>` (omissão
+      `vaidesign`): horários livres = horário de trabalho (dias, das/às, fuso do dono, duração,
+      intervalo, antecedência, dias à frente) − ocupado no Google (freeBusy) − pedidos vivos
+      (`src/lib/agenda/horarios.ts`, testado, com mudança de hora); mostrados na hora DE
+      QUEM VÊ; `?tel=&nome=&email=&negocio=&origem=` preenchem o formulário. Ao pedir, a hora
+      é confirmada outra vez no servidor; índice único impede duas reuniões à mesma hora.
+      MODOS (escolha nas definições, pensado também para vender o sistema): «com aprovação»
+      (omissão, a decisão do Bruno) → pendente no painel, «Aprovar» cria o evento com Meet
+      (o Google manda o convite por e-mail) e confirma no WhatsApp; «automático» → marca
+      logo. Recusar manda à pessoa o link para escolher outra hora; cancelar apaga o evento
+      (o Google avisa). Aviso ao Bruno no WhatsApp em cada pedido. `/marcar/r/<codigo>`:
+      estado da reunião para quem pediu. ROBÔ: com a agenda aberta, o contexto traz
+      `REGRA_DA_AGENDA` e o robô manda `{agenda}` (trocado por `linkDaAgenda`, com o
+      número e nome no WhatsApp; `src/lib/agenda/marcador.ts`, testado) em vez de combinar
+      horas. Para vender: cada dono terá o seu slug (hoje a omissão é `vaidesign`).
 - [x] **Incentivo das indicações (decidido 04/12)** — quem indica alguém que fecha um site
       ganha UM MÊS DE ACOMPANHAMENTO para alterações no site dele. Está em «sobre» do robô
       (ele responde se perguntarem). Pedir a indicação depois da entrega do site.
