@@ -8,7 +8,7 @@ import {
   ROTULO_DO_SITE,
   SUGESTAO_POR_DIA,
   classeDaNota,
-  formatarSeguidores,
+  textoDeSeguidores,
   haQuanto,
 } from '@/lib/instagram/prospecao';
 import { FormularioDeColagem, LerQueFaltam } from './formulario';
@@ -81,7 +81,7 @@ export default async function Pagina({
   let consulta = db
     .from('instagram_prospetos')
     .select(
-      'id, utilizador, ramo, cidade, pais, leitura, erro, nome, bio, website, site, seguidores, publicacoes, ultima_publicacao, foto, nota, profissao, mensagem, estado, enviado_em, respondeu_em',
+      'id, utilizador, ramo, cidade, pais, leitura, erro, nome, bio, website, site, seguidores, publicacoes, ultima_publicacao, foto, nota, profissao, profissao_confere, mensagem, estado, enviado_em, respondeu_em',
     );
   consulta =
     aba === 'outros'
@@ -208,6 +208,11 @@ export default async function Pagina({
                         {p.nota} · {classe}
                       </span>
                     )}
+                    {p.profissao_confere === false && (
+                      <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 dark:bg-red-950/40 dark:text-red-300">
+                        não parece {(p.ramo ?? 'da profissão').toLowerCase()}
+                      </span>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-x-3 gap-y-1 text-[13px] opacity-75">
                     {(p.profissao || p.ramo) && <span>{p.profissao || p.ramo}</span>}
@@ -215,7 +220,7 @@ export default async function Pagina({
                     {p.pais && <span>{p.pais === 'BR' ? 'Brasil' : 'Portugal'}</span>}
                     {p.leitura === 'lido' && (
                       <>
-                        <span>{formatarSeguidores(p.seguidores)} seguidores</span>
+                        <span>{textoDeSeguidores(p.seguidores)}</span>
                         <span>última publicação {haQuanto(ultima)}</span>
                         {p.site && (
                           <span

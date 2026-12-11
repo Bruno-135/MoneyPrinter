@@ -196,6 +196,12 @@ export function haQuanto(data: Date | null, agora: Date = new Date()): string {
 }
 
 /** 12345 → «12,3 mil»; 980 → «980». */
+/** 1 → «1 seguidor»; 2500 → «2,5 mil seguidores». */
+export function textoDeSeguidores(n: number | null): string {
+  if (n === null) return 'seguidores desconhecidos';
+  return `${formatarSeguidores(n)} ${n === 1 ? 'seguidor' : 'seguidores'}`;
+}
+
 export function formatarSeguidores(n: number | null): string {
   if (n === null) return '—';
   if (n < 1000) return String(n);

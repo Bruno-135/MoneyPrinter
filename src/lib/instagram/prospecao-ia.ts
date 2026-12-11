@@ -21,7 +21,14 @@ export const MensagemDaProspecao = z.object({
     .describe(
       'Onde parece ficar, pela bio e legendas (cidade, CRN/CRP/OAB = Brasil, «cédula» = Portugal).',
     ),
-  profissao: z.string().describe('A profissão, em 1 a 3 palavras (ex.: «nutricionista»).'),
+  profissao: z
+    .string()
+    .describe('A profissão ou atividade REAL do perfil, em 1 a 3 palavras (ex.: «nutricionista»).'),
+  confere: z
+    .boolean()
+    .describe(
+      'true se o perfil é mesmo da profissão indicada pelo Bruno (ou se ele não indicou nenhuma); false se o perfil é claramente de outra coisa.',
+    ),
   mensagem: z
     .string()
     .describe('A primeira mensagem, pronta a colar no Direct. 2 a 4 frases curtas, sem links.'),
@@ -40,7 +47,9 @@ COMO ESCREVER:
 - SEM LINKS, sem números de telefone, sem preços, sem «promoção», sem hashtags. Um emoji no máximo, ou nenhum.
 - Português do país da pessoa: Brasil (você, pra) ou Portugal (trata por você na terceira pessoa: «o seu trabalho», «se quiser»). Se não souberes, português de Portugal.
 - Trata a pessoa pelo primeiro nome só se ele estiver claro no nome do perfil; senão, sem nome.
-- Nunca inventes factos sobre a pessoa: usa só o que está no perfil.
+- Nunca inventes factos sobre a pessoa: usa só o que está no perfil. A cidade e a profissão indicadas pelo Bruno são palpites dele: se o perfil mostrar outra coisa, vale o perfil.
+- Se o perfil não for da profissão indicada pelo Bruno, NÃO perguntes à pessoa se é dessa profissão nem peças desculpa: escreve a mensagem para o que ela faz de facto (pelo perfil) e devolve confere=false.
+- Não adivinhes se a pessoa é homem ou mulher: escreve de forma que sirva aos dois («quem procura uma nutricionista» → «quem procura nutrição no Porto»).
 
 ${COMO_SOAR_A_PESSOA}`;
 
@@ -111,7 +120,12 @@ export async function escreverPrimeiraMensagem(
     if (!mensagem) return { ok: false, erro: 'A IA devolveu uma mensagem vazia.' };
     return {
       ok: true,
-      valor: { pais: v.pais, profissao: v.profissao.trim().slice(0, 60), mensagem },
+      valor: {
+        pais: v.pais,
+        profissao: v.profissao.trim().slice(0, 60),
+        confere: v.confere,
+        mensagem,
+      },
     };
   } catch (e) {
     return { ok: false, erro: describeAiError(e).message };

@@ -1866,6 +1866,7 @@ export type Database = {
           legendas: Json
           nota: number | null
           profissao: string | null
+          profissao_confere: boolean | null
           mensagem: string | null
           estado: 'por_contactar' | 'enviado' | 'respondeu' | 'descartado'
           enviado_em: string | null
@@ -1895,6 +1896,7 @@ export type Database = {
           legendas?: Json
           nota?: number | null
           profissao?: string | null
+          profissao_confere?: boolean | null
           mensagem?: string | null
           estado?: 'por_contactar' | 'enviado' | 'respondeu' | 'descartado'
           enviado_em?: string | null
@@ -1920,6 +1922,7 @@ export type Database = {
           legendas?: Json
           nota?: number | null
           profissao?: string | null
+          profissao_confere?: boolean | null
           mensagem?: string | null
           estado?: 'por_contactar' | 'enviado' | 'respondeu' | 'descartado'
           enviado_em?: string | null

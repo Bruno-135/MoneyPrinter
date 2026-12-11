@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   classeDaNota,
   formatarSeguidores,
+  textoDeSeguidores,
   haQuanto,
   lerUtilizadores,
   notaDoPerfil,
@@ -97,5 +98,7 @@ describe('haQuanto e formatarSeguidores', () => {
     expect(formatarSeguidores(3000)).toBe('3 mil');
     expect(formatarSeguidores(48200)).toBe('48 mil');
     expect(formatarSeguidores(1_200_000)).toBe('1,2 M');
+    expect(textoDeSeguidores(1)).toBe('1 seguidor');
+    expect(textoDeSeguidores(2500)).toBe('2,5 mil seguidores');
   });
 });

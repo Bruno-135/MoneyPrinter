@@ -143,7 +143,9 @@ export async function lerProspetosPendentes(db: Db): Promise<ResultadoDaLeitura>
           ultima_publicacao: ultima?.toISOString() ?? null,
           foto: perfil.foto,
           legendas: legendas.slice(0, 6),
-          nota,
+          // Não é da profissão que se procurava: desce para o fundo da lista.
+          nota: escrita.ok && !escrita.valor.confere ? Math.max(0, nota - 40) : nota,
+          profissao_confere: escrita.ok ? escrita.valor.confere : null,
           profissao: escrita.ok ? escrita.valor.profissao : p.ramo,
           pais:
             p.pais ??
@@ -214,7 +216,12 @@ export async function reescreverMensagem(db: Db, id: string): Promise<string | n
   if (!escrita.ok) return escrita.erro;
   await db
     .from('instagram_prospetos')
-    .update({ mensagem: escrita.valor.mensagem, erro: null, updated_at: new Date().toISOString() })
+    .update({
+      mensagem: escrita.valor.mensagem,
+      profissao_confere: escrita.valor.confere,
+      erro: null,
+      updated_at: new Date().toISOString(),
+    })
     .eq('id', id);
   return null;
 }
