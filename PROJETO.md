@@ -1137,7 +1137,24 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
       pequena no painel (um ramo numa cidade pequena) e ver se traz comércios.
 - [x] **Apagar o secret antigo do Google Agenda («…BPIN»)** — FEITO (14/12). Google Cloud (conta da
       agência) → projeto VaiDesign → Credenciais → «VaiDesign Agenda» → apagar o secret antigo.
-- [ ] **Ligar o importador da Base CNPJ na VPS** — painel → Base CNPJ (Brasil):
+- [ ] **Ligar o importador da Base CNPJ na VPS** — DECISÃO (14/12): o dono NÃO quer ir à
+      Hostinger. Ele criou um token de API da Hostinger (hPanel → Perfil → API → Tokens de
+      API, «VaiDesign sistema») e vai guardá-lo como Network secret do ambiente (host
+      developers.hostinger.com, Bearer) — o formulário seguro falhou nesta sessão por ser longa.
+      NUMA SESSÃO NOVA, quando ele pedir «liga a VPS da Base CNPJ»:
+      1. Ver se os filtros já estão gravados (`select segmentos, ufs from cnpj_config`); se
+         não, pedir-lhe que os grave no painel (ramos + 2–3 estados).
+      2. Gerar um token do importador SEM o mostrar em lado nenhum: gerar 48 hex localmente,
+         gravar só o sha256 em `cnpj_tokens` (owner 299bf861-df77-411d-a874-4312a36ede90) por
+         SQL, e pôr o texto só no compose enviado à Hostinger.
+      3. API Hostinger: `GET https://developers.hostinger.com/api/vps/v1/virtual-machines`
+         (achar a VPS srv2203143 / IP 189.105.35.6) e
+         `POST .../virtual-machines/{id}/docker` com {project_name: "importador-cnpj",
+         content: <compose de src/lib/cnpj/importador.ts com o token no lugar de
+         COLE_AQUI_O_TOKEN>} (confirmar o esquema em developers.hostinger.com). Ver os logs
+         do projeto. Não mexer nos contentores da Evolution.
+      4. `update cnpj_config set pedido_em = now()` e acompanhar o cartão do painel.
+      Alternativa manual (se ele preferir) — painel → Base CNPJ (Brasil):
       1. escolher os ramos e estados e «Gravar filtros»; 2. «Gerar token» (só o dono vê,
       uma vez); 3. Hostinger → VPS → Gerenciador Docker → Compose → colar o projeto que o
       painel mostra, trocar COLE_AQUI_O_TOKEN pelo token, Implantar; 4. «Importar agora». A
