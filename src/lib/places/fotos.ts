@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database.types';
 import type { PlacesClient } from './client';
+import { semGratis } from './gratis';
 import type { PlacePhoto } from './types';
 
 /**
@@ -91,6 +92,9 @@ export async function fotosDoComercio(
     return { fotos: lerFotosGuardadas(comercio.google_photos), doCache: true, erro: null };
   }
 
+  const esgotado = await semGratis(db, 'listaFotos');
+  if (esgotado) return { fotos: [], doCache: false, erro: esgotado };
+
   const resposta = await places.fetchPhotos(comercio.google_place_id);
 
   if (!resposta.ok) {
@@ -137,6 +141,12 @@ export async function resolverUri(
 
   if (guardado && guardado.fetched_at > limite) {
     return { uri: guardado.photo_uri, doCache: true, erro: null };
+  }
+
+  const esgotado = await semGratis(db, 'enderecoFoto');
+  if (esgotado) {
+    if (guardado) return { uri: guardado.photo_uri, doCache: true, erro: null };
+    return { uri: null, doCache: false, erro: esgotado };
   }
 
   const resposta = await places.fetchPhotoUri(photoName, LARGURA_FOTO);

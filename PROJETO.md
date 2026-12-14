@@ -1123,6 +1123,16 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
       SearchTextRequest per day = 50, GetPhotoMediaRequest per day = 100. Ao bater a quota a
       Google recusa (o painel mostra erro) e não cobra. Pior caso ≈ 150 × 30 chamadas/mês;
       se apertar, baixar a SearchNearby. Para prospeções grandes, subir a quota no próprio dia.
+      DECISÃO DO DONO (14/12): TUDO DENTRO DO GRÁTIS por mês; só reavaliar pagar mais quando o
+      sistema estiver muito bom. Feito no sistema: `src/lib/places/gratis.ts` (TravaoGratis,
+      semGratis) conta o uso do mês da Google (dia 1, meia-noite da Califórnia) a partir dos
+      rastos que já existem (region_searches 2xx por endpoint, city_lookups, businesses
+      photos_fetched_at / reviews_fetched_at, google_photo_uris) e RECUSA quando chega à parte
+      grátis menos 20 de margem: 1.000/mês nas Enterprise (procura por zona, por texto, lista de
+      fotos, endereço de foto, avaliações), 5.000 nas procuras de cidades (Pro). O varrimento
+      não começa se não couber inteiro; a simulação diz quantas restam; o painel Prospetar leads
+      tem o cartão «Grátis este mês». As quotas diárias da Google ficam como rede de segurança.
+      Para voltar a pagar mais: mudar GRATIS_POR_MES (ou tirar o travão) — decisão do dono.
 - [x] **Confirmar que a chave do Maps funciona depois do upgrade** — FEITO (14/12): Vila Real · Pet shop, 55 chamadas, 8 comércios. Era: fazer uma prospeção
       pequena no painel (um ramo numa cidade pequena) e ver se traz comércios.
 - [x] **Apagar o secret antigo do Google Agenda («…BPIN»)** — FEITO (14/12). Google Cloud (conta da

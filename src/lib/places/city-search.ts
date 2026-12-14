@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database.types';
 import type { PlacesClient } from './client';
+import { semGratis } from './gratis';
 import type { PlaceResult } from './types';
 import { cityQueryText, normalizeCityQuery, radiusFromViewport, type CityMatch } from './cities';
 
@@ -99,6 +100,9 @@ export async function searchCities(
   if (cached) {
     return { cities: (cached.results ?? []) as unknown as CityMatch[], fromCache: true, error: null };
   }
+
+  const esgotado = await semGratis(db, 'cidade');
+  if (esgotado) return { cities: [], fromCache: false, error: esgotado };
 
   const result = await places.searchCity(cityQueryText(query, country));
 

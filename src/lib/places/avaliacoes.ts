@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database.types';
 import type { PlacesClient } from './client';
+import { semGratis } from './gratis';
 import type { PlaceReview } from './types';
 
 /**
@@ -101,6 +102,9 @@ export async function avaliacoesDoComercio(
   if (comercio.reviews_fetched_at && !opcoes.forcar) {
     return { avaliacoes: lerAvaliacoes(comercio.google_reviews), doCache: true, erro: null };
   }
+
+  const esgotado = await semGratis(db, 'avaliacoes');
+  if (esgotado) return { avaliacoes: [], doCache: false, erro: esgotado };
 
   const resposta = await places.fetchReviews(comercio.google_place_id);
 

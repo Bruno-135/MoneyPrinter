@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { exigirAcesso } from '@/lib/equipa/quem-sou';
 import { ScanForm } from '../scan-form';
 import { USD_PER_CALL } from '@/lib/places/scan';
+import { usoDoMes, restam, quandoRenova, GRATIS_POR_MES } from '@/lib/places/gratis';
 import { listSearchBatches } from '@/lib/places/searches';
 import { findCategory } from '@/lib/places/categories';
 import { WEBSITE_KIND_LABELS, rankBusinesses } from '@/lib/scoring/rank';
@@ -68,6 +69,10 @@ export default async function VarrimentoPage({
       supabase.from('businesses').select('id', { count: 'exact', head: true }),
     ]);
 
+  // O travão do grátis (decisão do dono: nada fora da parte grátis do mês).
+  const uso = await usoDoMes(supabase);
+  const livres = restam(uso, 'proximidade');
+
   const gasto = (faturadas ?? 0) * USD_PER_CALL;
   const poupadas = (chamadas ?? 0) - (faturadas ?? 0);
   // O gasto dividido pelos leads. Cêntimos de dólar: com duas casas aparecia
@@ -93,7 +98,13 @@ export default async function VarrimentoPage({
       </section>
 
       <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(152px,1fr))]">
-        <Cartao rotulo="Gasto até hoje" valor={`${gasto.toFixed(2)} $`} nota="chamadas faturadas" />
+        <Cartao
+          rotulo="Grátis este mês"
+          valor={String(livres)}
+          nota={`de ${GRATIS_POR_MES.proximidade} chamadas · renova a ${quandoRenova()}`}
+          tom={livres > 100 ? 'text-ok' : 'text-acc'}
+        />
+        <Cartao rotulo="Gasto até hoje" valor={`${gasto.toFixed(2)} $`} nota="estimativa, sem a parte grátis" />
         <Cartao
           rotulo="Custo médio por lead"
           valor={porLead === null ? '—' : `${porLead.toFixed(3)} $`}
@@ -119,7 +130,9 @@ export default async function VarrimentoPage({
       </div>
 
       <p className="text-[13px] text-ink2">
-        A cache é obrigatória, não opcional: uma zona e ramo já varridos não voltam ao Google. É o
+        O sistema só procura dentro da parte grátis da Google ({GRATIS_POR_MES.proximidade}{' '}
+        chamadas por mês): quando acaba, recusa até ao dia 1 em vez de deixar cobrar. A cache é
+        obrigatória, não opcional: uma zona e ramo já varridos não voltam ao Google. É o
         que faz a diferença entre {chamadas ?? 0} chamadas pedidas e {faturadas ?? 0} pagas.
       </p>
 

@@ -13,6 +13,13 @@ import { normalizePlace, type NormalizedBusiness } from './normalize';
 import { classifyWebsite, type WebsiteKind } from './website';
 import { calculateScore } from '@/lib/scoring/score';
 import type { PlaceResult } from './types';
+import {
+  TravaoGratis,
+  mensagemDeLimite,
+  quandoRenova,
+  GRATIS_POR_MES,
+  type Consumo,
+} from './gratis';
 
 /**
  * Varrimento de uma região para um ramo de negócio.
@@ -134,6 +141,15 @@ export async function scanRegion(
   if (request.dryRun) {
     summary.grid.toSearch = grid.length;
     summary.api.estimatedUsd = round2(grid.length * USD_PER_CALL);
+    const travao = await TravaoGratis.ler(db);
+    const tipo: Consumo = isTextOnly(category) ? 'texto' : 'proximidade';
+    const livres = travao.restam(tipo);
+    summary.warnings.push(
+      grid.length > livres
+        ? `Esta procura precisa de ${grid.length} chamadas e só restam ${livres} grátis este mês ` +
+            `(de ${GRATIS_POR_MES[tipo]}). Assim não corre: reduz o raio da zona ou aumenta o da célula.`
+        : `Dentro do grátis: usa ${grid.length} das ${livres} chamadas grátis que restam este mês.`,
+    );
     if (grid.length > request.maxRequests) {
       summary.warnings.push(
         `A grelha tem ${grid.length} pontos, acima do limite de ${request.maxRequests}. ` +
@@ -188,11 +204,29 @@ export async function scanRegion(
   let useTextFallback = isTextOnly(category);
   if (useTextFallback) summary.api.usedTextFallback = true;
 
+  // Só dentro do grátis do mês (decisão do dono). Se a procura inteira não
+  // cabe, não se começa: meia zona procurada é pior do que nenhuma.
+  const travao = await TravaoGratis.ler(db);
+  const tipoInicial: Consumo = useTextFallback ? 'texto' : 'proximidade';
+  if (pending.length > travao.restam(tipoInicial)) {
+    throw new Error(
+      `Esta procura precisa de ${pending.length} chamadas e só restam ` +
+        `${travao.restam(tipoInicial)} grátis este mês (de ${GRATIS_POR_MES[tipoInicial]}). ` +
+        `Nada foi consultado, para não pagar. Reduz o raio da zona ou aumenta o da célula. ` +
+        `A parte grátis volta a ${quandoRenova()}.`,
+    );
+  }
+
   /** A consulta de texto deste ramo, na variante do país e com a zona posta. */
   const consulta = () =>
     categoryTextQuery(category, countryCode, request.locality ?? request.label);
 
   for (const cell of pending) {
+    const tipo: Consumo = useTextFallback ? 'texto' : 'proximidade';
+    if (!travao.gastar(tipo)) {
+      summary.warnings.push(mensagemDeLimite(tipo));
+      break;
+    }
     const result = useTextFallback
       ? await places.searchText({
           textQuery: consulta(),
@@ -220,6 +254,10 @@ export async function scanRegion(
           `Esta resposta não foi faturada.`,
       );
       await recordSearch(db, region.id, cell, result, null);
+      if (!travao.gastar('texto')) {
+        summary.warnings.push(mensagemDeLimite('texto'));
+        break;
+      }
       const retry = await places.searchText({
         textQuery: consulta(),
         latitude: cell.lat,
