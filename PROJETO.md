@@ -1080,7 +1080,7 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
       o gatilho OU está a falar no Direct → resposta privada ao comentário escrita pelo robô
       com o histórico (`REGRA_DO_COMENTARIO_REPETIDO`), mais a pública; sem robô ligado →
       resposta fixa do gatilho com «Olá de novo… vi que voltou a perguntar». (Substitui a regra
-      de 0060 «com conversa ativa só a pública».) Falta repetir o teste B.
+      de 0060 «com conversa ativa só a pública».) Teste B repetido: OK (14/12).
       (era:) (com a conta eudias19): o link do
       WhatsApp já não vai a meio de uma pergunta; comentar numa publicação durante uma
       conversa no Direct só dá a resposta pública.
