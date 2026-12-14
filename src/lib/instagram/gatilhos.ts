@@ -84,12 +84,20 @@ export function escolherGatilho<G extends GatilhoParaEscolher>(
   const onde = ondeDoTipo(mensagem.tipo);
   if (!onde) return null;
   const servem = gatilhos.filter(
-    (g) =>
-      g.onde.includes(onde) &&
-      !(g.uma_vez && g.ja_enviado) &&
-      temPalavra(mensagem.texto, g.palavras),
+    (g) => g.onde.includes(onde) && temPalavra(mensagem.texto, g.palavras),
   );
-  return servem.find((g) => g.palavras.length > 0) ?? servem[0] ?? null;
+  const melhor = (lista: G[]) => lista.find((g) => g.palavras.length > 0) ?? lista[0] ?? null;
+  const novos = servem.filter((g) => !(g.uma_vez && g.ja_enviado));
+  // Num comentário, um gatilho «uma vez por pessoa» que já foi ainda serve para a
+  // resposta PÚBLICA (quem volta a comentar não fica sem resposta à vista de
+  // todos); a privada não se repete — quem chama vê `jaFoi`.
+  if (onde === 'comentario') return melhor(novos) ?? melhor(servem);
+  return melhor(novos);
+}
+
+/** Este gatilho já foi a esta pessoa e é «uma vez»: num comentário só vai a resposta pública. */
+export function jaFoi(g: GatilhoParaEscolher): boolean {
+  return Boolean(g.uma_vez && g.ja_enviado);
 }
 
 /** O link do WhatsApp, com a mensagem já escrita. */

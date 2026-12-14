@@ -8,6 +8,7 @@ import {
   ondeDoTipo,
   temPalavra,
   type MensagemDaConversa,
+  jaFoi,
 } from './gatilhos';
 
 describe('palavras', () => {
@@ -64,6 +65,34 @@ describe('escolherGatilho', () => {
         g('a', ['dm'], [], { ja_enviado: true, uma_vez: false }),
       ])?.id,
     ).toBe('a');
+  });
+});
+
+describe('comentário de quem já recebeu o gatilho', () => {
+  const g = (id: string, palavras: string[], extra = {}) => ({
+    id,
+    onde: ['comentario'],
+    palavras,
+    uma_vez: true,
+    ja_enviado: false,
+    ...extra,
+  });
+
+  it('ainda escolhe o gatilho (para a resposta pública) e diz que já foi', () => {
+    const escolhido = escolherGatilho({ tipo: 'comentario', texto: 'preço' }, [
+      g('preco', ['preço'], { ja_enviado: true }),
+    ]);
+    expect(escolhido?.id).toBe('preco');
+    expect(jaFoi(escolhido!)).toBe(true);
+  });
+
+  it('prefere um gatilho que ainda não foi a essa pessoa', () => {
+    const escolhido = escolherGatilho({ tipo: 'comentario', texto: 'preço' }, [
+      g('preco', ['preço'], { ja_enviado: true }),
+      g('geral', []),
+    ]);
+    expect(escolhido?.id).toBe('geral');
+    expect(jaFoi(escolhido!)).toBe(false);
   });
 });
 

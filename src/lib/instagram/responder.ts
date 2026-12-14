@@ -3,7 +3,7 @@ import { createClient as createSupabaseClient, type SupabaseClient } from '@supa
 import { publicEnv } from '@/lib/env';
 import type { Database } from '@/types/database.types';
 import { chaveDeEnvio } from './chave';
-import { escolherGatilho, linkDoWhatsapp, montarResposta } from './gatilhos';
+import { escolherGatilho, jaFoi, linkDoWhatsapp, montarResposta } from './gatilhos';
 import {
   ErroDaMeta,
   enviarMensagem,
@@ -124,6 +124,28 @@ export async function processarGatilhos(mensagens: readonly string[]): Promise<v
     const gatilho = escolherGatilho(m, ctx.gatilhos);
     if (!gatilho) continue;
     if (m.tipo === 'comentario' && (m.respondido || !m.comentario_id)) continue;
+
+    // Já recebeu este gatilho («uma vez por pessoa») e voltou a comentar: só a
+    // resposta pública, sem nova mensagem privada e sem novo registo de envio.
+    if (jaFoi(gatilho)) {
+      if (m.tipo !== 'comentario' || !gatilho.resposta_publica) continue;
+      const publica = montarResposta(gatilho.resposta_publica, {
+        nome: m.username,
+        whatsapp: null,
+      });
+      if (!publica) continue;
+      try {
+        const { token } = await lerToken(db, chave, m.conta_id);
+        await responderPublico(m.comentario_id!, token, publica);
+        await db.rpc('instagram_marcar_respondido', { p_chave: chave, p_mensagem: m.id });
+      } catch (e) {
+        console.warn(
+          'gatilhos do Instagram: resposta pública falhou',
+          e instanceof ErroDaMeta ? e.message : e,
+        );
+      }
+      continue;
+    }
 
     const texto = montarResposta(gatilho.resposta, {
       nome: m.username,
