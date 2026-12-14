@@ -1089,7 +1089,12 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
       6. Painel → Agenda → «Ligar Google Agenda» (aceitar o aviso «app não verificada» →
          Avançadas → Aceder), ver as definições (dias, horas) e testar a página
          `vaidesign.net/marcar/vaidesign`.
-- [ ] **Base CNPJ do Brasil** — mandar print da Hostinger com a RAM e o disco livre da VPS.
+- [x] **Base CNPJ do Brasil** — print recebido (14/12): VPS srv2203143.hstgr.cloud (conta
+      Hostinger do E-MAIL DA AGÊNCIA, não do Gmail pessoal), KVM 1 Paris, IP 189.105.35.6,
+      válido até 26/11/2027; CPU 1 %, memória 18 % (de 4 GB), disco 4 / 50 GB (≈46 GB
+      livres), banda 0,4 GB / 4 TB. Tem o «Gerenciador Docker» (a Evolution API corre como
+      projeto Docker de 3 contentores) — o importador pode ir como mais um projeto Docker,
+      com o token posto pelo Bruno nas variáveis do projeto (nunca pelo chat).
 - [ ] **Modelos de site novos por ramo** — feitos pelo Bruno; depois ligam-se às propostas e
       ao robô.
 - [ ] **(Para a busca de e-mails no LinkedIn — último item do planeamento)** quando lá
