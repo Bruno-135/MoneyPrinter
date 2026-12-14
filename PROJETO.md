@@ -1081,7 +1081,10 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
       «VaiDesign Agenda» com o redirect /api/agenda/retorno; GOOGLE_OAUTH_CLIENT_ID (plain) e
       GOOGLE_OAUTH_CLIENT_SECRET (sensitive, posto pelo Bruno) na Vercel. O primeiro secret
       apareceu num print no chat → o Bruno criou um novo e deve APAGAR o antigo («…BPIN»).
-      Falta: ligar no painel (Agenda → Ligar Google Agenda) e testar uma marcação.
+      LIGADO E TESTADO (14/12): ligado à agenciavaidesign@gmail.com; marcação de teste pedida
+      na página, aprovada no painel → evento no Google com Meet, convite e WhatsApp OK.
+      Decisão do dono: a página /marcar/vaidesign NÃO vai para o site, menu nem proposta —
+      só se chega lá pelo link (robô ou «Copiar link» no painel).
       (passos originais:)
       (no notebook, ≈10 min; os passos também aparecem em Vender → Agenda):
       1. console.cloud.google.com → criar projeto «VaiDesign».
