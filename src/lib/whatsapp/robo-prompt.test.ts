@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PEDIDO_DE_SEGUIMENTO,
+  REGRA_DO_COMENTARIO_REPETIDO,
   SOBRE_POR_OMISSAO,
   construirContexto,
   construirMensagens,
@@ -120,6 +121,20 @@ describe('no Instagram', () => {
         instagram: { username: null, linkEnviado: false, temLink: false },
       }),
     ).toContain('não convides para o WhatsApp');
+  });
+
+  it('quem volta a comentar: a regra da resposta única só aparece nesse caso', () => {
+    const base = { username: 'eudias19', linkEnviado: true, temLink: true };
+    expect(
+      construirContexto({
+        pais: 'PT',
+        lead: null,
+        instagram: { ...base, comentarioRepetido: true },
+      }),
+    ).toContain(REGRA_DO_COMENTARIO_REPETIDO);
+    expect(construirContexto({ pais: 'PT', lead: null, instagram: base })).not.toContain(
+      REGRA_DO_COMENTARIO_REPETIDO,
+    );
   });
 });
 

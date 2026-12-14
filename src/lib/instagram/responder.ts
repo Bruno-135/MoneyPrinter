@@ -4,6 +4,10 @@ import { publicEnv } from '@/lib/env';
 import type { Database } from '@/types/database.types';
 import { chaveDeEnvio } from './chave';
 import { escolherGatilho, jaFoi, linkDoWhatsapp, montarResposta } from './gatilhos';
+import { gerarResposta } from '@/lib/whatsapp/robo';
+import type { ConfiguracaoDoRobo, MensagemDoHistorico } from '@/lib/whatsapp/robo-prompt';
+import { linkDaAgenda, trocarAgenda } from '@/lib/agenda/marcador';
+import { trocarMarcador } from './robo-texto';
 import {
   ErroDaMeta,
   enviarMensagem,
@@ -91,6 +95,12 @@ interface Contexto {
   whatsapp: { numero: string | null; texto: string | null };
   /** O robô está ligado e a pessoa escreveu no Direct nas últimas 24 h (migração 0060). */
   conversa_ativa?: boolean;
+  /** A configuração do robô, se o robô do Instagram estiver ligado (0065). */
+  robo?: (ConfiguracaoDoRobo & { modelo: string }) | null;
+  /** O endereço da página de marcação, se a agenda estiver aberta (0065). */
+  agenda?: string | null;
+  /** As últimas mensagens com esta pessoa, sem a atual (0065). */
+  historico?: MensagemDoHistorico[];
   gatilhos: {
     id: string;
     nome: string;
@@ -125,25 +135,12 @@ export async function processarGatilhos(mensagens: readonly string[]): Promise<v
     if (!gatilho) continue;
     if (m.tipo === 'comentario' && (m.respondido || !m.comentario_id)) continue;
 
-    // Já recebeu este gatilho («uma vez por pessoa») e voltou a comentar: só a
-    // resposta pública, sem nova mensagem privada e sem novo registo de envio.
-    if (jaFoi(gatilho)) {
-      if (m.tipo !== 'comentario' || !gatilho.resposta_publica) continue;
-      const publica = montarResposta(gatilho.resposta_publica, {
-        nome: m.username,
-        whatsapp: null,
-      });
-      if (!publica) continue;
-      try {
-        const { token } = await lerToken(db, chave, m.conta_id);
-        await responderPublico(m.comentario_id!, token, publica);
-        await db.rpc('instagram_marcar_respondido', { p_chave: chave, p_mensagem: m.id });
-      } catch (e) {
-        console.warn(
-          'gatilhos do Instagram: resposta pública falhou',
-          e instanceof ErroDaMeta ? e.message : e,
-        );
-      }
+    // Quem já conhecemos volta a comentar (já recebeu este gatilho «uma vez por
+    // pessoa», ou está a falar connosco no Direct): leva na mesma a resposta
+    // privada, mas escrita pelo robô a partir do histórico — «vi que voltou a
+    // perguntar… já tínhamos falado, volto com os valores» — e a pública.
+    if (m.tipo === 'comentario' && (jaFoi(gatilho) || ctx.conversa_ativa === true)) {
+      await responderAQuemVoltou({ db, chave, ctx, gatilho });
       continue;
     }
 
@@ -164,25 +161,18 @@ export async function processarGatilhos(mensagens: readonly string[]): Promise<v
     });
     if (!envio) continue;
 
-    // Quem comenta e já está a falar com o robô no Direct não leva a resposta
-    // privada: chegava a meio da conversa, com o link, por cima do robô. Fica
-    // só a resposta pública ao comentário.
-    const soPublica = m.tipo === 'comentario' && ctx.conversa_ativa === true;
-
     try {
       const para: Destinatario =
         m.tipo === 'comentario' ? { comment_id: m.comentario_id! } : { id: m.igsid };
-      if (!soPublica) {
-        await mandar({
-          db,
-          chave,
-          conta: m.conta_id,
-          igsid: m.igsid,
-          para,
-          texto,
-          origem: 'gatilho',
-        });
-      }
+      await mandar({
+        db,
+        chave,
+        conta: m.conta_id,
+        igsid: m.igsid,
+        para,
+        texto,
+        origem: 'gatilho',
+      });
       if (m.tipo === 'comentario') {
         await db.rpc('instagram_marcar_respondido', { p_chave: chave, p_mensagem: m.id });
         if (gatilho.resposta_publica) {
@@ -241,5 +231,100 @@ export async function ligarUtilizadores(mensagens: readonly string[]): Promise<v
         e instanceof ErroDaMeta ? e.message : e,
       );
     }
+  }
+}
+
+/**
+ * A resposta a quem volta a comentar: UMA mensagem privada ao comentário (a
+ * Meta deixa uma por comentário, até 7 dias depois) e a resposta pública.
+ * Com o robô ligado escreve-a a IA com o histórico; sem robô (ou se a IA
+ * falhar) vai a resposta fixa do gatilho, com «Olá de novo» à frente.
+ */
+async function responderAQuemVoltou(args: {
+  db: Db;
+  chave: string;
+  ctx: Contexto;
+  gatilho: Contexto['gatilhos'][number];
+}): Promise<void> {
+  const { db, chave, ctx, gatilho } = args;
+  const m = ctx.mensagem;
+  const link = linkDoWhatsapp(ctx.whatsapp.numero, ctx.whatsapp.texto) ? linkCurto() : null;
+
+  let texto: string | null = null;
+  let origem: 'robo' | 'gatilho' = 'gatilho';
+  if (ctx.robo) {
+    const gerada = await gerarResposta({
+      modelo: ctx.robo.modelo,
+      configuracao: ctx.robo,
+      pais: 'PT',
+      lead: null,
+      historico: [
+        ...(ctx.historico ?? []),
+        {
+          de_mim: false,
+          texto: `(comentário numa publicação) ${m.texto ?? ''}`,
+          tipo: 'comentario',
+        },
+      ],
+      seguimento: false,
+      canal: 'instagram',
+      instagram: {
+        username: m.username,
+        linkEnviado: (ctx.historico ?? []).some(
+          (h) => h.de_mim && !!link && h.texto?.includes(link),
+        ),
+        temLink: !!link,
+        comentarioRepetido: true,
+      },
+      agenda: Boolean(ctx.agenda),
+    });
+    if (gerada.ok && !gerada.resposta.sair) {
+      const comAgenda = trocarAgenda(
+        gerada.resposta.mensagens,
+        ctx.agenda
+          ? linkDaAgenda(publicEnv.NEXT_PUBLIC_SITE_URL, ctx.agenda, { origem: 'instagram' })
+          : null,
+      );
+      const { mensagens } = trocarMarcador(comAgenda, link);
+      texto = mensagens.join('\n\n').slice(0, 950) || null;
+      origem = 'robo';
+    }
+  }
+  if (!texto) {
+    const fixo = montarResposta(gatilho.resposta, { nome: m.username, whatsapp: link });
+    if (fixo) {
+      const nome = m.username ? ` ${m.username}` : '';
+      texto = `Olá de novo${nome}! Vi que voltou a perguntar numa publicação nossa 😊\n\n${fixo.replace(/^ol[áa][^!.]*[!.]\s*/i, '')}`;
+    }
+  }
+
+  try {
+    if (texto) {
+      await mandar({
+        db,
+        chave,
+        conta: m.conta_id,
+        igsid: m.igsid,
+        para: { comment_id: m.comentario_id! },
+        texto,
+        origem,
+      });
+    }
+    await db.rpc('instagram_marcar_respondido', { p_chave: chave, p_mensagem: m.id });
+    if (gatilho.resposta_publica) {
+      const publica = montarResposta(gatilho.resposta_publica, {
+        nome: m.username,
+        whatsapp: null,
+      });
+      if (publica) {
+        const { token } = await lerToken(db, chave, m.conta_id);
+        await responderPublico(m.comentario_id!, token, publica).catch(() => {});
+      }
+    }
+  } catch (e) {
+    console.error(
+      'gatilhos do Instagram: resposta a quem voltou falhou',
+      e instanceof ErroDaMeta ? e.message : e,
+    );
   }
 }

@@ -181,7 +181,17 @@ export interface ContextoDoInstagram {
   linkEnviado: boolean;
   temLink: boolean;
   prospeto?: ProspetoDoInstagram | null;
+  /**
+   * A pessoa voltou a comentar numa publicação (já tinha falado connosco ou
+   * recebido a resposta automática). A resposta vai como UMA mensagem privada
+   * ao comentário.
+   */
+  comentarioRepetido?: boolean;
 }
+
+/** O que o robô faz quando alguém que já conhecemos volta a comentar a pedir o preço. */
+export const REGRA_DO_COMENTARIO_REPETIDO =
+  '- ESTA RESPOSTA: a pessoa voltou a comentar numa publicação nossa (é a última mensagem do histórico) e já tínhamos falado antes. Escreve UMA só mensagem curta (vai como resposta privada ao comentário, 2 a 4 frases): cumprimenta de forma natural, diz que viste que voltou a perguntar numa publicação, lembra sem cerimónia que já tinham falado e que voltas com a informação, e responde ao que ela pediu (os preços do país dela, se o souberes pelo histórico; se não souberes, pergunta onde fica o negócio). Acaba com uma pergunta simples. Não repitas a apresentação da VaiDesign.';
 
 const SITE_DO_PROSPETO: Record<string, string> = {
   nenhum: 'não tem site nem link na bio',
@@ -241,6 +251,7 @@ export function construirContexto(args: {
           : '- O link do WhatsApp ({whatsapp}) ainda não lhe foi enviado.'
         : '- Não há link de WhatsApp configurado: não convides para o WhatsApp, continua aqui.',
       ...linhaDaAgenda,
+      ...(ig.comentarioRepetido ? [REGRA_DO_COMENTARIO_REPETIDO] : []),
       'A conversa no Instagram começa a seguir.',
     ].join('\n');
   }
