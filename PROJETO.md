@@ -1075,7 +1075,14 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
 - [ ] **Testar as afinações do robô no Instagram** (com a conta eudias19): o link do
       WhatsApp já não vai a meio de uma pergunta; comentar numa publicação durante uma
       conversa no Direct só dá a resposta pública.
-- [ ] **Google Agenda (videochamadas) — o sistema já está pronto, falta a credencial**
+- [x] **Google Agenda (videochamadas) — credencial criada (14/12)**: projeto Google Cloud
+      «VaiDesign» na conta agenciavaidesign@gmail.com, Calendar API ativa, consentimento
+      External EM PRODUÇÃO (sem verificação: aviso «app não verificada» ao ligar), cliente
+      «VaiDesign Agenda» com o redirect /api/agenda/retorno; GOOGLE_OAUTH_CLIENT_ID (plain) e
+      GOOGLE_OAUTH_CLIENT_SECRET (sensitive, posto pelo Bruno) na Vercel. O primeiro secret
+      apareceu num print no chat → o Bruno criou um novo e deve APAGAR o antigo («…BPIN»).
+      Falta: ligar no painel (Agenda → Ligar Google Agenda) e testar uma marcação.
+      (passos originais:)
       (no notebook, ≈10 min; os passos também aparecem em Vender → Agenda):
       1. console.cloud.google.com → criar projeto «VaiDesign».
       2. APIs e serviços → Biblioteca → ativar «Google Calendar API».
