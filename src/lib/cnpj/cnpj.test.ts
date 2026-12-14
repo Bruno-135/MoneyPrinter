@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import { findCategory } from '@/lib/places/categories';
+import { SEGMENTOS_CNPJ, mapaDeCnaes, nomeLegivel } from './segmentos';
+import { formatarCnpj, leadDaEmpresa, mesesAberta, notaDaEmpresa, type EmpresaCnpj } from './nota';
+import { composeDoImportador } from './importador';
+
+describe('SEGMENTOS_CNPJ', () => {
+  it('cada ramo é um ramo do Google, para o lead cair na mesma categoria', () => {
+    for (const s of SEGMENTOS_CNPJ) expect(findCategory(s.slug), s.slug).toBeTruthy();
+  });
+
+  it('os CNAEs têm 7 dígitos e nenhum está em dois ramos', () => {
+    const vistos = new Set<string>();
+    for (const s of SEGMENTOS_CNPJ) {
+      for (const c of s.cnaes) {
+        expect(c).toMatch(/^\d{7}$/);
+        expect(vistos.has(c), c).toBe(false);
+        vistos.add(c);
+      }
+    }
+  });
+
+  it('o mapa só leva os ramos escolhidos e ignora os inventados', () => {
+    expect(mapaDeCnaes(['pet-shop', 'nao-existe'])).toEqual({
+      '4789004': 'pet-shop',
+      '9609203': 'pet-shop',
+      '9609207': 'pet-shop',
+      '9609208': 'pet-shop',
+    });
+  });
+});
+
+describe('nomeLegivel', () => {
+  it('tira as maiúsculas da Receita sem estragar as siglas', () => {
+    expect(nomeLegivel('PADARIA DO JOAO LTDA')).toBe('Padaria do Joao LTDA');
+    expect(nomeLegivel('  SALAO  DA MARIA ME ')).toBe('Salao da Maria ME');
+  });
+});
+
+describe('notaDaEmpresa', () => {
+  const agora = new Date('2026-12-14T12:00:00Z');
+
+  it('aberta há poucos meses, com celular e gmail: quente', () => {
+    const { nota, motivos } = notaDaEmpresa(
+      { celular: true, email: 'dono@gmail.com', aberta_em: '2026-03-10', mei: true },
+      agora,
+    );
+    expect(nota).toBe(90);
+    expect(motivos.join(' ')).toContain('aberta há 9 meses');
+  });
+
+  it('e-mail de domínio próprio baixa a nota: talvez já tenha site', () => {
+    const { nota } = notaDaEmpresa(
+      { celular: false, email: 'contato@empresa.com.br', aberta_em: '2001-01-01', mei: false },
+      agora,
+    );
+    expect(nota).toBe(25);
+  });
+
+  it('meses desde a abertura', () => {
+    expect(mesesAberta('2025-12-01', agora)).toBe(12);
+    expect(mesesAberta(null, agora)).toBeNull();
+  });
+});
+
+describe('leadDaEmpresa', () => {
+  const empresa: EmpresaCnpj = {
+    cnpj: '12345678000199',
+    nome: 'PET SHOP AMIGO FIEL',
+    cnae: '4789004',
+    segmento: 'pet-shop',
+    uf: 'SP',
+    municipio: 'SAO JOSE DOS CAMPOS',
+    bairro: 'CENTRO',
+    cep: '12200000',
+    endereco: 'RUA DAS FLORES 10',
+    telefone: '+5512987654321',
+    celular: true,
+    email: 'amigofiel@gmail.com',
+    porte: '01',
+    mei: false,
+    simples: true,
+    aberta_em: '2026-06-01',
+    capital_cents: 500000,
+  };
+
+  it('vira um lead do Brasil com o id «cnpj:…» e o telefone em E.164', () => {
+    const lead = leadDaEmpresa(empresa, new Date('2026-12-14T12:00:00Z'));
+    expect(lead.google_place_id).toBe('cnpj:12345678000199');
+    expect(lead.country_code).toBe('BR');
+    expect(lead.business_category).toBe('pet-shop');
+    expect(lead.phone_e164).toBe('+5512987654321');
+    expect(lead.locality).toBe('Sao Jose dos Campos');
+    expect(lead.name).toBe('Pet Shop Amigo Fiel');
+    expect(lead.email_origem).toBe('cnpj');
+  });
+
+  it('formata o CNPJ', () => {
+    expect(formatarCnpj('12345678000199')).toBe('12.345.678/0001-99');
+  });
+});
+
+describe('composeDoImportador', () => {
+  it('leva o endereço e a chave pública, mas nunca um token verdadeiro', () => {
+    const yaml = composeDoImportador('https://x.supabase.co', 'sb_publishable_abc');
+    expect(yaml).toContain('SUPABASE_URL: https://x.supabase.co');
+    expect(yaml).toContain('CNPJ_TOKEN: COLE_AQUI_O_TOKEN');
+    expect(yaml).toContain('vaidesign.net/importador/cnpj.py');
+  });
+});

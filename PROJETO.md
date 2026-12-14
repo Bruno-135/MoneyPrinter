@@ -1137,6 +1137,11 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
       pequena no painel (um ramo numa cidade pequena) e ver se traz comércios.
 - [x] **Apagar o secret antigo do Google Agenda («…BPIN»)** — FEITO (14/12). Google Cloud (conta da
       agência) → projeto VaiDesign → Credenciais → «VaiDesign Agenda» → apagar o secret antigo.
+- [ ] **Ligar o importador da Base CNPJ na VPS** — painel → Base CNPJ (Brasil):
+      1. escolher os ramos e estados e «Gravar filtros»; 2. «Gerar token» (só o dono vê,
+      uma vez); 3. Hostinger → VPS → Gerenciador Docker → Compose → colar o projeto que o
+      painel mostra, trocar COLE_AQUI_O_TOKEN pelo token, Implantar; 4. «Importar agora». A
+      primeira importação demora horas (a Receita é lenta). O token NUNCA passa pelo chat.
 - [ ] **Modelos de site novos por ramo** — feitos pelo Bruno; depois ligam-se às propostas e
       ao robô.
 - [ ] **(Para a busca de e-mails no LinkedIn — último item do planeamento)** quando lá
@@ -1290,8 +1295,36 @@ anteriores; ir marcando [x] à medida que se faz.
 - [x] **Incentivo das indicações (decidido 04/12)** — quem indica alguém que fecha um site
       ganha UM MÊS DE ACOMPANHAMENTO para alterações no site dele. Está em «sobre» do robô
       (ele responde se perguntarem). Pedir a indicação depois da entrega do site.
-- [ ] **Base CNPJ do Brasil (dados abertos da Receita), versão sem custos novos** — avaliada
-      a 04/12/2026, nada implementado. Decisões:
+- [x] **Base CNPJ do Brasil (dados abertos da Receita), versão sem custos novos** — FEITO
+      (14/12/2026), falta só ligar a VPS (tarefa do Bruno). Como ficou:
+      - Migração 0066: `cnpj_config` (filtros por dono), `cnpj_tokens` (sha256 do token, sem
+        políticas), `cnpj_importacoes`, `cnpj_empresas` (PK dono+importação+cnpj). RPCs por
+        token para o importador (anon): cnpj_config_importador, _iniciar, _progresso,
+        _inserir (≤2000 linhas; recusa com a base > 460 MB ou acima do limite de linhas),
+        _concluir (troca a ativa), _falhou, _limpar (apaga 5000 de cada vez: o anon tem 3 s).
+        Painel: cnpj_gerar_token (só o dono; mostra-o uma vez), cnpj_tem_token, cnpj_espaco.
+      - Importador: `public/importador/cnpj.py` (servido em vaidesign.net/importador/cnpj.py),
+        Python + DuckDB 1.1.3. Corre na VPS num projeto Docker (python:3.12-slim) que o
+        painel dá pronto a colar (`src/lib/cnpj/importador.ts`); de hora a hora vê se há
+        pedido («Importar agora») ou pasta nova da Receita (só importa sozinho de madrugada,
+        03–07 UTC). WebDAV da Receita com retoma de descargas; um zip de cada vez, apagado a
+        seguir. Filtros: ativa, matriz, CNAE do ramo, UF, data de abertura; natureza 2xxx sem
+        empresa pública/economia mista/S.A./cooperativa; porte; capital máximo; MEI opcional;
+        celular (9 dígitos a começar por 9, OU 8 dígitos a começar por 6–9 dos cadastros
+        antigos, a que se junta o 9); telefone/e-mail repetidos em >3 empresas fora; e-mails
+        de contabilidade fora; CPF tirado da razão social dos MEI. Testado com amostras reais
+        da Receita e de ponta a ponta contra o Supabase (importar, trocar, limpar).
+      - Ramos → CNAE em `src/lib/cnpj/segmentos.ts` (mesmos slugs dos ramos do Google;
+        65 CNAEs conferidos com a tabela da Receita de 2026-12; o importador avisa se algum
+        deixar de existir).
+      - Ecrã `/painel/cnpj` («Base CNPJ (Brasil)», área varrimento): estado, espaço usado,
+        lista com filtros (UF, cidade, ramo, nome, abertas <18 meses, com e-mail), nota
+        0–100 com motivos (`src/lib/cnpj/nota.ts`), «Trazer para os leads» (businesses com
+        google_place_id «cnpj:<número>», categoria do ramo, país BR, email_origem «cnpj»),
+        filtros da importação, «Importar agora» e os passos para ligar a VPS.
+      - Por fazer mais tarde: selo «fechou» nos leads cujo CNPJ desaparece; sócios/ficha pela
+        BrasilAPI; confirmar WhatsApp pela Evolution; cruzar com o Maps dentro do grátis.
+      Decisões originais (04/12/2026):
       - NÃO guardar o Brasil inteiro: só a «base-alvo» numa tabela leve no Supabase que já
         existe (plano gratuito, 500 MB no total; ~1 milhão de empresas ≈ 250–300 MB). Colunas:
         CNPJ, nome fantasia/razão social, CNAE, cidade (código Receita → IBGE), UF, bairro,

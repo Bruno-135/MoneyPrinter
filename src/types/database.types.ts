@@ -1723,6 +1723,96 @@ export type Database = {
         Update: Record<string, never>
         Relationships: []
       }
+      cnpj_config: {
+        Row: {
+          owner_id: string
+          ufs: string[]
+          segmentos: string[]
+          cnae_segmento: Json
+          portes: string[]
+          incluir_mei: boolean
+          so_celular: boolean
+          abertas_desde: string | null
+          capital_max_cents: number | null
+          limite_linhas: number
+          importacao_ativa: string | null
+          pedido_em: string | null
+          updated_at: string
+        }
+        Insert: {
+          owner_id?: string
+          ufs?: string[]
+          segmentos?: string[]
+          cnae_segmento?: Json
+          portes?: string[]
+          incluir_mei?: boolean
+          so_celular?: boolean
+          abertas_desde?: string | null
+          capital_max_cents?: number | null
+          limite_linhas?: number
+          importacao_ativa?: string | null
+          pedido_em?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ufs?: string[]
+          segmentos?: string[]
+          cnae_segmento?: Json
+          portes?: string[]
+          incluir_mei?: boolean
+          so_celular?: boolean
+          abertas_desde?: string | null
+          capital_max_cents?: number | null
+          limite_linhas?: number
+          pedido_em?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      cnpj_importacoes: {
+        Row: {
+          id: string
+          owner_id: string
+          pasta: string
+          estado: 'a_correr' | 'concluida' | 'substituida' | 'falhou'
+          fase: string | null
+          linhas: number
+          avisos: Json
+          erro: string | null
+          iniciada_em: string
+          atualizada_em: string
+          concluida_em: string | null
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      cnpj_empresas: {
+        Row: {
+          owner_id: string
+          importacao_id: string
+          cnpj: string
+          nome: string
+          cnae: string
+          segmento: string | null
+          uf: string
+          municipio: string
+          bairro: string | null
+          cep: string | null
+          endereco: string | null
+          telefone: string | null
+          celular: boolean
+          email: string | null
+          porte: string | null
+          mei: boolean
+          simples: boolean
+          aberta_em: string | null
+          capital_cents: number | null
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       agenda_config: {
         Row: {
           owner_id: string
@@ -2629,6 +2719,9 @@ export type Database = {
         };
         Returns: undefined;
       };
+      cnpj_gerar_token: { Args: Record<string, never>; Returns: string };
+      cnpj_tem_token: { Args: Record<string, never>; Returns: boolean };
+      cnpj_espaco: { Args: Record<string, never>; Returns: Json };
       agenda_reuniao_publica: {
         Args: { p_codigo: string };
         Returns: {

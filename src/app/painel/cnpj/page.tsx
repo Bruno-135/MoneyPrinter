@@ -1,0 +1,459 @@
+import type { Metadata, Route } from 'next';
+import Link from 'next/link';
+import { createClient } from '@/lib/supabase/server';
+import { exigirAcesso } from '@/lib/equipa/quem-sou';
+import { haQuantoTempo } from '@/components/quando';
+import { publicEnv } from '@/lib/env';
+import { SEGMENTOS_CNPJ, UFS, nomeLegivel, rotuloDoSegmento } from '@/lib/cnpj/segmentos';
+import { formatarCnpj, mesesAberta, notaDaEmpresa } from '@/lib/cnpj/nota';
+import { composeDoImportador } from '@/lib/cnpj/importador';
+import { pedirImportacao } from './actions';
+import {
+  CopiarTexto,
+  FormularioDeFiltros,
+  FormularioDeTrazer,
+  GerarToken,
+  type FiltrosAtuais,
+} from './componentes';
+import { BotaoEnviar } from '@/app/painel/disparos/botao-enviar';
+
+/**
+ * Base CNPJ do Brasil — empresas da Receita Federal, filtradas para vender
+ * sites. A importação corre na VPS (public/importador/cnpj.py) e enche
+ * `cnpj_empresas` (migração 0066). Aqui escolhem-se os filtros, vê-se o estado
+ * da importação, procura-se na base e trazem-se as escolhidas para os Leads.
+ */
+
+export const metadata: Metadata = { title: 'Base CNPJ' };
+export const dynamic = 'force-dynamic';
+
+const POR_PAGINA = 50;
+
+type Procura = {
+  uf?: string;
+  cidade?: string;
+  ramo?: string;
+  q?: string;
+  recentes?: string;
+  email?: string;
+  p?: string;
+};
+
+function mb(bytes: number): string {
+  return `${Math.round(bytes / 1024 / 1024)} MB`;
+}
+
+export default async function Pagina({ searchParams }: { searchParams: Promise<Procura> }) {
+  const quem = await exigirAcesso('varrimento');
+  const procura = await searchParams;
+  const db = await createClient();
+
+  const [{ data: cfg }, { data: importacoes }, { data: temToken }, { data: espaco }] =
+    await Promise.all([
+      db.from('cnpj_config').select('*').maybeSingle(),
+      db.from('cnpj_importacoes').select('*').order('iniciada_em', { ascending: false }).limit(3),
+      db.rpc('cnpj_tem_token'),
+      db.rpc('cnpj_espaco'),
+    ]);
+
+  const ultima = importacoes?.[0] ?? null;
+  const ativa = importacoes?.find((i) => i.id === cfg?.importacao_ativa) ?? null;
+  const usado = (espaco ?? { base: 0, cnpj: 0 }) as { base: number; cnpj: number };
+
+  const atuais: FiltrosAtuais = {
+    segmentos: cfg?.segmentos ?? [],
+    ufs: cfg?.ufs ?? [],
+    portes: cfg?.portes ?? ['00', '01', '03'],
+    incluirMei: cfg?.incluir_mei ?? true,
+    soCelular: cfg?.so_celular ?? true,
+    abertasDesde: cfg?.abertas_desde ?? null,
+    capitalMaxReais:
+      cfg?.capital_max_cents === null
+        ? null
+        : Math.round((cfg?.capital_max_cents ?? 100000000) / 100),
+    limiteLinhas: cfg?.limite_linhas ?? 400000,
+  };
+
+  // ---------- a lista ----------
+  const pagina = Math.max(1, Number(procura.p ?? 1) || 1);
+  let empresas: {
+    cnpj: string;
+    nome: string;
+    segmento: string | null;
+    uf: string;
+    municipio: string;
+    bairro: string | null;
+    telefone: string | null;
+    celular: boolean;
+    email: string | null;
+    porte: string | null;
+    mei: boolean;
+    aberta_em: string | null;
+  }[] = [];
+  let total = 0;
+  const jaNosLeads = new Set<string>();
+
+  if (cfg?.importacao_ativa) {
+    let q = db
+      .from('cnpj_empresas')
+      .select(
+        'cnpj, nome, segmento, uf, municipio, bairro, telefone, celular, email, porte, mei, aberta_em',
+        {
+          count: 'estimated',
+        },
+      )
+      .eq('importacao_id', cfg.importacao_ativa);
+    if (procura.uf && (UFS as readonly string[]).includes(procura.uf)) q = q.eq('uf', procura.uf);
+    if (procura.cidade?.trim()) q = q.ilike('municipio', `${procura.cidade.trim().toUpperCase()}%`);
+    if (procura.ramo && SEGMENTOS_CNPJ.some((s) => s.slug === procura.ramo)) {
+      q = q.eq('segmento', procura.ramo);
+    }
+    if (procura.q?.trim()) q = q.ilike('nome', `%${procura.q.trim().toUpperCase()}%`);
+    if (procura.email === '1') q = q.not('email', 'is', null);
+    if (procura.recentes === '1') {
+      const desde = new Date();
+      desde.setUTCMonth(desde.getUTCMonth() - 18);
+      q = q.gte('aberta_em', desde.toISOString().slice(0, 10));
+    }
+    const { data, count } = await q
+      .order('aberta_em', { ascending: false, nullsFirst: false })
+      .range((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA - 1);
+    empresas = data ?? [];
+    total = count ?? 0;
+
+    if (empresas.length) {
+      const { data: leads } = await db
+        .from('businesses')
+        .select('google_place_id')
+        .in(
+          'google_place_id',
+          empresas.map((e) => `cnpj:${e.cnpj}`),
+        );
+      for (const l of leads ?? []) jaNosLeads.add(l.google_place_id.slice(5));
+    }
+  }
+
+  const env = publicEnv;
+  const compose = composeDoImportador(
+    env.NEXT_PUBLIC_SUPABASE_URL,
+    env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  );
+  const ligacao = (extra: Partial<Procura>) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries({ ...procura, ...extra })) if (v) p.set(k, String(v));
+    const s = p.toString();
+    return `/painel/cnpj${s ? `?${s}` : ''}` as Route;
+  };
+  const ultimaPagina = Math.max(1, Math.ceil(total / POR_PAGINA));
+
+  return (
+    <div className="flex flex-col gap-5">
+      {/* ---------- estado ---------- */}
+      <section className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(170px,1fr))]">
+        <Cartao
+          rotulo="Empresas na base"
+          valor={ativa ? ativa.linhas.toLocaleString('pt-PT') : '—'}
+          nota={
+            ativa
+              ? `Receita ${ativa.pasta} · ${haQuantoTempo(ativa.concluida_em ?? ativa.iniciada_em)}`
+              : 'ainda sem importação'
+          }
+        />
+        <Cartao
+          rotulo="Última importação"
+          valor={
+            !ultima
+              ? '—'
+              : ultima.estado === 'a_correr'
+                ? 'A correr'
+                : ultima.estado === 'falhou'
+                  ? 'Falhou'
+                  : 'Concluída'
+          }
+          nota={
+            !ultima
+              ? 'nunca correu'
+              : ultima.estado === 'a_correr'
+                ? (ultima.fase ?? 'a começar')
+                : ultima.estado === 'falhou'
+                  ? (ultima.erro ?? 'sem mensagem')
+                  : haQuantoTempo(ultima.concluida_em ?? ultima.iniciada_em)
+          }
+          tom={ultima?.estado === 'falhou' ? 'text-red-600' : undefined}
+        />
+        <Cartao
+          rotulo="Espaço usado"
+          valor={mb(usado.base)}
+          nota={`de 500 MB · base CNPJ ${mb(usado.cnpj)}`}
+          tom={usado.base > 400 * 1024 * 1024 ? 'text-red-600' : undefined}
+        />
+        <Cartao
+          rotulo="Importador na VPS"
+          valor={temToken ? 'Token gerado' : 'Por ligar'}
+          nota={temToken ? 'corre de hora a hora na VPS' : 'ver «Ligar a VPS» abaixo'}
+        />
+      </section>
+
+      {ativa && Array.isArray(ativa.avisos) && ativa.avisos.length > 0 && (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+          {(ativa.avisos as string[]).join(' · ')}
+        </p>
+      )}
+
+      {/* ---------- a base ---------- */}
+      {cfg?.importacao_ativa ? (
+        <section className="flex flex-col gap-4 rounded-2xl border border-line bg-surf p-3.5 sm:p-6">
+          <form className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6" action="/painel/cnpj">
+            <select
+              name="uf"
+              defaultValue={procura.uf ?? ''}
+              className="rounded-lg border border-line bg-surf2 px-3 py-2 text-sm"
+            >
+              <option value="">Todos os estados</option>
+              {UFS.map((u) => (
+                <option key={u}>{u}</option>
+              ))}
+            </select>
+            <input
+              name="cidade"
+              defaultValue={procura.cidade ?? ''}
+              placeholder="Cidade"
+              className="rounded-lg border border-line bg-surf2 px-3 py-2 text-sm"
+            />
+            <select
+              name="ramo"
+              defaultValue={procura.ramo ?? ''}
+              className="rounded-lg border border-line bg-surf2 px-3 py-2 text-sm"
+            >
+              <option value="">Todos os ramos</option>
+              {SEGMENTOS_CNPJ.filter((s) => atuais.segmentos.includes(s.slug)).map((s) => (
+                <option key={s.slug} value={s.slug}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+            <input
+              name="q"
+              defaultValue={procura.q ?? ''}
+              placeholder="Nome da empresa"
+              className="rounded-lg border border-line bg-surf2 px-3 py-2 text-sm"
+            />
+            <div className="flex flex-col justify-center gap-1 text-[13px]">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  name="recentes"
+                  value="1"
+                  defaultChecked={procura.recentes === '1'}
+                />
+                Abertas há menos de 18 meses
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  name="email"
+                  value="1"
+                  defaultChecked={procura.email === '1'}
+                />
+                Com e-mail
+              </label>
+            </div>
+            <button className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white">
+              Procurar
+            </button>
+          </form>
+
+          <p className="text-[13px] text-ink2">
+            {total.toLocaleString('pt-PT')} empresa{total === 1 ? '' : 's'} · página {pagina} de{' '}
+            {ultimaPagina} · as mais recentes primeiro
+          </p>
+
+          <FormularioDeTrazer>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] text-left text-[13px]">
+                <thead className="text-xs tracking-wide text-ink3 uppercase">
+                  <tr>
+                    <th className="w-8 py-2" />
+                    <th className="py-2">Empresa</th>
+                    <th className="py-2">Onde</th>
+                    <th className="py-2">Contacto</th>
+                    <th className="py-2">Aberta</th>
+                    <th className="py-2">Nota</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {empresas.map((e) => {
+                    const ja = jaNosLeads.has(e.cnpj);
+                    const { nota, motivos } = notaDaEmpresa(e);
+                    const meses = mesesAberta(e.aberta_em);
+                    return (
+                      <tr key={e.cnpj} className="border-t border-line align-top">
+                        <td className="py-2">
+                          <input
+                            type="checkbox"
+                            name="cnpj"
+                            value={e.cnpj}
+                            disabled={ja}
+                            aria-label={`Escolher ${e.nome}`}
+                          />
+                        </td>
+                        <td className="py-2">
+                          <div className="font-semibold">{nomeLegivel(e.nome)}</div>
+                          <div className="text-ink3">
+                            {rotuloDoSegmento(e.segmento)} · {formatarCnpj(e.cnpj)}
+                            {e.mei ? ' · MEI' : ''}
+                          </div>
+                          {ja && (
+                            <span className="mt-1 inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                              já nos Leads
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2">
+                          {nomeLegivel(e.municipio)} - {e.uf}
+                          {e.bairro && <div className="text-ink3">{nomeLegivel(e.bairro)}</div>}
+                        </td>
+                        <td className="py-2">
+                          {e.telefone && (
+                            <div>
+                              {e.telefone.replace(/^\+55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3')}
+                              {e.celular ? ' 📱' : ''}
+                            </div>
+                          )}
+                          {e.email && <div className="text-ink3 break-all">{e.email}</div>}
+                        </td>
+                        <td className="py-2">
+                          {meses === null
+                            ? '—'
+                            : meses < 1
+                              ? 'este mês'
+                              : meses < 24
+                                ? `há ${meses} meses`
+                                : `há ${Math.floor(meses / 12)} anos`}
+                        </td>
+                        <td className="py-2" title={motivos.join(' · ')}>
+                          <span className="font-mono font-bold">{nota}</span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </FormularioDeTrazer>
+
+          <div className="flex gap-2">
+            {pagina > 1 && (
+              <Link
+                href={ligacao({ p: String(pagina - 1) })}
+                className="rounded-lg border border-line px-3 py-1.5 text-sm"
+              >
+                ← Anterior
+              </Link>
+            )}
+            {pagina < ultimaPagina && (
+              <Link
+                href={ligacao({ p: String(pagina + 1) })}
+                className="rounded-lg border border-line px-3 py-1.5 text-sm"
+              >
+                Seguinte →
+              </Link>
+            )}
+          </div>
+        </section>
+      ) : (
+        <section className="rounded-2xl border border-line bg-surf p-5 text-sm text-ink2">
+          A base ainda está vazia. Escolha os filtros abaixo, ligue a VPS e carregue em «Importar
+          agora». A primeira importação demora algumas horas (a Receita é lenta a mandar os
+          ficheiros).
+        </section>
+      )}
+
+      {/* ---------- filtros ---------- */}
+      <details
+        open={!cfg?.segmentos?.length}
+        className="rounded-2xl border border-line bg-surf p-3.5 sm:p-6"
+      >
+        <summary className="cursor-pointer text-base font-bold">Filtros da importação</summary>
+        <p className="mt-2 mb-4 text-[13px] text-ink2">
+          Só entram empresas <b>ativas</b>, <b>matrizes</b> e de <b>natureza empresarial</b> (sem
+          órgãos públicos, associações, igrejas, cooperativas nem S.A.). Telefones e e-mails
+          repetidos em mais de 3 empresas (do contabilista) e e-mails de contabilidade ficam de
+          fora.
+        </p>
+        <FormularioDeFiltros atuais={atuais} />
+        <form
+          action={pedirImportacao}
+          className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4"
+        >
+          <BotaoEnviar
+            className="rounded-lg border border-brand-600 px-4 py-2 text-sm font-semibold text-brand-600"
+            aCorrer="A pedir…"
+          >
+            Importar agora
+          </BotaoEnviar>
+          <span className="text-[13px] text-ink2">
+            A VPS vê o pedido na próxima hora. Sem pedido, importa sozinha quando a Receita publica
+            o mês novo.
+          </span>
+        </form>
+      </details>
+
+      {/* ---------- VPS ---------- */}
+      <details open={!temToken} className="rounded-2xl border border-line bg-surf p-3.5 sm:p-6">
+        <summary className="cursor-pointer text-base font-bold">Ligar a VPS (uma vez só)</summary>
+        <ol className="mt-3 flex list-decimal flex-col gap-3 pl-5 text-[13px]">
+          <li>
+            {quem.ehDono ? (
+              <>
+                Gere o token (aparece uma vez só):
+                <div className="mt-2">
+                  <GerarToken jaTem={Boolean(temToken)} />
+                </div>
+              </>
+            ) : (
+              'Peça ao dono da conta para gerar o token.'
+            )}
+          </li>
+          <li>
+            Na Hostinger: VPS → <b>Gerenciador Docker</b> → <b>Compose</b> → criar projeto
+            «importador-cnpj» e colar isto:
+            <pre className="mt-2 max-h-72 overflow-auto rounded-lg bg-surf2 p-3 font-mono text-[11px] leading-relaxed">
+              {compose}
+            </pre>
+            <div className="mt-2">
+              <CopiarTexto texto={compose} rotulo="Copiar o projeto" />
+            </div>
+          </li>
+          <li>
+            Troque <code>COLE_AQUI_O_TOKEN</code> pelo token do passo 1 e carregue em{' '}
+            <b>Implantar</b>.
+          </li>
+          <li>
+            Volte aqui e carregue em «Importar agora». O estado aparece nos cartões lá em cima.
+          </li>
+        </ol>
+      </details>
+    </div>
+  );
+}
+
+function Cartao({
+  rotulo,
+  valor,
+  nota,
+  tom,
+}: {
+  rotulo: string;
+  valor: string;
+  nota: string;
+  tom?: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1 rounded-2xl border border-line bg-surf p-4">
+      <span className="font-mono text-[11px] tracking-[0.12em] text-ink3 uppercase">{rotulo}</span>
+      <span className={`text-2xl font-bold ${tom ?? ''}`}>{valor}</span>
+      <span className="text-[12px] text-ink2">{nota}</span>
+    </div>
+  );
+}
