@@ -1062,7 +1062,7 @@ gerar → pré-visualizar → PDF → mandar ao dono → publicar → editar.
 Quando o Bruno perguntar «o que eu tenho de fazer» / «as minhas tarefas», responde-se com
 ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
 
-- [ ] **Meta: permissões para ler perfis (prospeção de autónomos)** — no NOTEBOOK (no
+- [x] **Meta: permissões para ler perfis (prospeção de autónomos)** — FEITO 11/12, testado (leu @eudias19 e @vectobyte) — no NOTEBOOK (no
       telemóvel o painel da Meta fica cortado). developers.facebook.com → app VaiDesign
       Sistema:
       1. «Casos de uso» → «Gerenciar mensagens e conteúdo no Instagram» → Personalizar /
