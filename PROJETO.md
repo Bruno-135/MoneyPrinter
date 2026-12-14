@@ -1089,7 +1089,7 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
       External EM PRODUÇÃO (sem verificação: aviso «app não verificada» ao ligar), cliente
       «VaiDesign Agenda» com o redirect /api/agenda/retorno; GOOGLE_OAUTH_CLIENT_ID (plain) e
       GOOGLE_OAUTH_CLIENT_SECRET (sensitive, posto pelo Bruno) na Vercel. O primeiro secret
-      apareceu num print no chat → o Bruno criou um novo e deve APAGAR o antigo («…BPIN»).
+      apareceu num print no chat → o Bruno criou um novo e APAGOU o antigo («…BPIN») a 14/12.
       LIGADO E TESTADO (14/12): ligado à agenciavaidesign@gmail.com; marcação de teste pedida
       na página, aprovada no painel → evento no Google com Meet, convite e WhatsApp OK.
       Decisão do dono: a página /marcar/vaidesign NÃO vai para o site, menu nem proposta —
@@ -1125,7 +1125,7 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
       se apertar, baixar a SearchNearby. Para prospeções grandes, subir a quota no próprio dia.
 - [ ] **Confirmar que a chave do Maps funciona depois do upgrade** — fazer uma prospeção
       pequena no painel (um ramo numa cidade pequena) e ver se traz comércios.
-- [ ] **Apagar o secret antigo do Google Agenda («…BPIN»)** — Google Cloud (conta da
+- [x] **Apagar o secret antigo do Google Agenda («…BPIN»)** — FEITO (14/12). Google Cloud (conta da
       agência) → projeto VaiDesign → Credenciais → «VaiDesign Agenda» → apagar o secret antigo.
 - [ ] **Modelos de site novos por ramo** — feitos pelo Bruno; depois ligam-se às propostas e
       ao robô.
