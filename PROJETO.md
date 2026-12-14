@@ -1114,6 +1114,19 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
       livres), banda 0,4 GB / 4 TB. Tem o «Gerenciador Docker» (a Evolution API corre como
       projeto Docker de 3 contentores) — o importador pode ir como mais um projeto Docker,
       com o token posto pelo Bruno nas variáveis do projeto (nunca pelo chat).
+- [x] **Travar os gastos do Google Maps** — FEITO (14/12). A conta pessoal (projeto
+      «prospeccao», chave «Maps Platform API Key») passou de teste a paga («Fazer upgrade»).
+      O «limite de gastos» com bloqueio do Google só aceita 4 serviços (Cloud Run, Cloud Run
+      Functions, Gemini, Vertex AI), não o Maps. Por isso: orçamento «Alerta Maps.» (só
+      alertas, 5 €/mês, 50/90/100 %) + QUOTAS DIÁRIAS na Places API (New), que são o bloqueio
+      real: SearchNearbyRequest per day = 150 (o dia mais pesado até hoje teve 149),
+      SearchTextRequest per day = 50, GetPhotoMediaRequest per day = 100. Ao bater a quota a
+      Google recusa (o painel mostra erro) e não cobra. Pior caso ≈ 150 × 30 chamadas/mês;
+      se apertar, baixar a SearchNearby. Para prospeções grandes, subir a quota no próprio dia.
+- [ ] **Confirmar que a chave do Maps funciona depois do upgrade** — fazer uma prospeção
+      pequena no painel (um ramo numa cidade pequena) e ver se traz comércios.
+- [ ] **Apagar o secret antigo do Google Agenda («…BPIN»)** — Google Cloud (conta da
+      agência) → projeto VaiDesign → Credenciais → «VaiDesign Agenda» → apagar o secret antigo.
 - [ ] **Modelos de site novos por ramo** — feitos pelo Bruno; depois ligam-se às propostas e
       ao robô.
 - [ ] **(Para a busca de e-mails no LinkedIn — último item do planeamento)** quando lá
