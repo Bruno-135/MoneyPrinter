@@ -1123,7 +1123,7 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
       SearchTextRequest per day = 50, GetPhotoMediaRequest per day = 100. Ao bater a quota a
       Google recusa (o painel mostra erro) e não cobra. Pior caso ≈ 150 × 30 chamadas/mês;
       se apertar, baixar a SearchNearby. Para prospeções grandes, subir a quota no próprio dia.
-- [ ] **Confirmar que a chave do Maps funciona depois do upgrade** — fazer uma prospeção
+- [x] **Confirmar que a chave do Maps funciona depois do upgrade** — FEITO (14/12): Vila Real · Pet shop, 55 chamadas, 8 comércios. Era: fazer uma prospeção
       pequena no painel (um ramo numa cidade pequena) e ver se traz comércios.
 - [x] **Apagar o secret antigo do Google Agenda («…BPIN»)** — FEITO (14/12). Google Cloud (conta da
       agência) → projeto VaiDesign → Credenciais → «VaiDesign Agenda» → apagar o secret antigo.
