@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { findCategory } from '@/lib/places/categories';
 import { SEGMENTOS_CNPJ, mapaDeCnaes, nomeLegivel } from './segmentos';
 import { formatarCnpj, leadDaEmpresa, mesesAberta, notaDaEmpresa, type EmpresaCnpj } from './nota';
-import { composeDoImportador } from './importador';
+import { VARIAVEIS_DO_PROJETO, composeDoImportador } from './importador';
 
 describe('SEGMENTOS_CNPJ', () => {
   it('cada ramo é um ramo do Google, para o lead cair na mesma categoria', () => {
@@ -101,10 +101,18 @@ describe('leadDaEmpresa', () => {
 });
 
 describe('composeDoImportador', () => {
-  it('leva o endereço e a chave pública, mas nunca um token verdadeiro', () => {
+  it('leva o endereço e a chave pública, e os segredos só como variáveis', () => {
     const yaml = composeDoImportador('https://x.supabase.co', 'sb_publishable_abc');
     expect(yaml).toContain('SUPABASE_URL: https://x.supabase.co');
-    expect(yaml).toContain('CNPJ_TOKEN: COLE_AQUI_O_TOKEN');
+    expect(yaml).toContain('CNPJ_TOKEN: ${CNPJ_TOKEN}');
+    expect(yaml).toContain('POSTGRES_PASSWORD: ${PG_SENHA}');
+    expect(yaml).toContain('PGRST_JWT_SECRET: ${PGRST_SEGREDO}');
     expect(yaml).toContain('vaidesign.net/importador/cnpj.py');
+    expect(yaml).toContain('Host(`cnpj-dados.srv2203143.hstgr.cloud`)');
+    for (const v of VARIAVEIS_DO_PROJETO) expect(yaml).toContain(`\${${v}}`);
+  });
+
+  it('sem acesso anónimo à API', () => {
+    expect(composeDoImportador('https://x', 'k')).not.toContain('PGRST_DB_ANON_ROLE');
   });
 });

@@ -139,7 +139,7 @@ export function FormularioDeFiltros({ atuais }: { atuais: FiltrosAtuais }) {
             name="limite_linhas"
             type="number"
             min={1000}
-            max={900000}
+            max={5000000}
             step={1000}
             defaultValue={atuais.limiteLinhas}
             className="rounded-lg border border-line bg-surf2 px-3 py-2"
