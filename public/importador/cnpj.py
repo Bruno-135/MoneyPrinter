@@ -9,8 +9,14 @@ por hora pergunta ao sistema se há trabalho:
 
 Se houver, descarrega os ficheiros da Receita, filtra-os aqui com o DuckDB (só
 os ramos, estados e portes escolhidos no painel, só empresas ativas, só a
-matriz) e manda para o Supabase apenas o que passa — umas centenas de milhares
-de linhas em vez de 60 milhões.
+matriz) e guarda apenas o que passa — umas centenas de milhares (ou alguns
+milhões) de linhas em vez de 60 milhões.
+
+ONDE FICAM AS EMPRESAS. Com PG_URL (o normal desde 15/12/2026), no Postgres da
+própria VPS, no esquema `api`, que o PostgREST serve ao painel por HTTPS (só
+com a chave de leitura). O Supabase guarda só os filtros, o token e o estado de
+cada importação. Sem PG_URL, as empresas vão para o Supabase como antes (cabe
+pouco: 500 MB no plano grátis).
 
 Variáveis de ambiente:
   SUPABASE_URL   endereço do projeto Supabase
@@ -18,6 +24,8 @@ Variáveis de ambiente:
   CNPJ_TOKEN     token gerado no painel (Base CNPJ → «Gerar token»)
   CNPJ_DADOS     pasta de trabalho (por omissão /dados)
   CNPJ_LOCAL     (testes) pasta com os .zip já descarregados; não usa a Receita
+  PG_URL         (VPS) postgresql://… do Postgres do projeto Docker
+  PG_LEITOR_PASS (VPS) senha do papel `authenticator` que o PostgREST usa
 """
 
 from __future__ import annotations
@@ -48,6 +56,8 @@ SUPABASE_KEY = os.environ.get('SUPABASE_KEY', '')
 TOKEN = os.environ.get('CNPJ_TOKEN', '')
 DADOS = os.environ.get('CNPJ_DADOS', '/dados')
 LOCAL = os.environ.get('CNPJ_LOCAL')
+PG_URL = os.environ.get('PG_URL', '')
+PG_LEITOR_PASS = os.environ.get('PG_LEITOR_PASS', '')
 
 LOTE = 1000
 # Naturezas jurídicas a deixar de fora, dentro das «entidades empresariais» (2xxx):
@@ -211,6 +221,111 @@ def ler_csv(caminho: str, colunas: list[str]) -> str:
 
 
 # ---------------------------------------------------------------- filtros
+
+
+# ---------------------------------------------------------------- Postgres da VPS
+
+COLUNAS_PG = (
+    'cnpj, nome, cnae, segmento, uf, municipio, bairro, cep, endereco, telefone, celular, '
+    'email, porte, mei, simples, aberta_em, capital_cents'
+)
+
+
+def _sql_literal(texto: str) -> str:
+    return "'" + texto.replace("'", "''") + "'"
+
+
+def ligar_pg(con: duckdb.DuckDBPyConnection) -> None:
+    con.execute('INSTALL postgres')
+    con.execute('LOAD postgres')
+    con.execute(f"ATTACH {_sql_literal(PG_URL)} AS pg (TYPE postgres)")
+
+
+def pg(con: duckdb.DuckDBPyConnection, sql: str) -> None:
+    """Corre SQL tal e qual no Postgres (DDL, DELETE, ...)."""
+    con.execute('CALL postgres_execute(?, ?)', ['pg', sql])
+
+
+def preparar_pg() -> None:
+    """Cria (se faltar) o esquema que o PostgREST serve: a tabela e o papel de leitura.
+
+    O PostgREST entra como `authenticator` e passa a `cnpj_leitor` com a chave
+    (JWT) que o painel manda. Sem chave não entra ninguém (não há papel anónimo).
+    """
+    con = duckdb.connect()
+    ligar_pg(con)
+    senha = _sql_literal(PG_LEITOR_PASS)
+    pg(con, f"""
+        DO $$ BEGIN
+          IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'cnpj_leitor') THEN
+            CREATE ROLE cnpj_leitor NOLOGIN;
+          END IF;
+          IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticator') THEN
+            CREATE ROLE authenticator LOGIN NOINHERIT;
+          END IF;
+        END $$;
+        ALTER ROLE authenticator PASSWORD {senha};
+        GRANT cnpj_leitor TO authenticator;
+        CREATE SCHEMA IF NOT EXISTS api;
+        CREATE TABLE IF NOT EXISTS api.cnpj_empresas (
+          importacao_id uuid NOT NULL,
+          cnpj text NOT NULL,
+          nome text NOT NULL,
+          cnae text NOT NULL,
+          segmento text,
+          uf text NOT NULL,
+          municipio text NOT NULL,
+          bairro text,
+          cep text,
+          endereco text,
+          telefone text,
+          celular boolean NOT NULL DEFAULT false,
+          email text,
+          porte text,
+          mei boolean NOT NULL DEFAULT false,
+          simples boolean NOT NULL DEFAULT false,
+          aberta_em date,
+          capital_cents bigint,
+          PRIMARY KEY (importacao_id, cnpj)
+        );
+        CREATE INDEX IF NOT EXISTS cnpj_empresas_lugar_idx
+          ON api.cnpj_empresas (importacao_id, uf, municipio);
+        CREATE INDEX IF NOT EXISTS cnpj_empresas_ramo_idx
+          ON api.cnpj_empresas (importacao_id, segmento, aberta_em DESC);
+        CREATE INDEX IF NOT EXISTS cnpj_empresas_recentes_idx
+          ON api.cnpj_empresas (importacao_id, aberta_em DESC NULLS LAST);
+        GRANT USAGE ON SCHEMA api TO cnpj_leitor;
+        GRANT SELECT ON api.cnpj_empresas TO cnpj_leitor;
+        NOTIFY pgrst, 'reload schema';
+    """)
+    con.close()
+
+
+def enviar_para_pg(con: duckdb.DuckDBPyConnection, importacao: str) -> None:
+    """Copia a tabela `final` do DuckDB para o Postgres, com o id da importação."""
+    ligar_pg(con)
+    con.execute(f"""
+        INSERT INTO pg.api.cnpj_empresas (importacao_id, {COLUNAS_PG})
+        SELECT {_sql_literal(importacao)}::UUID, {COLUNAS_PG} FROM final
+    """)
+
+
+def apagar_pg_exceto(manter: str | None) -> None:
+    """Apaga as empresas de todas as importações menos `manter` (None = todas)."""
+    con = duckdb.connect()
+    ligar_pg(con)
+    if manter:
+        pg(con, f'DELETE FROM api.cnpj_empresas WHERE importacao_id <> {_sql_literal(manter)}::uuid')
+    else:
+        pg(con, 'TRUNCATE api.cnpj_empresas')
+    con.close()
+
+
+def apagar_pg_da_importacao(importacao: str) -> None:
+    con = duckdb.connect()
+    ligar_pg(con)
+    pg(con, f'DELETE FROM api.cnpj_empresas WHERE importacao_id = {_sql_literal(importacao)}::uuid')
+    con.close()
 
 
 def importar(cfg: dict, pasta: str, tamanhos: dict[str, int], importacao: str) -> None:
@@ -440,6 +555,20 @@ def importar(cfg: dict, pasta: str, tamanhos: dict[str, int], importacao: str) -
         avisos.append('Nenhuma empresa passou nos filtros.')
 
     progresso(f'A enviar {total} empresas')
+    if PG_URL:
+        # Direto para o Postgres da VPS, numa só passagem (sem HTTP pelo meio).
+        enviar_para_pg(con, importacao)
+        con.close()
+        os.remove(base)
+        rpc('cnpj_contar', p_token=TOKEN, p_importacao=importacao, p_linhas=total)
+        linhas = rpc('cnpj_concluir', p_token=TOKEN, p_importacao=importacao, p_avisos=avisos)
+        log('concluída com', linhas, 'empresas')
+        apagar_pg_exceto(importacao)
+        while rpc('cnpj_limpar', p_token=TOKEN):
+            pass
+        log('limpeza das importações antigas feita')
+        return
+
     cursor = con.execute("""
         SELECT cnpj, nome, cnae, segmento, uf, municipio, bairro, cep, endereco, telefone,
                celular, email, porte, mei, simples, strftime(aberta_em, '%Y-%m-%d'), capital_cents
@@ -474,6 +603,8 @@ def main() -> int:
     if not (SUPABASE_URL and SUPABASE_KEY and TOKEN):
         log('Faltam SUPABASE_URL, SUPABASE_KEY ou CNPJ_TOKEN nas variáveis do contentor.')
         return 2
+    if PG_URL:
+        preparar_pg()
     cfg = rpc('cnpj_config_importador', p_token=TOKEN)
     if not cfg.get('cnae_segmento'):
         log('Ainda não há ramos escolhidos no painel (Base CNPJ). Nada a fazer.')
@@ -506,6 +637,8 @@ def main() -> int:
             rpc('cnpj_falhou', p_token=TOKEN, p_importacao=importacao, p_erro=str(erro))
             while rpc('cnpj_limpar', p_token=TOKEN):
                 pass
+            if PG_URL:
+                apagar_pg_da_importacao(importacao)
         finally:
             return 1
     return 0

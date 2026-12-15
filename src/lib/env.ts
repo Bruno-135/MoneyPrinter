@@ -97,6 +97,12 @@ const serverSchema = z.object({
   GOOGLE_OAUTH_CLIENT_ID: z.string().min(10).optional(),
   GOOGLE_OAUTH_CLIENT_SECRET: z.string().min(10).optional(),
 
+  // A Base CNPJ na VPS (PostgREST por HTTPS). A chave é um JWT só de leitura,
+  // assinado com o segredo que só a VPS conhece. Sem as duas, o painel lê a
+  // Base CNPJ do Supabase, como antes (src/lib/cnpj/dados.ts).
+  CNPJ_API_URL: z.string().url("CNPJ_API_URL tem de ser um URL válido").optional(),
+  CNPJ_API_TOKEN: z.string().min(20).optional(),
+
   PUBLIC_SITE_DEFAULT_TTL_DAYS: z.coerce.number().int().positive().default(30),
   REGION_SEARCH_CACHE_DAYS: z.coerce.number().int().positive().default(30),
 });

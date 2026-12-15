@@ -1154,6 +1154,18 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
       estado e ramo, para escolher os filtros que cabem sem correr às cegas (cada volta ≈4 h).
       `pedido_em` tirado para não repetir de hora a hora com os mesmos filtros.
       Para trocar o token: gerar outro, gravar o hash e `PUT`/recriar o projeto com o novo.
+      DECISÃO SEGUINTE DO DONO (15/12): as empresas passam para um Postgres NA VPS, para caberem
+      as 1,4 M sem custo. O projeto «importador-cnpj» tem agora 3 serviços (gerados por
+      `composeDoImportador` em `src/lib/cnpj/importador.ts`): `db` (postgres:16-alpine, volume
+      cnpj-pg), `api` (PostgREST v12.2.12 atrás do Traefik em
+      https://cnpj-dados.srv2203143.hstgr.cloud, só leitura: sem chave → 401; papel
+      `cnpj_leitor` só tem SELECT em `api.cnpj_empresas`) e `importador` (escreve por DuckDB
+      `ATTACH ... (TYPE postgres)`). O Supabase guarda só o controlo (`cnpj_config`,
+      `cnpj_importacoes`, tokens); `cnpj_contar` (migração 0068) regista as linhas. Segredos só
+      no `environment` do projeto Docker: CNPJ_TOKEN, PG_SENHA, PG_LEITOR_SENHA, PGRST_SEGREDO.
+      Na Vercel: CNPJ_API_URL e CNPJ_API_TOKEN (JWT `{"role":"cnpj_leitor"}` assinado com
+      PGRST_SEGREDO). Sem essas duas variáveis o painel volta a ler do Supabase
+      (`src/lib/cnpj/dados.ts`). Limite de linhas passa a aceitar até 5.000.000.
 - [ ] **Modelos de site novos por ramo** — feitos pelo Bruno; depois ligam-se às propostas e
       ao robô.
 - [ ] **(Para a busca de e-mails no LinkedIn — último item do planeamento)** quando lá

@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { empresasCnpj } from '@/lib/cnpj/dados';
 import { createClient } from '@/lib/supabase/server';
 import { exigirAcesso, exigirSerDono } from '@/lib/equipa/quem-sou';
 import { PORTES, SEGMENTOS_CNPJ, UFS, mapaDeCnaes } from '@/lib/cnpj/segmentos';
@@ -44,8 +45,8 @@ export async function guardarFiltros(_antes: Estado, form: FormData): Promise<Es
   }
   const capital = Number(String(form.get('capital_max') ?? '').replace(/\D/g, ''));
   const limite = Number(form.get('limite_linhas') ?? 400000);
-  if (!Number.isInteger(limite) || limite < 1000 || limite > 900000) {
-    return { texto: 'O limite de linhas tem de estar entre 1.000 e 900.000.', erro: true };
+  if (!Number.isInteger(limite) || limite < 1000 || limite > 5000000) {
+    return { texto: 'O limite de linhas tem de estar entre 1.000 e 5.000.000.', erro: true };
   }
 
   const db = await createClient();
@@ -100,8 +101,7 @@ export async function trazerParaLeads(_antes: Estado, form: FormData): Promise<E
   const { data: cfg } = await db.from('cnpj_config').select('importacao_ativa').maybeSingle();
   if (!cfg?.importacao_ativa) return { texto: 'Ainda não há base importada.', erro: true };
 
-  const { data: empresas, error } = await db
-    .from('cnpj_empresas')
+  const { data: empresas, error } = await empresasCnpj(db)
     .select(
       'cnpj, nome, cnae, segmento, uf, municipio, bairro, cep, endereco, telefone, celular, ' +
         'email, porte, mei, simples, aberta_em, capital_cents',

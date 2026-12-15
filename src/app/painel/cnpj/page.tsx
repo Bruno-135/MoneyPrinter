@@ -1,4 +1,5 @@
 import type { Metadata, Route } from 'next';
+import { empresasCnpj } from '@/lib/cnpj/dados';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { exigirAcesso } from '@/lib/equipa/quem-sou';
@@ -94,8 +95,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
   const jaNosLeads = new Set<string>();
 
   if (cfg?.importacao_ativa) {
-    let q = db
-      .from('cnpj_empresas')
+    let q = empresasCnpj(db)
       .select(
         'cnpj, nome, segmento, uf, municipio, bairro, telefone, celular, email, porte, mei, aberta_em',
         {
@@ -184,7 +184,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
         <Cartao
           rotulo="Espaço usado"
           valor={mb(usado.base)}
-          nota={`de 500 MB · base CNPJ ${mb(usado.cnpj)}`}
+          nota="de 500 MB no Supabase · as empresas ficam na VP"
           tom={usado.base > 400 * 1024 * 1024 ? 'text-red-600' : undefined}
         />
         <Cartao
@@ -416,8 +416,8 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
             )}
           </li>
           <li>
-            Na Hostinger: VPS → <b>Gerenciador Docker</b> → <b>Compose</b> → criar projeto
-            «importador-cnpj» e colar isto:
+            Na Hostinger: VPS → <b>Gerenciador Docker</b> → <b>Compose</b> → projeto
+            «importador-cnpj» com isto (em 15/12/2026 o Claude já o criou pela API da Hostinger):
             <pre className="mt-2 max-h-72 overflow-auto rounded-lg bg-surf2 p-3 font-mono text-[11px] leading-relaxed">
               {compose}
             </pre>
@@ -426,8 +426,11 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
             </div>
           </li>
           <li>
-            Troque <code>COLE_AQUI_O_TOKEN</code> pelo token do passo 1 e carregue em{' '}
-            <b>Implantar</b>.
+            Nas <b>variáveis de ambiente</b> do projeto: <code>CNPJ_TOKEN</code> (o token do
+            passo 1), <code>PG_SENHA</code>, <code>PG_LEITOR_SENHA</code> e{' '}
+            <code>PGRST_SEGREDO</code> (senhas longas ao acaso). Na Vercel,{' '}
+            <code>CNPJ_API_URL</code> e <code>CNPJ_API_TOKEN</code> (a chave de leitura, um JWT
+            com o papel <code>cnpj_leitor</code> assinado com o <code>PGRST_SEGREDO</code>).
           </li>
           <li>
             Volte aqui e carregue em «Importar agora». O estado aparece nos cartões lá em cima.
