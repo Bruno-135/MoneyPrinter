@@ -421,9 +421,20 @@ def importar(cfg: dict, pasta: str, tamanhos: dict[str, int], importacao: str) -
     limite = int(cfg.get('limite_linhas') or 400000)
     log('empresas a enviar:', total)
     if total > limite:
+        # A conta por estado e ramo, para se escolher no painel o que cabe sem
+        # ter de correr outra vez às cegas (cada volta demora horas).
+        partes = []
+        for uf, n_uf, ramos in con.execute("""
+            WITH r AS (SELECT uf, segmento, count(*) AS n FROM final GROUP BY ALL)
+            SELECT uf, sum(n)::BIGINT,
+                   string_agg(segmento || ' ' || n, ', ' ORDER BY n DESC)
+            FROM r GROUP BY uf ORDER BY 2 DESC
+        """).fetchall():
+            partes.append(f'{uf} {n_uf} ({ramos})')
         raise RuntimeError(
             f'Os filtros dão {total} empresas e o limite é {limite}. '
-            'Aperta os filtros no painel (menos estados ou ramos) ou sobe o limite.'
+            'Aperta os filtros no painel (menos estados ou ramos) ou sobe o limite. '
+            'Por estado e ramo: ' + '; '.join(partes)
         )
     if total == 0:
         avisos.append('Nenhuma empresa passou nos filtros.')
