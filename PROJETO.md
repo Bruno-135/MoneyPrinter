@@ -1147,6 +1147,12 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
       marcado às 00:05 UTC; o primeiro arranque (00:04) viu a pasta 2026-12 e esperou, a volta
       seguinte (≈01:04 UTC) importa. A primeira importação demora horas.
       Ver logs: `GET .../virtual-machines/2203143/docker/importador-cnpj/logs`.
+      PRIMEIRA IMPORTAÇÃO (15/12) FALHOU duas vezes: 12 ramos em SP/RJ/MG (só celular) dão
+      1.404.597 empresas, e o limite estava em 1.000. Não cabe no grátis (~370 MB livres;
+      ≈500 B por empresa com índices; na troca mensal ficam duas cópias lado a lado).
+      DECISÃO DO DONO: limite 300.000 (gravado). O importador passou a pôr no erro a conta por
+      estado e ramo, para escolher os filtros que cabem sem correr às cegas (cada volta ≈4 h).
+      `pedido_em` tirado para não repetir de hora a hora com os mesmos filtros.
       Para trocar o token: gerar outro, gravar o hash e `PUT`/recriar o projeto com o novo.
 - [ ] **Modelos de site novos por ramo** — feitos pelo Bruno; depois ligam-se às propostas e
       ao robô.
