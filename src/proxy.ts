@@ -51,7 +51,9 @@ export const config = {
      *     uma sessão que não existe — latência acrescentada exatamente na
      *     página onde ela mais se nota, e que é a que o comerciante mostra aos
      *     clientes dele.
+     *   - `/v/...`, os sites de exemplo que o robô manda no WhatsApp (pela
+     *     mesma razão).
      */
-    "/((?!_next/static|_next/image|favicon.ico|s/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|s/|v/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

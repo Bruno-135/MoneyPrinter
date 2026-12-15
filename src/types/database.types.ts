@@ -42,6 +42,63 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      sites_de_exemplo: {
+        Row: {
+          id: string
+          owner_id: string
+          codigo: string
+          conversa_id: string | null
+          numero: string | null
+          segmento: string
+          nome: string
+          cidade: string | null
+          pais: string
+          business_id: string | null
+          site_id: string | null
+          visitas: number
+          primeira_visita_em: string | null
+          ultima_visita_em: string | null
+          criado_em: string
+          expira_em: string
+        };
+        Insert: {
+          id?: string
+          owner_id: string
+          codigo?: string
+          conversa_id?: string | null
+          numero?: string | null
+          segmento: string
+          nome: string
+          cidade?: string | null
+          pais?: string
+          business_id?: string | null
+          site_id?: string | null
+          visitas?: number
+          primeira_visita_em?: string | null
+          ultima_visita_em?: string | null
+          criado_em?: string
+          expira_em?: string
+        };
+        Update: {
+          id?: string
+          owner_id?: string
+          codigo?: string
+          conversa_id?: string | null
+          numero?: string | null
+          segmento?: string
+          nome?: string
+          cidade?: string | null
+          pais?: string
+          business_id?: string | null
+          site_id?: string | null
+          visitas?: number
+          primeira_visita_em?: string | null
+          ultima_visita_em?: string | null
+          criado_em?: string
+          expira_em?: string
+        };
+        Relationships: [];
+      };
       businesses: {
         Row: {
           id: string
@@ -2564,6 +2621,38 @@ export type Database = {
       };
     };
     Functions: {
+      whatsapp_robo_exemplo: {
+        Args: {
+          p_token: string;
+          p_conversa: string;
+          p_segmento: string;
+          p_nome: string;
+          p_cidade?: string | null;
+        };
+        Returns: { exemplo_id: string; codigo: string; negocio: Json | null }[];
+      };
+      whatsapp_robo_gravar_site: {
+        Args: {
+          p_token: string;
+          p_exemplo: string;
+          p_template: string;
+          p_titulo: string;
+          p_conteudo: Json;
+          p_tema: Json;
+          p_saudacao?: string | null;
+        };
+        Returns: boolean;
+      };
+      exemplo_publico: {
+        Args: { p_codigo: string; p_contar?: boolean };
+        Returns: {
+          segmento: string;
+          nome: string;
+          cidade: string | null;
+          pais: string;
+          site_codigo: string | null;
+        }[];
+      };
       instagram_webhook_token: {
         Args: Record<PropertyKey, never>;
         Returns: string;

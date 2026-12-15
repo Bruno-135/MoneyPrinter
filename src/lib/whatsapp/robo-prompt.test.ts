@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   PEDIDO_DE_SEGUIMENTO,
   REGRA_DO_COMENTARIO_REPETIDO,
+  REGRA_DO_SITE_COM_O_MAPS,
+  REGRA_DO_SITE_DE_EXEMPLO,
+  RespostaDoRobo,
   SOBRE_POR_OMISSAO,
   construirContexto,
   construirMensagens,
@@ -167,5 +170,45 @@ describe('pedido do site', () => {
       primeiraMensagem: false,
     });
     expect(c).not.toContain('PRIMEIRA mensagem');
+  });
+});
+
+describe('site de exemplo', () => {
+  it('a regra só entra no WhatsApp quando pedida, e a do Maps só com um comércio da base', () => {
+    const sem = construirContexto({ pais: 'PT', lead: null });
+    expect(sem).not.toContain(REGRA_DO_SITE_DE_EXEMPLO);
+    const com = construirContexto({ pais: 'PT', lead: null, siteDeExemplo: true });
+    expect(com).toContain(REGRA_DO_SITE_DE_EXEMPLO);
+    expect(com).not.toContain(REGRA_DO_SITE_COM_O_MAPS);
+    const lead = construirContexto({
+      pais: 'BR',
+      lead: { nome: 'Padaria Sol', ramo: 'Padaria' },
+      siteDeExemplo: true,
+    });
+    expect(lead).toContain(REGRA_DO_SITE_COM_O_MAPS);
+    const ig = construirContexto({
+      pais: 'PT',
+      lead: null,
+      siteDeExemplo: true,
+      instagram: { username: 'x', linkEnviado: false, temLink: false },
+    });
+    expect(ig).not.toContain(REGRA_DO_SITE_DE_EXEMPLO);
+  });
+
+  it('a resposta aceita o pedido de exemplo ou null', () => {
+    const base = { mensagens: ['Olha: {site}'], lead_quente: true, passar_a_humano: false, sair: false, motivo: 'quer ver' };
+    expect(
+      RespostaDoRobo.safeParse({
+        ...base,
+        site_de_exemplo: { nome_do_negocio: 'Padaria Sol', segmento: 'restauracao', cidade: null },
+      }).success,
+    ).toBe(true);
+    expect(RespostaDoRobo.safeParse({ ...base, site_de_exemplo: null }).success).toBe(true);
+    expect(
+      RespostaDoRobo.safeParse({
+        ...base,
+        site_de_exemplo: { nome_do_negocio: 'X', segmento: 'inventado', cidade: null },
+      }).success,
+    ).toBe(false);
   });
 });

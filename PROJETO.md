@@ -1204,9 +1204,26 @@ anteriores; ir marcando [x] à medida que se faz.
       PRECISA na Meta: a configuração do login «Instagram + Página» tem de ter
       `instagram_manage_insights` e `pages_read_engagement` (Business Discovery) e voltar a
       ligar o Instagram; sem isso o ecrã mostra `AVISO_DE_PERMISSAO`.
-- [ ] **Entrega automática de site pelo WhatsApp** — a pessoa pede um exemplo, a IA monta o
-      modelo e manda o link: com os dados do Google Maps se o negócio estiver no Maps; senão
-      com conteúdo de exemplo, para a pessoa ter uma ideia visual.
+- [x] **Entrega automática de site pelo WhatsApp** — FEITO (15/12/2026, migração 0067).
+      Quando a pessoa quer ver como ficaria o site dela, o robô devolve `site_de_exemplo`
+      (nome do negócio, segmento, cidade) e escreve {site} num balão; o motor
+      (`montarSiteDeExemplo` em `api/whatsapp/motor`) chama `whatsapp_robo_exemplo` e troca o
+      marcador pelo link curto `vaidesign.net/v/<codigo>` (`trocarMarcador`/`linkDoExemplo` em
+      `src/lib/agenda/marcador.ts`). Se o link não se criar, a frase do {site} sai.
+      DOIS CASOS: (1) conversa ligada a um comércio da base (Google Maps): se já há landing
+      page publicada e válida usa-se essa; senão monta-se com `buildContent` (dados do Google)
+      e grava-se publicada por 30 dias (`whatsapp_robo_gravar_site`); o nome é o do comércio,
+      não o que a IA percebeu. (2) não ligada: o modelo do segmento (o de
+      `/exemplos/<segmento>`) com o NOME e a cidade da pessoa (`personalizarExemplo`, testado):
+      sem reputação, selo, FAQ nem «Rua das Flores» (seriam factos inventados agarrados a um
+      negócio real), barra a dizer «textos e imagens de demonstração» e botão «Quero o meu
+      assim» (`/wa`). Tabela `sites_de_exemplo` (RLS: o dono lê): máx. 3 por conversa, o mesmo
+      pedido dá o mesmo link, expira em 30 dias, conta visitas (`exemplo_publico`; as
+      pré-visualizações do WhatsApp/bots não contam). O nome nunca vai na URL. Regras do robô:
+      `REGRA_DO_SITE_DE_EXEMPLO` (+ `REGRA_DO_SITE_COM_O_MAPS` com lead), só no WhatsApp.
+      O teste do robô no painel mostra {site} como o exemplo do segmento (não grava nada).
+      POR FAZER: procurar no Google Maps (Text Search, com o travão do grátis) quem NÃO está
+      na base, para o exemplo sair com os dados dela; mostrar as visitas no painel da conversa.
 - [ ] **Modelos de site melhores por segmento** — encontrar bons modelos; fotos ilustrativas
       quando não há Maps, as fotos do Maps quando há. Mostrar primeiro o modelo e depois
       perguntar se a pessoa quer que se monte um já com os dados dela.
