@@ -19,6 +19,7 @@ import {
 import { nomeDeInstancia, normalizarNumero, paisDoNumero } from '@/lib/whatsapp/disparos';
 import { lerPedido, selecionar } from '@/lib/whatsapp/painel-disparos';
 import { gerarResposta } from '@/lib/whatsapp/robo';
+import { MARCADOR_DO_SITE, trocarMarcador } from '@/lib/agenda/marcador';
 import { ehModeloDoRobo, type RespostaDoRobo } from '@/lib/whatsapp/robo-prompt';
 import { ETAPA_PARA_FUNIL, ehEtapaDoLead } from '@/lib/whatsapp/etapas';
 import { setStage } from '@/lib/deals/repository';
@@ -548,8 +549,17 @@ export async function testarRobo(
     },
     historico: limpo,
     seguimento: false,
+    siteDeExemplo: true,
   });
-  return r.ok ? { ok: true, resposta: r.resposta } : { ok: false, erro: r.erro };
+  if (!r.ok) return { ok: false, erro: r.erro };
+  // No teste não se monta nada: o {site} mostra o exemplo do segmento.
+  const pedido = r.resposta.site_de_exemplo;
+  const mensagens = trocarMarcador(
+    r.resposta.mensagens,
+    MARCADOR_DO_SITE,
+    pedido ? new URL(`/exemplos/${pedido.segmento}`, publicEnv.NEXT_PUBLIC_SITE_URL).toString() : null,
+  );
+  return { ok: true, resposta: { ...r.resposta, mensagens } };
 }
 
 export async function mudarConversa(form: FormData): Promise<void> {

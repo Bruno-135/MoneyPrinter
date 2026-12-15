@@ -4,9 +4,19 @@ import { ehUuid } from '@/lib/emails/uuid';
 import { enviarTexto, verificarNumero } from '@/lib/whatsapp/evolution';
 import { publicEnv } from '@/lib/env';
 import { gerarResposta } from '@/lib/whatsapp/robo';
-import { linkDaAgenda, trocarAgenda } from '@/lib/agenda/marcador';
+import {
+  MARCADOR_DO_SITE,
+  linkDaAgenda,
+  linkDoExemplo,
+  trocarAgenda,
+  trocarMarcador,
+} from '@/lib/agenda/marcador';
+import { buildContent, templateFor } from '@/lib/sites/content';
+import { themeForBusiness } from '@/lib/sites/theme';
+import type { Database } from '@/types/database.types';
 import {
   textoDoAviso,
+  type RespostaDoRobo,
   type LeadDoRobo,
   type MensagemDoHistorico,
   type PedidoDoSite,
@@ -172,6 +182,7 @@ async function responderComORobo(
         seguimento: c.tipo === 'seguimento',
         pedidoDoSite: ctx.pedido ?? null,
         agenda: Boolean(ctx.agenda),
+        siteDeExemplo: true,
       });
 
       if (!gerada.ok) {
@@ -188,9 +199,18 @@ async function responderComORobo(
       }
 
       const r = gerada.resposta;
+      // {site} → o site de exemplo montado agora para esta pessoa (0067). Se o robô
+      // preencheu os dados mas esqueceu o marcador, o link vai num balão à parte.
+      const comSite =
+        r.site_de_exemplo && !r.mensagens.some((m) => m.includes(MARCADOR_DO_SITE))
+          ? [...r.mensagens, MARCADOR_DO_SITE]
+          : r.mensagens;
+      const linkDoSite = comSite.some((m) => m.includes(MARCADOR_DO_SITE))
+        ? await montarSiteDeExemplo(db, token, c.conversa_id, r.site_de_exemplo)
+        : null;
       // {agenda} → a página de marcação, já com o número e o nome desta pessoa.
       const baloes = trocarAgenda(
-        r.mensagens,
+        trocarMarcador(comSite, MARCADOR_DO_SITE, linkDoSite),
         ctx.agenda
           ? linkDaAgenda(publicEnv.NEXT_PUBLIC_SITE_URL, ctx.agenda, {
               origem: 'whatsapp',
@@ -243,4 +263,49 @@ async function responderComORobo(
     }),
   );
   return feitas.filter(Boolean).length;
+}
+
+type Negocio = Database['public']['Tables']['businesses']['Row'];
+
+/**
+ * O site de exemplo da conversa (0067): pede-o à base e, se a conversa é de um
+ * comércio da base sem landing page publicada, monta-a com os dados do Google
+ * e grava-a. Devolve o link curto, ou null — e aí sai a frase do {site}.
+ */
+async function montarSiteDeExemplo(
+  db: Awaited<ReturnType<typeof createClient>>,
+  token: string,
+  conversa: string,
+  pedido: RespostaDoRobo['site_de_exemplo'],
+): Promise<string | null> {
+  if (!pedido) return null;
+  const { data, error } = await db.rpc('whatsapp_robo_exemplo', {
+    p_token: token,
+    p_conversa: conversa,
+    p_segmento: pedido.segmento,
+    p_nome: pedido.nome_do_negocio,
+    p_cidade: pedido.cidade ?? undefined,
+  });
+  const e = data?.[0];
+  if (error || !e) {
+    if (error) console.error('robô do WhatsApp: o exemplo não foi criado', error.message);
+    return null;
+  }
+  if (e.negocio) {
+    const negocio = e.negocio as unknown as Negocio;
+    const template = templateFor(negocio);
+    const content = buildContent(negocio, template);
+    const { data: gravado, error: e2 } = await db.rpc('whatsapp_robo_gravar_site', {
+      p_token: token,
+      p_exemplo: e.exemplo_id,
+      p_template: template,
+      p_titulo: negocio.name,
+      p_conteudo: content as never,
+      p_tema: themeForBusiness(negocio.google_types, negocio.business_category) as never,
+      p_saudacao: content.ordering?.greeting ?? undefined,
+    });
+    // Sem a landing page, o link mostra o exemplo do segmento com o nome: ainda serve.
+    if (e2 || !gravado) console.error('robô do WhatsApp: a landing page não foi gravada', e2?.message);
+  }
+  return linkDoExemplo(publicEnv.NEXT_PUBLIC_SITE_URL, e.codigo);
 }

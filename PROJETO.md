@@ -1137,28 +1137,17 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
       pequena no painel (um ramo numa cidade pequena) e ver se traz comércios.
 - [x] **Apagar o secret antigo do Google Agenda («…BPIN»)** — FEITO (14/12). Google Cloud (conta da
       agência) → projeto VaiDesign → Credenciais → «VaiDesign Agenda» → apagar o secret antigo.
-- [ ] **Ligar o importador da Base CNPJ na VPS** — DECISÃO (14/12): o dono NÃO quer ir à
-      Hostinger. Ele criou um token de API da Hostinger (hPanel → Perfil → API → Tokens de
-      API, «VaiDesign sistema») e vai guardá-lo como Network secret do ambiente (host
-      developers.hostinger.com, Bearer) — o formulário seguro falhou nesta sessão por ser longa.
-      NUMA SESSÃO NOVA, quando ele pedir «liga a VPS da Base CNPJ»:
-      1. Ver se os filtros já estão gravados (`select segmentos, ufs from cnpj_config`); se
-         não, pedir-lhe que os grave no painel (ramos + 2–3 estados).
-      2. Gerar um token do importador SEM o mostrar em lado nenhum: gerar 48 hex localmente,
-         gravar só o sha256 em `cnpj_tokens` (owner 299bf861-df77-411d-a874-4312a36ede90) por
-         SQL, e pôr o texto só no compose enviado à Hostinger.
-      3. API Hostinger: `GET https://developers.hostinger.com/api/vps/v1/virtual-machines`
-         (achar a VPS srv2203143 / IP 189.105.35.6) e
-         `POST .../virtual-machines/{id}/docker` com {project_name: "importador-cnpj",
-         content: <compose de src/lib/cnpj/importador.ts com o token no lugar de
-         COLE_AQUI_O_TOKEN>} (confirmar o esquema em developers.hostinger.com). Ver os logs
-         do projeto. Não mexer nos contentores da Evolution.
-      4. `update cnpj_config set pedido_em = now()` e acompanhar o cartão do painel.
-      Alternativa manual (se ele preferir) — painel → Base CNPJ (Brasil):
-      1. escolher os ramos e estados e «Gravar filtros»; 2. «Gerar token» (só o dono vê,
-      uma vez); 3. Hostinger → VPS → Gerenciador Docker → Compose → colar o projeto que o
-      painel mostra, trocar COLE_AQUI_O_TOKEN pelo token, Implantar; 4. «Importar agora». A
-      primeira importação demora horas (a Receita é lenta). O token NUNCA passa pelo chat.
+- [x] **Ligar o importador da Base CNPJ na VPS** — FEITO (15/12/2026) por API, sem o dono ir à
+      Hostinger. Token da API Hostinger guardado como Network secret do ambiente (host
+      developers.hostinger.com). VPS id 2203143 (srv2203143, 189.105.35.6). Projeto Docker
+      «importador-cnpj» criado com `POST /api/vps/v1/virtual-machines/2203143/docker`
+      ({project_name, content}); a Evolution e o Traefik ficaram intocados. Token do importador
+      gerado localmente, só o sha256 em `cnpj_tokens` (substituiu o anterior, que não estava em
+      uso); o texto só existe no compose da VPS. Filtros: 12 ramos, SP/RJ/MG. `pedido_em`
+      marcado às 00:05 UTC; o primeiro arranque (00:04) viu a pasta 2026-12 e esperou, a volta
+      seguinte (≈01:04 UTC) importa. A primeira importação demora horas.
+      Ver logs: `GET .../virtual-machines/2203143/docker/importador-cnpj/logs`.
+      Para trocar o token: gerar outro, gravar o hash e `PUT`/recriar o projeto com o novo.
 - [ ] **Modelos de site novos por ramo** — feitos pelo Bruno; depois ligam-se às propostas e
       ao robô.
 - [ ] **(Para a busca de e-mails no LinkedIn — último item do planeamento)** quando lá
@@ -1215,9 +1204,26 @@ anteriores; ir marcando [x] à medida que se faz.
       PRECISA na Meta: a configuração do login «Instagram + Página» tem de ter
       `instagram_manage_insights` e `pages_read_engagement` (Business Discovery) e voltar a
       ligar o Instagram; sem isso o ecrã mostra `AVISO_DE_PERMISSAO`.
-- [ ] **Entrega automática de site pelo WhatsApp** — a pessoa pede um exemplo, a IA monta o
-      modelo e manda o link: com os dados do Google Maps se o negócio estiver no Maps; senão
-      com conteúdo de exemplo, para a pessoa ter uma ideia visual.
+- [x] **Entrega automática de site pelo WhatsApp** — FEITO (15/12/2026, migração 0067).
+      Quando a pessoa quer ver como ficaria o site dela, o robô devolve `site_de_exemplo`
+      (nome do negócio, segmento, cidade) e escreve {site} num balão; o motor
+      (`montarSiteDeExemplo` em `api/whatsapp/motor`) chama `whatsapp_robo_exemplo` e troca o
+      marcador pelo link curto `vaidesign.net/v/<codigo>` (`trocarMarcador`/`linkDoExemplo` em
+      `src/lib/agenda/marcador.ts`). Se o link não se criar, a frase do {site} sai.
+      DOIS CASOS: (1) conversa ligada a um comércio da base (Google Maps): se já há landing
+      page publicada e válida usa-se essa; senão monta-se com `buildContent` (dados do Google)
+      e grava-se publicada por 30 dias (`whatsapp_robo_gravar_site`); o nome é o do comércio,
+      não o que a IA percebeu. (2) não ligada: o modelo do segmento (o de
+      `/exemplos/<segmento>`) com o NOME e a cidade da pessoa (`personalizarExemplo`, testado):
+      sem reputação, selo, FAQ nem «Rua das Flores» (seriam factos inventados agarrados a um
+      negócio real), barra a dizer «textos e imagens de demonstração» e botão «Quero o meu
+      assim» (`/wa`). Tabela `sites_de_exemplo` (RLS: o dono lê): máx. 3 por conversa, o mesmo
+      pedido dá o mesmo link, expira em 30 dias, conta visitas (`exemplo_publico`; as
+      pré-visualizações do WhatsApp/bots não contam). O nome nunca vai na URL. Regras do robô:
+      `REGRA_DO_SITE_DE_EXEMPLO` (+ `REGRA_DO_SITE_COM_O_MAPS` com lead), só no WhatsApp.
+      O teste do robô no painel mostra {site} como o exemplo do segmento (não grava nada).
+      POR FAZER: procurar no Google Maps (Text Search, com o travão do grátis) quem NÃO está
+      na base, para o exemplo sair com os dados dela; mostrar as visitas no painel da conversa.
 - [ ] **Modelos de site melhores por segmento** — encontrar bons modelos; fotos ilustrativas
       quando não há Maps, as fotos do Maps quando há. Mostrar primeiro o modelo e depois
       perguntar se a pessoa quer que se monte um já com os dados dela.

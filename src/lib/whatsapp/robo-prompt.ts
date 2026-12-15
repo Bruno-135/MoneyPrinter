@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SEGMENTOS } from './segmentos';
 
 /**
  * O que o robô do WhatsApp sabe e como fala — sem rede nem base, para se
@@ -38,6 +39,16 @@ export const RespostaDoRobo = z.object({
   motivo: z
     .string()
     .describe('Uma frase curta para o Bruno: porquê quente / porquê humano / o que a pessoa quer.'),
+  site_de_exemplo: z
+    .object({
+      nome_do_negocio: z.string().describe('O nome do negócio da pessoa, como ela o escreveu.'),
+      segmento: z.enum(SEGMENTOS).describe('O ramo do negócio, num dos segmentos.'),
+      cidade: z.string().nullable().describe('A cidade do negócio, se se souber.'),
+    })
+    .nullable()
+    .describe(
+      'Só quando mandas o link {site} nesta resposta: os dados para montar o site de exemplo. Senão null.',
+    ),
 });
 export type RespostaDoRobo = z.infer<typeof RespostaDoRobo>;
 
@@ -218,6 +229,17 @@ function linhasDoProspeto(p: ProspetoDoInstagram): string[] {
 export const REGRA_DA_AGENDA =
   '- Videochamada: há uma agenda online. Se a pessoa quiser reunião ou videochamada (ou o fecho pedir uma), manda-lhe o link {agenda} para escolher o dia e a hora: não combines horas tu nem peças o e-mail, a página trata disso. Marca lead_quente=true. Escreve o link exatamente {agenda}; o sistema troca-o.';
 
+/**
+ * O site de exemplo montado na hora (0067): o robô preenche `site_de_exemplo`
+ * e escreve {site}; o motor monta a página e troca o marcador pelo link.
+ */
+export const REGRA_DO_SITE_DE_EXEMPLO =
+  '- Site de exemplo: quando a pessoa quiser ver como ficaria o site dela (pede um exemplo, uma versão, «como ficaria», ou aceita ver um), podes montar-lhe um na hora. Precisas do nome do negócio e do ramo: se não souberes o nome, pergunta primeiro. Preenche site_de_exemplo (nome, segmento, cidade se souberes) e manda o link escrevendo exatamente {site} num balão; o sistema troca-o. Diz que é um exemplo montado com o nome do negócio dela, com textos e imagens de demonstração, e que no site a sério entram os serviços, as fotos e os contactos dela. Depois pergunta se quer que se monte um com as coisas dela. Marca lead_quente=true. Um por conversa, a não ser que ela peça outro.';
+
+/** Com um comércio da base (Google Maps), o exemplo já leva os dados de lá. */
+export const REGRA_DO_SITE_COM_O_MAPS =
+  '- Este negócio está na nossa base com os dados do Google Maps: o site de exemplo ({site}) já sai com as informações e, se houver, as fotos de lá. Diz isso em vez de falar em textos de demonstração.';
+
 /** O contexto da conversa: quem é a pessoa e de onde é. Vai como primeira mensagem. */
 export function construirContexto(args: {
   pais: string;
@@ -231,6 +253,8 @@ export function construirContexto(args: {
   primeiraMensagem?: boolean;
   /** Há agenda online (0062/0063): o robô manda {agenda} a quem pede videochamada. */
   agenda?: boolean;
+  /** O robô pode montar um site de exemplo e mandar {site} (0067). Só no WhatsApp. */
+  siteDeExemplo?: boolean;
 }): string {
   const linhaDaAgenda = args.agenda ? [REGRA_DA_AGENDA] : [];
   if (args.instagram) {
@@ -280,6 +304,10 @@ export function construirContexto(args: {
     }
   }
   linhas.push(...linhaDaAgenda);
+  if (args.siteDeExemplo) {
+    linhas.push(REGRA_DO_SITE_DE_EXEMPLO);
+    if (args.lead?.nome) linhas.push(REGRA_DO_SITE_COM_O_MAPS);
+  }
   linhas.push('A conversa no WhatsApp começa a seguir.');
   return linhas.join('\n');
 }

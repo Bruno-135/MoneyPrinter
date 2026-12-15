@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { linkDaAgenda, trocarAgenda } from './marcador';
+import { linkDaAgenda, linkDoExemplo, trocarAgenda, trocarMarcador } from './marcador';
 
 describe('linkDaAgenda', () => {
   it('leva a origem, o telefone e o nome para o formulário vir preenchido', () => {
@@ -28,5 +28,22 @@ describe('trocarAgenda', () => {
     expect(
       trocarAgenda(['Combinado! Escolha a hora aqui: {agenda}', '{agenda}', 'Até já.'], null),
     ).toEqual(['Combinado!', 'Até já.']);
+  });
+});
+
+describe('{site}', () => {
+  it('troca pelo link curto do exemplo', () => {
+    const link = linkDoExemplo('https://vaidesign.net', 'abc234defg');
+    expect(link).toBe('https://vaidesign.net/v/abc234defg');
+    expect(trocarMarcador(['Montei um exemplo: {site}'], '{site}', link)).toEqual([
+      'Montei um exemplo: https://vaidesign.net/v/abc234defg',
+    ]);
+  });
+
+  it('sem exemplo, sai a frase do link e fica o resto', () => {
+    expect(trocarMarcador(['Olha. Montei isto: {site}', 'Gostou?'], '{site}', null)).toEqual([
+      'Olha.',
+      'Gostou?',
+    ]);
   });
 });

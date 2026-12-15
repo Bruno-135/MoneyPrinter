@@ -47,6 +47,7 @@ export async function gerarResposta(args: {
   instagram?: ContextoDoInstagram;
   pedidoDoSite?: PedidoDoSite | null;
   agenda?: boolean;
+  siteDeExemplo?: boolean;
 }): Promise<ResultadoDoRobo> {
   const modelo: ModeloDoRobo = ehModeloDoRobo(args.modelo) ? args.modelo : 'claude-opus-5-5';
   const mensagens = construirMensagens({
@@ -58,6 +59,7 @@ export async function gerarResposta(args: {
       pedidoDoSite: args.pedidoDoSite,
       primeiraMensagem: args.historico.length === 0,
       agenda: args.agenda,
+      siteDeExemplo: args.siteDeExemplo,
     }),
     historico: args.historico,
     seguimento: args.seguimento,
@@ -99,6 +101,13 @@ export async function gerarResposta(args: {
           .filter(Boolean)
           .slice(0, 3),
         motivo: r.motivo.trim().slice(0, 300),
+        site_de_exemplo: r.site_de_exemplo?.nome_do_negocio.trim()
+          ? {
+              ...r.site_de_exemplo,
+              nome_do_negocio: r.site_de_exemplo.nome_do_negocio.trim().slice(0, 80),
+              cidade: r.site_de_exemplo.cidade?.trim().slice(0, 60) || null,
+            }
+          : null,
       },
     };
   } catch (e) {
