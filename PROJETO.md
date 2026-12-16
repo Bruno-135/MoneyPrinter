@@ -1326,6 +1326,11 @@ anteriores; ir marcando [x] à medida que se faz.
       parte; alterações cobradas à parte conforme o pedido; sem mensalidade (manutenção fixa
       só se a pessoa quiser, à parte). Loja/catálogo/grande = proposta do Bruno, com
       videochamada.
+- [ ] **Refazer a apresentação do sistema em vídeo** — quando estiver tudo a funcionar. O
+      dono gostou do formato da primeira (artifact «Sistema de Prospecção VaiDesign», tour
+      de 28 min com capítulos), desativada a 16/12 a pedido dele. O modelo da página está
+      em `docs/modelos/apresentacao-em-video.html` (instruções no topo: cortar o vídeo em
+      partes de ~95 s, preencher PARTES e CAPS, publicar com poster e vídeos).
 - [ ] **Robô fechar sozinho os sites simples** — plano futuro, quando o Bruno ganhar
       confiança. Por agora todo o fecho passa por ele.
 - [x] **Reuniões por videochamada com o Google Agenda** — FEITO do nosso lado (10/12,
