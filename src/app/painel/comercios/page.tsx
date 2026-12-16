@@ -52,6 +52,7 @@ import { VistaToggle } from '../vista-toggle';
 import { GradeDeLeads } from '../grade-de-leads';
 import { BotaoFotos } from '../botao-fotos';
 import { pedidoDeFotos } from '@/lib/places/fotos';
+import { ROTULO_DA_ORIGEM, origemDoLead } from '@/lib/leads/origem';
 
 export const dynamic = 'force-dynamic';
 // O «Carregar fotos» dos cartões pode levar uns segundos: duas consultas à Google por lead.
@@ -522,6 +523,7 @@ export default async function PainelPage({ searchParams }: PainelProps) {
               telefone: b.phone,
               contacto: b.contacto,
               contactadoEm: b.contactadoEm,
+              origem: origemDoLead(b.googlePlaceId),
             }))}
           />
         ) : (
@@ -622,6 +624,16 @@ export default async function PainelPage({ searchParams }: PainelProps) {
                         ↗
                       </a>
                       <span className="ml-2 text-xs opacity-50">{findCategory(b.category)?.label ?? b.category}</span>
+                      <span
+                        className={`ml-2 rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${
+                          origemDoLead(b.googlePlaceId) === 'receita'
+                            ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                            : 'bg-sky-500/10 text-sky-700 dark:text-sky-300'
+                        }`}
+                        title="De onde veio este lead"
+                      >
+                        {ROTULO_DA_ORIGEM[origemDoLead(b.googlePlaceId)]}
+                      </span>
                       {/* Sem isto, o filtro "Já tem página" escolhia por uma
                           coisa que não se via em lado nenhum da lista. */}
                       {b.hasSite && (

@@ -26,6 +26,8 @@ import { atividadeDoComercio } from '@/lib/sites/atividade';
 import { oportunidades } from '@/lib/servicos/catalogo';
 import { Oportunidades } from '../oportunidades';
 import { AtividadeDaPagina } from '../atividade';
+import { ROTULO_DA_ORIGEM, cnpjDoLead, origemDoLead } from '@/lib/leads/origem';
+import { formatarCnpj } from '@/lib/cnpj/nota';
 import {
   ESTILO_DO_EMAIL,
   ETIQUETA_DO_EMAIL,
@@ -155,6 +157,22 @@ export default async function ComercioPage({ params }: { params: Promise<{ id: s
                     {business.client_code}
                   </p>
                 )}
+                <p className="mt-1.5 text-xs text-ink2">
+                  <span
+                    className={`rounded px-1.5 py-0.5 font-medium ${
+                      origemDoLead(business.google_place_id) === 'receita'
+                        ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                        : 'bg-sky-500/10 text-sky-700 dark:text-sky-300'
+                    }`}
+                  >
+                    Veio de: {ROTULO_DA_ORIGEM[origemDoLead(business.google_place_id)]}
+                  </span>
+                  {cnpjDoLead(business.google_place_id) && (
+                    <span className="ml-2 font-mono">
+                      CNPJ {formatarCnpj(cnpjDoLead(business.google_place_id) ?? '')}
+                    </span>
+                  )}
+                </p>
                 <p className="mt-1 text-sm text-ink2 opacity-100">
                   {findCategory(business.business_category)?.label ?? business.business_category}
                   {business.formatted_address ? ` · ${business.formatted_address}` : ''}

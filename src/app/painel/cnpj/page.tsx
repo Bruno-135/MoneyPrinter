@@ -1,5 +1,6 @@
 import type { Metadata, Route } from 'next';
 import { empresasCnpj, empresasNaVps } from '@/lib/cnpj/dados';
+import { CAMPOS_DA_PROCURA, filtrarEmpresas, type Procura as ProcuraDaBase } from '@/lib/cnpj/procura';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { exigirAcesso } from '@/lib/equipa/quem-sou';
@@ -13,6 +14,7 @@ import {
   CopiarTexto,
   FormularioDeFiltros,
   FormularioDeTrazer,
+  FormularioDeTrazerTodas,
   GerarToken,
   type FiltrosAtuais,
 } from './componentes';
@@ -27,18 +29,12 @@ import { BotaoEnviar } from '@/app/painel/disparos/botao-enviar';
 
 export const metadata: Metadata = { title: 'Base CNPJ' };
 export const dynamic = 'force-dynamic';
+// «Trazer todas» lê a VPS e grava até 1.000 leads: pode passar dos 10 s.
+export const maxDuration = 60;
 
 const POR_PAGINA = 50;
 
-type Procura = {
-  uf?: string;
-  cidade?: string;
-  ramo?: string;
-  q?: string;
-  recentes?: string;
-  email?: string;
-  p?: string;
-};
+type Procura = ProcuraDaBase & { p?: string };
 
 function mb(bytes: number): string {
   return `${Math.round(bytes / 1024 / 1024)} MB`;
@@ -113,18 +109,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
         },
       )
       .eq('importacao_id', cfg.importacao_ativa);
-    if (procura.uf && (UFS as readonly string[]).includes(procura.uf)) q = q.eq('uf', procura.uf);
-    if (procura.cidade?.trim()) q = q.ilike('municipio', `${procura.cidade.trim().toUpperCase()}%`);
-    if (procura.ramo && SEGMENTOS_CNPJ.some((s) => s.slug === procura.ramo)) {
-      q = q.eq('segmento', procura.ramo);
-    }
-    if (procura.q?.trim()) q = q.ilike('nome', `%${procura.q.trim().toUpperCase()}%`);
-    if (procura.email === '1') q = q.not('email', 'is', null);
-    if (procura.recentes === '1') {
-      const desde = new Date();
-      desde.setUTCMonth(desde.getUTCMonth() - 18);
-      q = q.gte('aberta_em', desde.toISOString().slice(0, 10));
-    }
+    q = filtrarEmpresas(q, procura);
     const { data, count, error } = await q
       .order('aberta_em', { ascending: false, nullsFirst: false })
       .range((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA - 1);
@@ -290,6 +275,17 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
             {total.toLocaleString('pt-PT')} empresa{total === 1 ? '' : 's'} · página {pagina} de{' '}
             {ultimaPagina} · as mais recentes primeiro
           </p>
+
+          {total > 0 && !erroDaLista && (
+            <FormularioDeTrazerTodas
+              total={total}
+              procura={Object.fromEntries(
+                CAMPOS_DA_PROCURA.flatMap((campo) =>
+                  procura[campo] ? [[campo, String(procura[campo])]] : [],
+                ),
+              )}
+            />
+          )}
 
           <FormularioDeTrazer>
             <div className="overflow-x-auto">

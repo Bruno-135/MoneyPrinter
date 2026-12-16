@@ -1166,6 +1166,24 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
       Na Vercel: CNPJ_API_URL e CNPJ_API_TOKEN (JWT `{"role":"cnpj_leitor"}` assinado com
       PGRST_SEGREDO). Sem essas duas variáveis o painel volta a ler do Supabase
       (`src/lib/cnpj/dados.ts`). Limite de linhas passa a aceitar até 5.000.000.
+      PRIMEIRA IMPORTAÇÃO NA VPS (15/12, 18:01–21:49 UTC): 1.404.597 empresas. Chave de leitura
+      colada na Vercel pelo dono; o painel limpa espaços/quebras da chave (`limpar.ts`) e mostra
+      um aviso vermelho se a VPS recusar (antes mostrava «0 empresas» em silêncio). Segredos
+      trocados a 16/12 depois de um print os mostrar (a PG_SENHA ficou: a base não está aberta).
+- [x] **Base CNPJ: trazer todas, origem dos leads, ramo Agro** — FEITO (16/12), pedidos do dono:
+      - Botão «Trazer todas para os Leads» com os filtros da procura (`src/lib/cnpj/procura.ts`,
+        partilhado com a lista): no máximo 1.000 novas por clique, as mais recentes primeiro,
+        salta as que já estão nos Leads (carregar outra vez traz as seguintes) e trava acima de
+        450 MB no Supabase (cada lead ≈8 KB; a base inteira não cabe no grátis).
+      - Os leads da CNPJ vão para a MESMA lista de Leads que os do Google. Etiqueta de origem
+        («Google Maps» / «Receita Federal») na tabela, nos cartões e na ficha (com o CNPJ);
+        sai do `google_place_id` (`cnpj:` = Receita), `src/lib/leads/origem.ts`. O link do Maps
+        deixou de mandar o `cnpj:` como place id.
+      - Ramo «Agro» (CNPJ, Google por texto e segmento `loja` no WhatsApp). Escolha do dono:
+        lojas e serviços (insumos, máquinas, agronomia, veterinária) E produtores rurais (toda
+        a divisão 01 menos a caça). CNAEs conferidos no Cnaes.zip de 2026-12.
+      - Mudar os ramos da importação NÃO baixa ficheiros a mais: o importador baixa sempre a
+        Receita inteira (~4 h) e filtra; só é preciso nova importação («Importar agora»).
 - [ ] **Modelos de site novos por ramo** — feitos pelo Bruno; depois ligam-se às propostas e
       ao robô.
 - [ ] **(Para a busca de e-mails no LinkedIn — último item do planeamento)** quando lá

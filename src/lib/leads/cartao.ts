@@ -9,6 +9,8 @@ import { ehMovel } from '@/lib/whatsapp/lista';
  * na base, a outra toda em memória), por isso cada uma traduz o que tem para
  * esta forma, e o cartão é um só.
  */
+import type { OrigemDoLead } from './origem';
+
 export interface CartaoDeLead {
   id: string;
   nome: string;
@@ -25,6 +27,8 @@ export interface CartaoDeLead {
   telefone: string | null;
   contacto: EstadoDoContacto;
   contactadoEm: string | null;
+  /** De onde veio: Google Maps ou Receita Federal (Base CNPJ). */
+  origem?: OrigemDoLead;
 }
 
 /** A partir de quantas avaliações um comércio conta como «movimentado». */

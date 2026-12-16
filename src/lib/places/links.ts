@@ -41,10 +41,13 @@ export function googleMapsUrl(target: MapsTarget): string {
   // O `query` é obrigatório neste formato. A ordem é a da utilidade: o nome e a
   // morada dizem alguma coisa a quem está a olhar para o ecrã; as coordenadas
   // acertam no sítio mas mostram um alfinete sem nome.
-  const query = written || coords || target.googlePlaceId || '';
+  // Os leads da Base CNPJ têm `cnpj:<número>` no lugar do place id: não é um id
+  // do Google e não pode ir no `query_place_id`, senão o Maps não acha nada.
+  const placeId = target.googlePlaceId?.startsWith('cnpj:') ? null : target.googlePlaceId;
+  const query = written || coords || placeId || '';
 
   const params = new URLSearchParams({ api: '1', query });
-  if (target.googlePlaceId) params.set('query_place_id', target.googlePlaceId);
+  if (placeId) params.set('query_place_id', placeId);
 
   return `https://www.google.com/maps/search/?${params.toString()}`;
 }
