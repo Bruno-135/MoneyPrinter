@@ -7,6 +7,7 @@ import { scoreLabel } from '@/lib/scoring/score';
 import { mensagemDeAbertura } from '@/lib/whatsapp/mensagem';
 import { ESTILO_DO_CONTACTO, ETIQUETA_DO_CONTACTO } from '@/lib/deals/contacto';
 import { porqueDoLead, type CartaoDeLead } from '@/lib/leads/cartao';
+import { ROTULO_DA_ORIGEM } from '@/lib/leads/origem';
 import { BotaoWhatsapp } from './whatsapp/botao';
 import { FotoDoCartao } from './foto-do-cartao';
 import type { FotoDeCartao } from './destaques';
@@ -150,7 +151,12 @@ export function GradeDeLeads({
 
               <p className="text-[12px] leading-relaxed text-ink2">{porqueDoLead(c)}</p>
               <p className="text-[12px] text-ink3">
-                {[findCategory(c.ramo)?.label ?? c.ramo, c.cidade, nomeDoPais(c.pais)]
+                {[
+                  findCategory(c.ramo)?.label ?? c.ramo,
+                  c.cidade,
+                  nomeDoPais(c.pais),
+                  c.origem ? `veio de ${ROTULO_DA_ORIGEM[c.origem]}` : null,
+                ]
                   .filter(Boolean)
                   .join(' · ')}
               </p>

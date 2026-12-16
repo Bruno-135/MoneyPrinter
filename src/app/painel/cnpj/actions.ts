@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { exigirAcesso, exigirSerDono } from '@/lib/equipa/quem-sou';
 import { PORTES, SEGMENTOS_CNPJ, UFS, mapaDeCnaes } from '@/lib/cnpj/segmentos';
 import { leadDaEmpresa, type EmpresaCnpj } from '@/lib/cnpj/nota';
+import { LOTE_DE_TRAZER_TODAS, filtrarEmpresas, procuraDoFormulario } from '@/lib/cnpj/procura';
 
 /**
  * Base CNPJ: filtros da importação, token do importador, «Importar agora» e
@@ -128,6 +129,128 @@ export async function trazerParaLeads(_antes: Estado, form: FormData): Promise<E
       `${novos} empresa${novos === 1 ? '' : 's'} nos Leads` +
       (repetidos ? ` (${repetidos} já lá estava${repetidos === 1 ? '' : 'm'})` : '') +
       '. Estão em Leads e na Lista de WhatsApp.',
+    erro: false,
+  };
+}
+
+/** Acima disto a base do Supabase (plano grátis, 500 MB) não leva mais leads. */
+const ESPACO_MAXIMO = 450 * 1024 * 1024;
+/** De quantas em quantas se lê a VPS e se confere o que já está nos Leads. */
+const BLOCO = 500;
+/** Para não passar do tempo de uma função: no máximo 20 blocos lidos por clique. */
+const BLOCOS_MAXIMOS = 20;
+
+const COLUNAS_DO_LEAD =
+  'cnpj, nome, cnae, segmento, uf, municipio, bairro, cep, endereco, telefone, celular, ' +
+  'email, porte, mei, simples, aberta_em, capital_cents';
+
+/**
+ * Traz para os Leads as empresas da procura atual, sem marcar uma a uma.
+ *
+ * Vêm as mais recentes primeiro, no máximo `LOTE_DE_TRAZER_TODAS` novas de cada
+ * vez; as que já estão nos Leads saltam-se, por isso carregar outra vez traz as
+ * seguintes. O Supabase grátis não leva a base inteira (1,4 milhões × 8 KB),
+ * daí o lote e a conferência do espaço antes de gravar.
+ */
+export async function trazerTodasParaLeads(_antes: Estado, form: FormData): Promise<Estado> {
+  await exigirAcesso('varrimento');
+  const procura = procuraDoFormulario(form);
+
+  const db = await createClient();
+  const [{ data: cfg }, { data: espaco }] = await Promise.all([
+    db.from('cnpj_config').select('importacao_ativa').maybeSingle(),
+    db.rpc('cnpj_espaco'),
+  ]);
+  if (!cfg?.importacao_ativa) return { texto: 'Ainda não há base importada.', erro: true };
+  const usado = (espaco as { base?: number } | null)?.base ?? 0;
+  if (usado > ESPACO_MAXIMO) {
+    return {
+      texto:
+        `A base de prospeção já usa ${Math.round(usado / 1024 / 1024)} MB dos 500 MB grátis. ` +
+        'Apague leads que não interessam antes de trazer mais.',
+      erro: true,
+    };
+  }
+
+  const agora = new Date();
+  const novas: EmpresaCnpj[] = [];
+  let lidas = 0;
+  let acabou = false;
+  for (let bloco = 0; bloco < BLOCOS_MAXIMOS && novas.length < LOTE_DE_TRAZER_TODAS; bloco++) {
+    const consulta = filtrarEmpresas(
+      empresasCnpj(db).select(COLUNAS_DO_LEAD).eq('importacao_id', cfg.importacao_ativa),
+      procura,
+      agora,
+    );
+    const { data, error } = await consulta
+      .order('aberta_em', { ascending: false, nullsFirst: false })
+      .order('cnpj', { ascending: true })
+      .range(bloco * BLOCO, bloco * BLOCO + BLOCO - 1)
+      .returns<EmpresaCnpj[]>();
+    if (error) return { texto: `Não consegui ler a base: ${error.message}`, erro: true };
+    const empresas = data ?? [];
+    lidas += empresas.length;
+    if (empresas.length === 0) {
+      acabou = true;
+      break;
+    }
+
+    const { data: ja, error: erroDosLeads } = await db
+      .from('businesses')
+      .select('google_place_id')
+      .in(
+        'google_place_id',
+        empresas.map((e) => `cnpj:${e.cnpj}`),
+      );
+    if (erroDosLeads) return { texto: `Não consegui ver os Leads: ${erroDosLeads.message}`, erro: true };
+    const jaNosLeads = new Set((ja ?? []).map((l) => l.google_place_id));
+    for (const e of empresas) {
+      if (novas.length >= LOTE_DE_TRAZER_TODAS) break;
+      if (!jaNosLeads.has(`cnpj:${e.cnpj}`)) novas.push(e);
+    }
+    if (empresas.length < BLOCO) {
+      acabou = true;
+      break;
+    }
+  }
+
+  if (novas.length === 0) {
+    return {
+      texto: acabou
+        ? 'Todas as empresas desta procura já estão nos Leads.'
+        : `As primeiras ${lidas.toLocaleString('pt-PT')} desta procura já estão nos Leads. ` +
+          'Aperte os filtros (cidade, ramo) para chegar às outras.',
+      erro: !acabou,
+    };
+  }
+
+  let gravadas = 0;
+  for (let i = 0; i < novas.length; i += BLOCO) {
+    const linhas = novas.slice(i, i + BLOCO).map((e) => leadDaEmpresa(e, agora));
+    const { data: gravados, error } = await db
+      .from('businesses')
+      .upsert(linhas, { onConflict: 'owner_id,google_place_id', ignoreDuplicates: true })
+      .select('id');
+    if (error) {
+      return {
+        texto: `Gravei ${gravadas} e depois falhou: ${error.message}`,
+        erro: true,
+      };
+    }
+    gravadas += gravados?.length ?? 0;
+  }
+
+  revalidatePath(CAMINHO);
+  revalidatePath('/painel/comercios');
+  const maisPorTrazer = !acabou || novas.length >= LOTE_DE_TRAZER_TODAS;
+  return {
+    texto:
+      `${gravadas.toLocaleString('pt-PT')} empresa${gravadas === 1 ? '' : 's'} nos Leads ` +
+      '(as mais recentes primeiro). ' +
+      (maisPorTrazer
+        ? `Vêm no máximo ${LOTE_DE_TRAZER_TODAS.toLocaleString('pt-PT')} de cada vez: ` +
+          'carregue outra vez para trazer as seguintes.'
+        : 'Já estão todas as desta procura.'),
     erro: false,
   };
 }

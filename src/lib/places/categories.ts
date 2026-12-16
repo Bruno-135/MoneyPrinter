@@ -27,6 +27,7 @@ export const GRUPOS = [
   'Construção e obras',
   'Transporte',
   'Ensino',
+  'Agro',
 ] as const;
 
 export type Grupo = (typeof GRUPOS)[number];
@@ -527,6 +528,20 @@ export const CATEGORIES: readonly CategoryDefinition[] = [
     includedTypes: [],
     textQuery: 'escolas de inglês e de línguas em {zona}',
     textQueryBR: 'cursos de inglês e escolas de idiomas em {zona}',
+    foodService: false,
+  },
+  // -------------------------------------------------------------------------
+  // Agro
+  // -------------------------------------------------------------------------
+  {
+    // O Places não tem um tipo para loja agropecuária: vai por texto. Na Base
+    // CNPJ o mesmo ramo apanha também os produtores rurais (ver segmentos.ts).
+    slug: 'agro',
+    label: 'Agro',
+    grupo: 'Agro',
+    includedTypes: [],
+    textQuery: 'lojas agrícolas e de produtos para o campo em {zona}',
+    textQueryBR: 'lojas agropecuárias e revendas agrícolas em {zona}',
     foodService: false,
   },
 ] as const;

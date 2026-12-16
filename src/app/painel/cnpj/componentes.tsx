@@ -3,7 +3,14 @@
 import { useActionState, useState } from 'react';
 import { BotaoEnviar } from '@/app/painel/disparos/botao-enviar';
 import { PORTES, SEGMENTOS_CNPJ, UFS } from '@/lib/cnpj/segmentos';
-import { gerarToken, guardarFiltros, trazerParaLeads, type Estado } from './actions';
+import { LOTE_DE_TRAZER_TODAS } from '@/lib/cnpj/procura';
+import {
+  gerarToken,
+  guardarFiltros,
+  trazerParaLeads,
+  trazerTodasParaLeads,
+  type Estado,
+} from './actions';
 
 const BOTAO =
   'rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700';
@@ -252,6 +259,48 @@ export function FormularioDeTrazer({ children }: { children: React.ReactNode }) 
       </div>
       <Aviso estado={estado} />
       {children}
+    </form>
+  );
+}
+
+/**
+ * «Trazer todas desta procura»: um formulário à parte (não pode viver dentro do
+ * das marcadas) que leva os filtros da lista em campos escondidos.
+ */
+export function FormularioDeTrazerTodas({
+  total,
+  procura,
+}: {
+  total: number;
+  procura: Record<string, string>;
+}) {
+  const [estado, accao] = useActionState(trazerTodasParaLeads, null);
+  const vezes = Math.min(total, LOTE_DE_TRAZER_TODAS);
+  return (
+    <form
+      action={accao}
+      className="flex flex-col gap-2"
+      onSubmit={(e) => {
+        const pergunta =
+          total > LOTE_DE_TRAZER_TODAS
+            ? `Esta procura tem ${total.toLocaleString('pt-PT')} empresas. Trazer as ` +
+              `${LOTE_DE_TRAZER_TODAS.toLocaleString('pt-PT')} mais recentes para os Leads? ` +
+              'Depois pode carregar outra vez para trazer as seguintes.'
+            : `Trazer as ${total.toLocaleString('pt-PT')} empresas desta procura para os Leads?`;
+        if (!window.confirm(pergunta)) e.preventDefault();
+      }}
+    >
+      {Object.entries(procura).map(([campo, valor]) => (
+        <input key={campo} type="hidden" name={campo} value={valor} />
+      ))}
+      <div>
+        <BotaoEnviar className={BOTAO_SECUNDARIO} aCorrer="A trazer… (pode levar um minuto)">
+          {total > LOTE_DE_TRAZER_TODAS
+            ? `Trazer todas para os Leads (${vezes.toLocaleString('pt-PT')} de cada vez)`
+            : `Trazer todas para os Leads (${total.toLocaleString('pt-PT')})`}
+        </BotaoEnviar>
+      </div>
+      <Aviso estado={estado} />
     </form>
   );
 }
