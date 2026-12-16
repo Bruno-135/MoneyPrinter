@@ -3,6 +3,7 @@ import { PostgrestClient } from '@supabase/postgrest-js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getServerEnv } from '@/lib/env';
 import type { Database } from '@/types/database.types';
+import { limparChave, limparEndereco } from './limpar';
 
 /**
  * Onde moram as empresas da Base CNPJ.
@@ -24,12 +25,18 @@ function doSupabase(db: SupabaseClient<Database>) {
 export function empresasCnpj(db: SupabaseClient<Database>) {
   const env = getServerEnv();
   if (env.CNPJ_API_URL && env.CNPJ_API_TOKEN) {
-    const vps = new PostgrestClient(env.CNPJ_API_URL.replace(/\/$/, ''), {
+    const vps = new PostgrestClient(limparEndereco(env.CNPJ_API_URL), {
       schema: 'api',
-      headers: { Authorization: `Bearer ${env.CNPJ_API_TOKEN}` },
+      headers: { Authorization: `Bearer ${limparChave(env.CNPJ_API_TOKEN)}` },
       fetch: (url, init) => fetch(url, { ...init, cache: 'no-store' }),
     });
     return vps.from('cnpj_empresas') as unknown as ReturnType<typeof doSupabase>;
   }
   return doSupabase(db);
+}
+
+/** Se as empresas vêm da VPS (para a mensagem de erro dizer onde procurar). */
+export function empresasNaVps(): boolean {
+  const env = getServerEnv();
+  return Boolean(env.CNPJ_API_URL && env.CNPJ_API_TOKEN);
 }
