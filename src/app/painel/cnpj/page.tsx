@@ -1,5 +1,5 @@
 import type { Metadata, Route } from 'next';
-import { empresasCnpj } from '@/lib/cnpj/dados';
+import { empresasCnpj, empresasNaVps } from '@/lib/cnpj/dados';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { exigirAcesso } from '@/lib/equipa/quem-sou';
@@ -42,6 +42,15 @@ type Procura = {
 
 function mb(bytes: number): string {
   return `${Math.round(bytes / 1024 / 1024)} MB`;
+}
+
+/** O que dizer ao dono quando a base não responde, em vez de mostrar «0 empresas». */
+function mensagemDoErroDaLista(codigo: string, mensagem: string, naVps: boolean): string {
+  if (!naVps) return `A lista de empresas não carregou (${codigo || 'erro'}): ${mensagem}`;
+  if (/^PGRST30/.test(codigo) || /JWT|401/i.test(mensagem)) {
+    return 'A VPS recusou a chave de leitura. Na Vercel, volte a colar o valor de CNPJ_API_TOKEN (linha 5 do «Ambiente» do projeto importador-cnpj na Hostinger) e faça Redeploy.';
+  }
+  return `A VPS não respondeu à procura (${codigo || 'sem ligação'}): ${mensagem}. Confirme CNPJ_API_URL na Vercel e se o projeto importador-cnpj está a correr na Hostinger.`;
 }
 
 export default async function Pagina({ searchParams }: { searchParams: Promise<Procura> }) {
@@ -92,6 +101,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
     aberta_em: string | null;
   }[] = [];
   let total = 0;
+  let erroDaLista: string | null = null;
   const jaNosLeads = new Set<string>();
 
   if (cfg?.importacao_ativa) {
@@ -115,9 +125,13 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
       desde.setUTCMonth(desde.getUTCMonth() - 18);
       q = q.gte('aberta_em', desde.toISOString().slice(0, 10));
     }
-    const { data, count } = await q
+    const { data, count, error } = await q
       .order('aberta_em', { ascending: false, nullsFirst: false })
       .range((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA - 1);
+    if (error) {
+      console.error('[cnpj] a lista de empresas falhou', error.code, error.message);
+      erroDaLista = mensagemDoErroDaLista(error.code, error.message, empresasNaVps());
+    }
     empresas = data ?? [];
     total = count ?? 0;
 
@@ -262,6 +276,15 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
               Procurar
             </button>
           </form>
+
+          {erroDaLista && (
+            <p
+              role="alert"
+              className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-[13px] text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+            >
+              {erroDaLista}
+            </p>
+          )}
 
           <p className="text-[13px] text-ink2">
             {total.toLocaleString('pt-PT')} empresa{total === 1 ? '' : 's'} · página {pagina} de{' '}
