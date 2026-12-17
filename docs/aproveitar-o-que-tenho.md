@@ -19,7 +19,8 @@ para vender mais sites.
 - **A Vercel (plano grátis «Hobby») tem um limite que já se sente**: só 1 tarefa agendada por
   dia. A VPS resolve isso de graça.
 - **Recomendo fazer primeiro (por esta ordem):**
-  1. Ativar o **domínio grátis da Hostinger** e reservá-lo para a prospeção por e-mail.
+  1. ~~Ativar o domínio grátis da Hostinger~~ — **recusado pelo dono a 17/12**. O domínio de
+     prospeção escolhe-se quando se chegar ao LinkedIn.
   2. **Monitorização com aviso no WhatsApp** (Uptime Kuma na VPS) para o site, o painel, a
      Evolution e a Base CNPJ.
   3. **Cópias de segurança diárias do Supabase para a VPS** (o plano grátis não tem
@@ -99,7 +100,7 @@ Auth, a RLS e o pg_cron geridos pelo Supabase — e ainda há 414 MB livres.
 |---|---|---|
 | **vaidesign.net** | DNS na Cloudflare; site na Vercel | Site, painel, propostas, landing pages |
 | **vectobyte.com** | DNS na Cloudflare; ligado à Vercel | Sem uso aparente no sistema — vale perguntar ao Bruno o que é |
-| **Domínio grátis da Hostinger** | Por escolher | **Candidato natural ao domínio de prospeção** |
+| Domínio grátis da Hostinger | Não ativado | **Recusado pelo dono a 17/12** |
 
 E-mail do vaidesign.net hoje:
 - **Receber**: Cloudflare Email Routing (os MX são da Cloudflare) — reencaminha, não guarda.
@@ -107,8 +108,8 @@ E-mail do vaidesign.net hoje:
 - SPF e DMARC existem (DMARC em `p=none`, só observa).
 
 **Ideia:** o vaidesign.net deve ficar limpo (é o domínio das propostas e do site). Para a
-prospeção a frio por e-mail usa-se o **domínio grátis da Hostinger** (algo parecido com
-`vaidesign-sites.com` ou `vaidesignbr.com`, à escolha do Bruno), com SPF/DKIM/DMARC e
+prospeção a frio por e-mail usa-se um domínio à parte (o grátis da Hostinger foi recusado
+pelo dono a 17/12; escolhe-se quando se chegar ao LinkedIn), com SPF/DKIM/DMARC e
 1–2 caixas reais aquecidas devagar. As caixas em si têm de vir de um serviço de e-mail
 (a conta Hostinger não tem nenhuma hoje) — isso é uma decisão de compra do Bruno, não a
 fiz.
@@ -182,7 +183,7 @@ Ideias:
 
 | Ordem | O quê | Ganho | Esforço | Precisa do Bruno? |
 |---|---|---|---|---|
-| 1 | **Ativar o domínio grátis da Hostinger** para a prospeção por e-mail | Alto (desbloqueia e-mail frio sem sujar o vaidesign.net) | 10 min | Sim — escolher o nome no painel da Hostinger |
+| 1 | ~~Ativar o domínio grátis da Hostinger~~ | — | — | **Recusado pelo dono a 17/12** |
 | 2 | **Uptime Kuma + aviso no WhatsApp** | Alto (nunca mais descobrir pelo cliente que algo caiu) | Baixo | Não |
 | 3 | **Cópia diária do Supabase para a VPS** | Alto (seguro contra perder leads/conversas) | Baixo | Não (uma chave só na VPS) |
 | 4 | **n8n na VPS** + relatório diário no WhatsApp | Médio-alto | Médio | Não |
