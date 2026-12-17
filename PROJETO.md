@@ -1276,14 +1276,19 @@ anteriores; ir marcando [x] à medida que se faz.
         loja online com pagamento até 50 produtos 197 € / R$ 417
         alteração pequena depois de entregue 10 € / R$ 20 · manutenção 15 €/mês / R$ 35/mês
         domínio ao preço de custo; botões das redes sociais grátis.
-      REGRAS: DESCONTO só se a pessoa insistir no preço — até 10% nos extras, uma vez, nunca
-      no site base. Teto: acima de 350 € / R$ 1.000 passa pelo Bruno; loja > 50 produtos,
+      REGRAS: DESCONTO só se a pessoa insistir no preço — até 10%, uma vez; vale também para
+      o site base e o combo (decisão do dono, 17/12). Teto: acima de 350 € / R$ 1.000 passa pelo Bruno; loja > 50 produtos,
       sistema à medida, integrações ou peça fora da tabela → Bruno.
       COMO (desenho aceite pelo dono): a IA NÃO inventa valores — só identifica as peças
       pedidas (saída estruturada: [{peca, quantidade}] + «tenho dúvidas»); o código soma com a
       tabela do país; o orçamento sai como proposta `/p/<código>` (linhas + total + validade
       + Aceitar). Por omissão fica À ESPERA DE APROVAÇÃO do Bruno no painel (lead quente →
-      «Aprovar e enviar»); modo automático opcional, como na agenda. Tabela editável no
+      «Aprovar e enviar»); modo automático opcional, como na agenda.
+      DECISÃO DO DONO (17/12): NO INÍCIO TODOS OS FECHOS PASSAM POR ELE. Quando a pessoa quer
+      fechar, pede a proposta ou o orçamento, o robô NÃO manda nada sozinho: deixa o
+      orçamento em rascunho, marca passar_a_humano + lead_quente e o Bruno recebe o aviso no
+      WhatsApp (já existe: `textoDoAviso`, para `whatsapp_robo.avisar_numero`, que está
+      configurado com um número de Portugal). O automático só se liga quando ele disser. Tabela editável no
       painel (Disparos → Robô ou ecrã próprio), com estes valores por omissão.
 - [x] **Ligar a IA do WhatsApp ao site e ao Instagram** — um só robô nos canais. Instagram:
       ver em baixo. SITE (06/12, migração 0057): quem preenche o formulário em
