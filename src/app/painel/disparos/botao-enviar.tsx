@@ -12,14 +12,21 @@ export function BotaoEnviar({
   children,
   aCorrer = 'A enviar…',
   className,
+  name,
+  value,
 }: {
   children: React.ReactNode;
   aCorrer?: string;
   className?: string;
+  /** Para formulários com mais de um botão (ex.: «acao»). */
+  name?: string;
+  value?: string;
 }) {
   const { pending } = useFormStatus();
   return (
     <button
+      name={name}
+      value={value}
       disabled={pending}
       aria-busy={pending}
       className={`${className ?? ''} disabled:cursor-wait disabled:opacity-60`}

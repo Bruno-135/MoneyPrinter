@@ -11,7 +11,7 @@ export function origemDoLead(googlePlaceId: string | null | undefined): OrigemDo
 
 export const ROTULO_DA_ORIGEM: Record<OrigemDoLead, string> = {
   google: 'Google Maps',
-  receita: 'Receita Federal',
+  receita: 'RF',
 };
 
 /** O CNPJ de um lead que veio da Receita, ou null. */

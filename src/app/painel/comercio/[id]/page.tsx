@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { notFound, redirect } from 'next/navigation';
@@ -28,6 +29,12 @@ import { Oportunidades } from '../oportunidades';
 import { AtividadeDaPagina } from '../atividade';
 import { ROTULO_DA_ORIGEM, cnpjDoLead, origemDoLead } from '@/lib/leads/origem';
 import { formatarCnpj } from '@/lib/cnpj/nota';
+import { podeEntrar } from '@/lib/equipa/permissoes';
+import { ritmoAtual } from '@/lib/cnpj/extras';
+import { TravaoGratis } from '@/lib/places/gratis';
+import { Selos } from '../../cnpj/selos';
+import { CruzamentoDoMaps, FichaDaReceita } from '../../cnpj/ficha-da-receita';
+import { TrabalharEsteLead } from '../../cnpj/leads/componentes';
 import {
   ESTILO_DO_EMAIL,
   ETIQUETA_DO_EMAIL,
@@ -65,7 +72,7 @@ export default async function ComercioPage({ params }: { params: Promise<{ id: s
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect('/entrar');
-  await exigirAcesso('leads');
+  const quem = await exigirAcesso('leads');
 
   const { data: business } = await supabase
     .from('businesses')
@@ -74,6 +81,14 @@ export default async function ComercioPage({ params }: { params: Promise<{ id: s
     .maybeSingle();
 
   if (!business) notFound();
+
+  // Lead da Base CNPJ: ficha da Receita, WhatsApp e Maps (os extras). Os botões
+  // gastam o chip e o grátis da Google, por isso só para quem pode prospetar.
+  const cnpj = cnpjDoLead(business.google_place_id);
+  const podeTrabalhar = cnpj !== null && podeEntrar(quem.permissoes, 'varrimento');
+  const [ritmo, travao] = podeTrabalhar
+    ? await Promise.all([ritmoAtual(supabase), TravaoGratis.ler(supabase)])
+    : [null, null];
 
   const [deal, history, sites, fotos, abordagem, seguimento, atividade, vendidos, pedidos] =
     await Promise.all([
@@ -172,6 +187,7 @@ export default async function ComercioPage({ params }: { params: Promise<{ id: s
                       CNPJ {formatarCnpj(cnpjDoLead(business.google_place_id) ?? '')}
                     </span>
                   )}
+                  <Selos lead={business} className="ml-2 align-middle" />
                 </p>
                 <p className="mt-1 text-sm text-ink2 opacity-100">
                   {findCategory(business.business_category)?.label ?? business.business_category}
@@ -306,6 +322,40 @@ export default async function ComercioPage({ params }: { params: Promise<{ id: s
           </div>
         );
       })()}
+
+      {/* ---------------- Receita Federal (leads da Base CNPJ) ----------------
+          A ficha completa pela BrasilAPI pede-se só aqui, ao abrir, e fica
+          guardada. Dentro de um Suspense: a ficha do lead não espera por ela. */}
+      {cnpj && (
+        <section className="flex flex-col gap-4 rounded-lg border border-line p-5">
+          <h2 className="text-lg font-semibold tracking-tight">Receita Federal</h2>
+          <Suspense fallback={<p className="text-sm text-ink3">A pedir a ficha à Receita…</p>}>
+            <FichaDaReceita cnpj={cnpj} leadId={id} />
+          </Suspense>
+
+          <div className="flex flex-col gap-2 border-t border-line pt-4">
+            <h3 className="text-sm font-semibold">WhatsApp e Google Maps</h3>
+            <p className="text-sm text-ink2">
+              {business.whatsapp_conferido_em
+                ? business.whatsapp_existe
+                  ? `Tem WhatsApp${business.whatsapp_numero ? ` (${business.whatsapp_numero})` : ''}.`
+                  : 'Este número não tem WhatsApp.'
+                : 'WhatsApp por confirmar.'}{' '}
+              {business.maps_cruzado_em ? '' : 'Ainda não cruzado com o Google Maps.'}
+            </p>
+            <CruzamentoDoMaps cruzamento={business.maps_cruzamento} />
+            {podeTrabalhar && ritmo && travao && (
+              <TrabalharEsteLead
+                leadId={id}
+                whatsappPodem={ritmo.podem}
+                whatsappMotivo={ritmo.motivo}
+                jaConfirmado={business.whatsapp_conferido_em !== null}
+                mapsRestam={travao.restam('detalhes')}
+              />
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Sinal de compra, e por isso em cima. Um comerciante que abriu a
           proposta há duas horas é a melhor chamada do dia; o mesmo na semana

@@ -63,6 +63,15 @@ export default async function RoboPage({
         quente sobe para o topo de «Leads a contactar» e, se puser o seu número abaixo, recebe um
         aviso no WhatsApp. Se lhe perguntarem, diz que é o assistente virtual da VaiDesign.
       </p>
+      <p className="text-[13px]">
+        <Link href="/painel/disparos/precos" className="text-brand-600 font-semibold">
+          Preços do orçamento automático →
+        </Link>{' '}
+        <span className="text-ink3">
+          (o robô identifica as peças e o sistema soma com esta tabela; por agora todos os
+          orçamentos ficam à espera da sua aprovação)
+        </span>
+      </p>
 
       {erro && (
         <p className="rounded-md bg-red-500/10 px-3 py-2 text-[13px] text-red-700 dark:text-red-300">

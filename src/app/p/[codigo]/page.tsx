@@ -6,13 +6,14 @@ import { publicEnv } from '@/lib/env';
 import { PORTA_DO_WHATSAPP } from '@/lib/vaidesign/agencia';
 import {
   FICA_A_PARTE,
-  ehPlano,
+  ehPlanoPublico,
   ehPrevisualizacao,
   formatarPreco,
   oQueInclui,
   urlDoExemplo,
   type Pais,
 } from '@/lib/propostas/proposta';
+import { formatarCentimos, lerLinhas } from '@/lib/orcamentos/tabela';
 
 /**
  * A proposta que o Bruno manda pelo WhatsApp (migração 0059).
@@ -44,6 +45,7 @@ const TITULO_DO_PLANO = {
   site: 'Site profissional',
   combo: 'Site + perfil no Google',
   personalizado: 'Projeto personalizado',
+  orcamento: 'O seu orçamento',
 } as const;
 
 export default async function PropostaPage({ params }: Props) {
@@ -56,7 +58,12 @@ export default async function PropostaPage({ params }: Props) {
     p_marcar: !ehPrevisualizacao(h.get('user-agent')),
   });
   const p = data?.[0];
-  if (!p || !ehPlano(p.plano)) notFound();
+  if (!p || !ehPlanoPublico(p.plano)) notFound();
+  const plano = p.plano;
+  // Orçamento por peças (0070): as linhas somadas pelo sistema com a tabela do país.
+  const linhas = plano === 'orcamento' ? lerLinhas(p.linhas) : [];
+  const desconto = Math.round(Number(p.desconto ?? 0) * 100);
+  const mensal = Math.round(Number(p.mensal ?? 0) * 100);
 
   const pais = (p.pais === 'BR' ? 'BR' : 'PT') as Pais;
   const br = pais === 'BR';
@@ -133,7 +140,7 @@ export default async function PropostaPage({ params }: Props) {
 
         <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <span style={rotulo}>Proposta · {p.negocio}</span>
-          <h1 style={{ ...titulo, margin: 0 }}>{TITULO_DO_PLANO[p.plano]}</h1>
+          <h1 style={{ ...titulo, margin: 0 }}>{TITULO_DO_PLANO[plano]}</h1>
           <p style={{ margin: 0, color: COR.suave }}>
             {br ? 'Oi' : 'Olá'}
             {primeiroNome ? ` ${primeiroNome}` : ''}!{' '}
@@ -159,13 +166,44 @@ export default async function PropostaPage({ params }: Props) {
                 {formatarPreco(Number(p.preco), pais)}
               </div>
               <div style={{ color: COR.suave, fontSize: 14 }}>
-                {br ? 'Pagamento único, sem mensalidade' : 'Pagamento único, sem mensalidade'}
+                {mensal > 0
+                  ? `Pagamento único + ${formatarCentimos(mensal, pais)} por mês de manutenção`
+                  : 'Pagamento único, sem mensalidade'}
               </div>
             </div>
           ) : (
             <div style={{ color: COR.suave }}>
               {br ? 'Valor combinado com o Bruno.' : 'Valor a combinar com o Bruno.'}
             </div>
+          )}
+          {linhas.length > 0 && (
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15 }}>
+              <tbody>
+                {linhas.map((l, i) => (
+                  <tr key={`${l.peca}-${i}`} style={{ borderTop: `1px solid ${COR.linha}` }}>
+                    <td style={{ padding: '8px 8px 8px 0' }}>
+                      {l.quantidade > 1 ? `${l.quantidade} × ` : ''}
+                      {l.nome}
+                    </td>
+                    <td style={{ padding: '8px 0', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      {l.total == null
+                        ? 'à parte'
+                        : l.total === 0
+                          ? 'grátis'
+                          : `${formatarCentimos(l.total, pais)}${l.mensal ? '/mês' : ''}`}
+                    </td>
+                  </tr>
+                ))}
+                {desconto > 0 && (
+                  <tr style={{ borderTop: `1px solid ${COR.linha}` }}>
+                    <td style={{ padding: '8px 8px 8px 0' }}>Desconto</td>
+                    <td style={{ padding: '8px 0', textAlign: 'right' }}>
+                      −{formatarCentimos(desconto, pais)}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           )}
           <div>
             <div style={rotulo}>O que inclui</div>
@@ -179,7 +217,12 @@ export default async function PropostaPage({ params }: Props) {
                 gap: 6,
               }}
             >
-              {oQueInclui(p.plano, pais).map((l) => (
+              {(plano !== 'orcamento'
+                ? oQueInclui(plano, pais)
+                : linhas.some((l) => l.peca === 'site' || l.peca === 'combo')
+                  ? oQueInclui(linhas.some((l) => l.peca === 'combo') ? 'combo' : 'site', pais)
+                  : ['Vê o resultado antes de pagar']
+              ).map((l) => (
                 <li key={l}>{l}</li>
               ))}
             </ul>

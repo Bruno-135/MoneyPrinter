@@ -1,0 +1,372 @@
+<!doctype html>
+<!--
+  MODELO: apresentação do sistema em vídeo (guardado a 16/12/2026).
+
+  Era o artifact «Sistema de Prospecção VaiDesign» (tour de 28 min), desativado
+  a pedido do dono, que gostou do formato e quer refazê-lo quando o sistema
+  estiver todo a funcionar. Como se usa de novo:
+
+  1. Gravar o tour e cortá-lo em partes de ~95 s (o player troca entre dois
+     <video> sem pausa, e partes curtas carregam depressa no telemóvel):
+     video/parte00.mp4, video/parte01.mp4, … e um poster.jpg (1.ª imagem).
+  2. PARTES = duração de cada parte, em segundos (ffprobe).
+  3. CAPS = [segundo de início, título, true se for «principal»].
+  4. Ajustar o título, o subtítulo, o resumo (O que é / O que faz hoje / Para
+     onde vai) e o aria-valuemax / tempo total.
+  5. Publicar a pasta (página + poster + vídeos). Um link com #t394 abre já
+     nesse minuto.
+
+  Visual: sala de cinema da marca (fundo #141210, laranja #EC5B13, Barlow
+  Condensed + Hanken Grotesk + JetBrains Mono). Vídeo à esquerda, capítulos à
+  direita; no telemóvel um por baixo do outro.
+-->
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sistema de Prospecção VaiDesign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root {
+  --bg: #141210;
+  --surf: #1E1A16;
+  --surf2: #29231E;
+  --line: #3A322B;
+  --fg: #F6EFE4;
+  --muted: #B5AB9E;
+  --accent: #EC5B13;
+  --accent-soft: rgba(236, 91, 19, 0.16);
+  --display: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+  --body: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.5; }
+.pagina {
+  max-width: 1360px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 28px;
+}
+header.topo { display: flex; flex-direction: column; gap: 10px; }
+.marca { display: flex; align-items: flex-start; gap: 4px; }
+.marca b { font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 0.8; letter-spacing: -1px; }
+.marca i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-top: -2px; }
+.marca span { align-self: flex-end; font-family: var(--mono); font-size: 11px; letter-spacing: 5px; margin-left: 2px; }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(38px, 6vw, 68px); line-height: 0.92; text-transform: uppercase; text-wrap: balance; margin: 6px 0 0; }
+h1 em { font-style: normal; color: var(--accent); }
+.sub { color: var(--muted); max-width: 62ch; margin: 0; font-size: 17px; }
+.grade { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+@media (max-width: 980px) { .grade { grid-template-columns: minmax(0, 1fr); } }
+.player { display: flex; flex-direction: column; background: #000; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+.tela { position: relative; aspect-ratio: 1660 / 1080; max-width: 100%; background: #000; cursor: pointer; }
+.tela video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.tela video.reserva { visibility: hidden; }
+.grande { position: absolute; inset: 0; margin: auto; width: 84px; height: 84px; border-radius: 50%; border: 0; background: var(--accent); color: #141210; display: grid; place-items: center; cursor: pointer; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+.grande svg { width: 34px; height: 34px; margin-left: 5px; }
+.aviso-carga { position: absolute; left: 12px; bottom: 12px; font-family: var(--mono); font-size: 12px; color: var(--fg); background: rgba(0,0,0,0.6); padding: 4px 8px; border-radius: 6px; }
+.controles { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; background: var(--surf); }
+.barra { position: relative; height: 22px; cursor: pointer; touch-action: none; }
+.barra .trilho { position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 2px; background: var(--line); }
+.barra .feito { position: absolute; left: 0; top: 9px; height: 4px; border-radius: 2px; background: var(--accent); width: 0; }
+.barra .marca-cap { position: absolute; top: 7px; width: 2px; height: 8px; background: var(--bg); }
+.barra .pino { position: absolute; top: 4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--fg); left: 0; }
+.barra:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.linha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.btn { font: 600 14px/1 var(--body); color: var(--fg); background: var(--surf2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover { border-color: var(--accent); }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn svg { width: 16px; height: 16px; }
+.tempo { font-family: var(--mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cap-atual { font-weight: 600; font-size: 14px; min-width: 0; flex: 1 1 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vel { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.vel button { font: 600 13px/1 var(--mono); color: var(--muted); background: var(--surf2); border: 0; padding: 9px 10px; cursor: pointer; }
+.vel button + button { border-left: 1px solid var(--line); }
+.vel button[aria-pressed="true"] { background: var(--accent); color: #141210; }
+.vel button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.direita { margin-left: auto; display: flex; gap: 10px; }
+aside.guia { background: var(--surf); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; min-width: 0; }
+@media (min-width: 981px) { aside.guia { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 32px); } }
+.guia-topo { padding: 16px 18px 10px; display: flex; flex-direction: column; gap: 4px; }
+.guia-topo h2 { font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1; text-transform: uppercase; margin: 0; }
+.guia-topo p { margin: 0; color: var(--muted); font-size: 13px; }
+.lista { list-style: none; margin: 0; padding: 4px 8px 12px; overflow-y: auto; }
+.lista button { width: 100%; display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 10px; align-items: baseline; text-align: left; background: transparent; border: 0; border-radius: 10px; padding: 9px 10px; color: var(--fg); font: 500 15px/1.35 var(--body); cursor: pointer; }
+.lista button:hover { background: var(--surf2); }
+.lista button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.lista .t { font-family: var(--mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lista .destaque .nome::after { content: "principal"; margin-left: 8px; font: 600 10px/1 var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 3px 6px; vertical-align: 2px; }
+.lista button[aria-current="true"] { background: var(--accent-soft); }
+.lista button[aria-current="true"] .t { color: var(--accent); }
+.resumo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 860px) { .resumo { grid-template-columns: minmax(0, 1fr); } }
+.resumo section { background: var(--surf); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+.resumo h3 { font-family: var(--mono); font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); margin: 0; font-weight: 500; }
+.resumo p { margin: 0; color: var(--fg); font-size: 15px; }
+.resumo ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+.resumo a { color: var(--fg); text-decoration-color: var(--accent); text-underline-offset: 3px; cursor: pointer; }
+footer { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+footer .mono { font-family: var(--mono); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header class="topo">
+    <div class="marca" aria-label="VaiDesign"><b>vaı</b><i></i><span>DESIGN</span></div>
+    <h1>O sistema de prospecção, <em>funcionando</em></h1>
+    <p class="sub">Um tour de 28 minutos pelo sistema: como ele acha os clientes no Google Maps, monta a mensagem e o site, e para onde ele vai. Clique num capítulo para ir direto a ele.</p>
+  </header>
+
+  <div class="grade">
+    <div class="player" id="player">
+      <div class="tela" id="tela">
+        <video id="vA" playsinline preload="metadata" poster="poster.jpg"></video>
+        <video id="vB" class="reserva" playsinline preload="auto"></video>
+        <button class="grande" id="grande" aria-label="Reproduzir">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
+        </button>
+        <span class="aviso-carga" id="carga" hidden>A carregar…</span>
+      </div>
+      <div class="controles">
+        <div class="barra" id="barra" role="slider" tabindex="0" aria-label="Posição no vídeo" aria-valuemin="0" aria-valuemax="1668" aria-valuenow="0">
+          <div class="trilho"></div>
+          <div class="feito" id="feito"></div>
+          <div id="marcas"></div>
+          <div class="pino" id="pino"></div>
+        </div>
+        <div class="linha">
+          <button class="btn" id="tocar" aria-label="Reproduzir">
+            <svg id="icoPlay" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
+            <svg id="icoPausa" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+          </button>
+          <button class="btn" id="voltar10" aria-label="Voltar 10 segundos">−10s</button>
+          <button class="btn" id="avancar10" aria-label="Avançar 10 segundos">+10s</button>
+          <span class="tempo" id="tempo">0:00 / 27:48</span>
+          <span class="cap-atual" id="capAtual">Quem sou e por que criei o sistema</span>
+          <div class="direita">
+            <div class="vel" role="group" aria-label="Velocidade">
+              <button data-v="1" aria-pressed="true">1×</button>
+              <button data-v="1.25" aria-pressed="false">1,25×</button>
+              <button data-v="1.5" aria-pressed="false">1,5×</button>
+              <button data-v="2" aria-pressed="false">2×</button>
+            </div>
+            <button class="btn" id="cheio" aria-label="Ecrã inteiro">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="guia" aria-label="Capítulos">
+      <div class="guia-topo">
+        <h2>Capítulos</h2>
+        <p>Os marcados como <b style="color:var(--accent)">principal</b> são as partes mais importantes.</p>
+      </div>
+      <ol class="lista" id="lista"></ol>
+    </aside>
+  </div>
+
+  <div class="resumo">
+    <section>
+      <h3>O que é</h3>
+      <p>Um sistema que responde à pergunta mais difícil da venda: pra quem vender. Ele busca negócios no Google Maps por ramo e cidade, em Portugal e no Brasil, e dá uma nota de 0 a 100 de chance de compra.</p>
+    </section>
+    <section>
+      <h3>O que ele faz hoje</h3>
+      <ul>
+        <li>Lê a presença online: sem site, só Instagram, site próprio</li>
+        <li>Acha o contato: WhatsApp, e-mail e Instagram</li>
+        <li>Escreve a abordagem pelo ramo e pelo país</li>
+        <li>Gera um site de demonstração com IA</li>
+        <li>Guarda todos os contatos na base, a menos de meio cêntimo cada</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Para onde vai</h3>
+      <p>Uma IA que conversa pelo Instagram de forma humanizada e leva só quem tem interesse para o WhatsApp, como lead quente. E abrir o sistema para quem vende para empresas: seguros, maquininha de cartão, contabilidade. <a data-ir="1324">Ver a partir de 22:04</a>.</p>
+    </section>
+  </div>
+
+  <footer>
+    <span>Bruno Dias · VaiDesign</span>
+    <span class="mono">vaidesign.net</span>
+    <span>Atalhos: espaço para pausar, setas para avançar ou voltar 10 segundos.</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  // Duração de cada video/parteNN.mp4, em segundos.
+  var PARTES = [95.354349, 95.133333, 96.166667, 93.6, 98.533333, 94.633333, 92.833333, 101.4, 88.2, 94.6, 95.066667, 100.3, 90.966667, 93.866667, 95.433333, 95.9, 93.7, 51.933];
+  // [início em segundos, título, true = «principal»]
+  var CAPS = [
+    [0, 'Quem sou e por que criei o sistema'],
+    [72, 'Painel'],
+    [93, 'E-mails recebidos e o site da VaiDesign'],
+    [183, 'Leads a contactar'],
+    [306, 'Base de contatos'],
+    [375, 'Funil de vendas'],
+    [394, 'Prospectar leads: a busca no Google Maps', true],
+    [516, 'Custo por lead × anúncios pagos'],
+    [630, 'Sites criados e modelos'],
+    [682, 'Lista de WhatsApp: mensagem por ramo e país', true],
+    [876, 'Ficha do lead'],
+    [950, 'O sistema criando o site com IA', true],
+    [1056, 'Lista de Instagram, ligada ao WhatsApp', true],
+    [1154, 'E-mails dos leads'],
+    [1217, 'Carteira, suporte, cobrança e marca'],
+    [1324, 'Como está hoje e para onde vai', true],
+    [1433, 'A automação: IA no Instagram → WhatsApp'],
+    [1538, 'Exemplos: corretor de seguros e maquininha'],
+    [1579, 'Resumo e despedida']
+  ];
+  var INICIO = [], acc = 0;
+  PARTES.forEach(function (d) { INICIO.push(acc); acc += d; });
+  var TOTAL = acc;
+
+  var vA = document.getElementById('vA'), vB = document.getElementById('vB');
+  var ativo = vA, reserva = vB, idxAtivo = -1, idxReserva = -1;
+  var aTocar = false, velocidade = 1, arrastando = false;
+  var el = function (id) { return document.getElementById(id); };
+  var fmt = function (s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  var src = function (i) { return 'video/parte' + String(i).padStart(2, '0') + '.mp4'; };
+  function parteDe(t) { for (var i = PARTES.length - 1; i >= 0; i--) if (t >= INICIO[i]) return i; return 0; }
+  function agora() { return idxAtivo < 0 ? 0 : INICIO[idxAtivo] + (ativo.currentTime || 0); }
+
+  function prepararReserva(i) {
+    if (i >= PARTES.length || idxReserva === i) return;
+    idxReserva = i; reserva.src = src(i); reserva.preload = 'auto'; reserva.load();
+  }
+  function trocar() {
+    var t = ativo; ativo = reserva; reserva = t;
+    var ti = idxAtivo; idxAtivo = idxReserva; idxReserva = ti;
+    ativo.classList.remove('reserva'); reserva.classList.add('reserva');
+    reserva.pause();
+  }
+  function irPara(t, tocar) {
+    t = Math.min(Math.max(0, t), TOTAL - 0.2);
+    var i = parteDe(t), dentro = t - INICIO[i];
+    if (i !== idxAtivo) {
+      if (i === idxReserva) { trocar(); }
+      else { idxAtivo = i; ativo.src = src(i); ativo.load(); }
+      prepararReserva(i + 1);
+    }
+    var aplicar = function () {
+      try { ativo.currentTime = dentro; } catch (e) {}
+      ativo.playbackRate = velocidade;
+      if (tocar) tentarTocar();
+      desenhar();
+    };
+    if (ativo.readyState >= 1) aplicar(); else ativo.addEventListener('loadedmetadata', aplicar, { once: true });
+  }
+  function tentarTocar() {
+    aTocar = true; el('grande').hidden = true;
+    var p = ativo.play();
+    if (p && p.catch) p.catch(function () { aTocar = false; estadoBotao(); });
+    estadoBotao();
+  }
+  function pausar() { aTocar = false; ativo.pause(); estadoBotao(); }
+  function alternar() { if (idxAtivo < 0) { irPara(0, true); return; } aTocar ? pausar() : tentarTocar(); }
+  function estadoBotao() {
+    el('icoPlay').hidden = aTocar; el('icoPausa').hidden = !aTocar;
+    el('tocar').setAttribute('aria-label', aTocar ? 'Pausar' : 'Reproduzir');
+  }
+
+  [vA, vB].forEach(function (v) {
+    v.addEventListener('ended', function () {
+      if (v !== ativo) return;
+      if (idxAtivo + 1 >= PARTES.length) { aTocar = false; estadoBotao(); return; }
+      if (idxReserva !== idxAtivo + 1) prepararReserva(idxAtivo + 1);
+      trocar(); ativo.currentTime = 0; ativo.playbackRate = velocidade;
+      if (aTocar) tentarTocar();
+      prepararReserva(idxAtivo + 1);
+    });
+    v.addEventListener('timeupdate', function () { if (v === ativo && !arrastando) desenhar(); });
+    v.addEventListener('waiting', function () { if (v === ativo) el('carga').hidden = false; });
+    v.addEventListener('playing', function () { if (v === ativo) el('carga').hidden = true; });
+    v.addEventListener('canplay', function () { if (v === ativo) el('carga').hidden = true; });
+  });
+
+  var lista = el('lista'), botoes = [];
+  CAPS.forEach(function (c) {
+    var li = document.createElement('li');
+    var b = document.createElement('button');
+    if (c[2]) b.classList.add('destaque');
+    b.innerHTML = '<span class="t">' + fmt(c[0]) + '</span><span class="nome"></span>';
+    b.querySelector('.nome').textContent = c[1];
+    b.addEventListener('click', function () { irPara(c[0], true); });
+    li.appendChild(b); lista.appendChild(li); botoes.push(b);
+    if (c[0] > 0) {
+      var m = document.createElement('div'); m.className = 'marca-cap';
+      m.style.left = (c[0] / TOTAL * 100) + '%'; el('marcas').appendChild(m);
+    }
+  });
+  document.querySelectorAll('[data-ir]').forEach(function (a) {
+    a.addEventListener('click', function (e) { e.preventDefault(); irPara(+a.dataset.ir, true); el('player').scrollIntoView({ block: 'start' }); });
+  });
+
+  var capAnterior = -1;
+  function desenhar(tForcado) {
+    var t = tForcado != null ? tForcado : agora();
+    var pct = t / TOTAL * 100;
+    el('feito').style.width = pct + '%'; el('pino').style.left = pct + '%';
+    el('tempo').textContent = fmt(t) + ' / ' + fmt(TOTAL);
+    el('barra').setAttribute('aria-valuenow', Math.floor(t));
+    el('barra').setAttribute('aria-valuetext', fmt(t));
+    var k = 0; for (var i = 0; i < CAPS.length; i++) if (t >= CAPS[i][0]) k = i;
+    if (k !== capAnterior) {
+      if (capAnterior >= 0) botoes[capAnterior].removeAttribute('aria-current');
+      botoes[k].setAttribute('aria-current', 'true');
+      el('capAtual').textContent = CAPS[k][1];
+      capAnterior = k;
+    }
+  }
+
+  var barra = el('barra');
+  function tDoPonteiro(e) { var r = barra.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * TOTAL; }
+  barra.addEventListener('pointerdown', function (e) { arrastando = true; barra.setPointerCapture(e.pointerId); desenhar(tDoPonteiro(e)); });
+  barra.addEventListener('pointermove', function (e) { if (arrastando) desenhar(tDoPonteiro(e)); });
+  barra.addEventListener('pointerup', function (e) { if (!arrastando) return; arrastando = false; irPara(tDoPonteiro(e), aTocar || idxAtivo < 0); });
+  barra.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); irPara(agora() + 10, aTocar); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); irPara(agora() - 10, aTocar); }
+  });
+
+  el('tocar').addEventListener('click', alternar);
+  el('grande').addEventListener('click', function (e) { e.stopPropagation(); alternar(); });
+  el('tela').addEventListener('click', alternar);
+  el('voltar10').addEventListener('click', function () { irPara(agora() - 10, aTocar); });
+  el('avancar10').addEventListener('click', function () { irPara(agora() + 10, aTocar); });
+  document.querySelectorAll('.vel button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      velocidade = +b.dataset.v; vA.playbackRate = velocidade; vB.playbackRate = velocidade;
+      document.querySelectorAll('.vel button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    });
+  });
+  el('cheio').addEventListener('click', function () {
+    var p = el('player');
+    try {
+      if (document.fullscreenElement) { document.exitFullscreen(); }
+      else if (p.requestFullscreen) { var r = p.requestFullscreen(); if (r && r.catch) r.catch(function () { if (ativo.webkitEnterFullscreen) ativo.webkitEnterFullscreen(); }); }
+      else if (ativo.webkitEnterFullscreen) { ativo.webkitEnterFullscreen(); }
+    } catch (e) {}
+  });
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea') return;
+    if (e.key === ' ' && e.target === document.body) { e.preventDefault(); alternar(); }
+    if (e.target === document.body && e.key === 'ArrowRight') irPara(agora() + 10, aTocar);
+    if (e.target === document.body && e.key === 'ArrowLeft') irPara(agora() - 10, aTocar);
+  });
+
+  // Primeira parte pronta, segunda a carregar. Um link com #t394 abre já nesse minuto.
+  idxAtivo = 0; vA.src = src(0); prepararReserva(1);
+  var h = (location.hash || '').match(/^#t(\d+)$/);
+  if (h) irPara(+h[1], false);
+  desenhar(h ? +h[1] : 0);
+})();
+</script>
+</body></html>

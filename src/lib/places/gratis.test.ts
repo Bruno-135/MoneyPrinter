@@ -8,6 +8,7 @@ const nada = {
   listaFotos: 0,
   enderecoFoto: 0,
   avaliacoes: 0,
+  detalhes: 0,
 };
 
 describe('inicioDoMesDaGoogle', () => {

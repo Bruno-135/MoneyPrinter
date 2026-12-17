@@ -53,6 +53,7 @@ import { GradeDeLeads } from '../grade-de-leads';
 import { BotaoFotos } from '../botao-fotos';
 import { pedidoDeFotos } from '@/lib/places/fotos';
 import { ROTULO_DA_ORIGEM, origemDoLead } from '@/lib/leads/origem';
+import { Selos } from '../cnpj/selos';
 
 export const dynamic = 'force-dynamic';
 // O «Carregar fotos» dos cartões pode levar uns segundos: duas consultas à Google por lead.
@@ -269,6 +270,19 @@ export default async function PainelPage({ searchParams }: PainelProps) {
     sort: ordem,
     limit: 100,
   });
+
+  // Os selos dos leads da Receita (fechou, WhatsApp, Maps): só estes 100, à parte
+  // da vista `businesses_with_stage`, que não os tem.
+  const idsDaReceita = businesses
+    .filter((b) => origemDoLead(b.googlePlaceId) === 'receita')
+    .map((b) => b.id);
+  const { data: selosDaReceita } = idsDaReceita.length
+    ? await supabase
+        .from('businesses')
+        .select('id, cnpj_fechou_em, whatsapp_existe, maps_sinal')
+        .in('id', idsDaReceita)
+    : { data: [] };
+  const selos = new Map((selosDaReceita ?? []).map((s) => [s.id, s]));
 
   // Lista ou cartões. Em cartões, as fotos que já foram pagas destes 100: ver
   // `grade-de-leads.tsx`.
@@ -634,6 +648,9 @@ export default async function PainelPage({ searchParams }: PainelProps) {
                       >
                         {ROTULO_DA_ORIGEM[origemDoLead(b.googlePlaceId)]}
                       </span>
+                      {selos.get(b.id) && (
+                        <Selos lead={selos.get(b.id)!} className="ml-2 align-middle" />
+                      )}
                       {/* Sem isto, o filtro "Já tem página" escolhia por uma
                           coisa que não se via em lado nenhum da lista. */}
                       {b.hasSite && (

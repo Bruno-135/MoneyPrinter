@@ -29,6 +29,9 @@
  * as apanhar punha as colunas da vista `businesses_with_stage` todas como
  * anuláveis e partia a fila de contactos — o gerador não sabe o que numa vista
  * é obrigatório, e a correção acima existe precisamente por isso.
+ *
+ * Também à mão (0069): as colunas `cnpj_fechou_em`, `whatsapp_*` e `maps_*` de
+ * `businesses`, `selo_conferido_*` de `cnpj_config` e a tabela `cnpj_fichas`.
  */
 
 export type Json =
@@ -155,6 +158,14 @@ export type Database = {
           updated_at: string
           website_host: string | null
           website_kind: Database["public"]["Enums"]["website_kind"] | null
+          cnpj_fechou_em: string | null
+          whatsapp_existe: boolean | null
+          whatsapp_numero: string | null
+          whatsapp_conferido_em: string | null
+          maps_sinal: string | null
+          maps_cruzamento: Json | null
+          maps_cruzado_em: string | null
+          maps_detalhes_em: string | null
         };
         Insert: {
           id?: string
@@ -211,6 +222,14 @@ export type Database = {
           updated_at?: string
           website_host?: never
           website_kind?: never
+          cnpj_fechou_em?: string | null
+          whatsapp_existe?: boolean | null
+          whatsapp_numero?: string | null
+          whatsapp_conferido_em?: string | null
+          maps_sinal?: string | null
+          maps_cruzamento?: Json | null
+          maps_cruzado_em?: string | null
+          maps_detalhes_em?: string | null
         };
         Update: {
           id?: string
@@ -267,6 +286,14 @@ export type Database = {
           updated_at?: string
           website_host?: never
           website_kind?: never
+          cnpj_fechou_em?: string | null
+          whatsapp_existe?: boolean | null
+          whatsapp_numero?: string | null
+          whatsapp_conferido_em?: string | null
+          maps_sinal?: string | null
+          maps_cruzamento?: Json | null
+          maps_cruzado_em?: string | null
+          maps_detalhes_em?: string | null
         };
         Relationships: [
           {
@@ -1796,6 +1823,8 @@ export type Database = {
           importacao_ativa: string | null
           pedido_em: string | null
           updated_at: string
+          selo_conferido_importacao: string | null
+          selo_conferido_em: string | null
         }
         Insert: {
           owner_id?: string
@@ -1812,6 +1841,8 @@ export type Database = {
           importacao_ativa?: string | null
           pedido_em?: string | null
           updated_at?: string
+          selo_conferido_importacao?: string | null
+          selo_conferido_em?: string | null
         }
         Update: {
           ufs?: string[]
@@ -1825,6 +1856,37 @@ export type Database = {
           limite_linhas?: number
           ufs_por_segmento?: Json
           pedido_em?: string | null
+          updated_at?: string
+          selo_conferido_importacao?: string | null
+          selo_conferido_em?: string | null
+        }
+        Relationships: []
+      }
+      cnpj_fichas: {
+        Row: {
+          id: string
+          owner_id: string
+          cnpj: string
+          dados: Json
+          situacao: string | null
+          pedida_em: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          cnpj: string
+          dados: Json
+          situacao?: string | null
+          pedida_em?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          dados?: Json
+          situacao?: string | null
+          pedida_em?: string
           updated_at?: string
         }
         Relationships: []
@@ -2134,11 +2196,16 @@ export type Database = {
           ramo: string
           ideias: string | null
           valida_ate: string
-          estado: 'criada' | 'enviada' | 'vista' | 'aceite'
+          estado: 'rascunho' | 'criada' | 'enviada' | 'vista' | 'aceite'
           enviada_em: string | null
           vista_em: string | null
           aceite_em: string | null
           created_at: string
+          linhas: Json | null
+          desconto: number | null
+          mensal: number | null
+          para_o_bruno: string | null
+          origem: 'painel' | 'robo'
         }
         Insert: {
           id?: string
@@ -2153,11 +2220,26 @@ export type Database = {
           ramo?: string
           ideias?: string | null
           valida_ate?: string
-          estado?: 'criada' | 'enviada' | 'vista' | 'aceite'
+          estado?: 'rascunho' | 'criada' | 'enviada' | 'vista' | 'aceite'
+          enviada_em?: string | null
+          linhas?: Json | null
+          desconto?: number | null
+          mensal?: number | null
+          para_o_bruno?: string | null
+          origem?: 'painel' | 'robo'
         }
         Update: {
-          estado?: 'criada' | 'enviada' | 'vista' | 'aceite'
+          estado?: 'rascunho' | 'criada' | 'enviada' | 'vista' | 'aceite'
           enviada_em?: string | null
+          nome?: string | null
+          negocio?: string
+          preco?: number | null
+          ideias?: string | null
+          valida_ate?: string
+          linhas?: Json | null
+          desconto?: number | null
+          mensal?: number | null
+          para_o_bruno?: string | null
         }
         Relationships: []
       }
@@ -2178,6 +2260,11 @@ export type Database = {
           seguimento_horas: number
           dias_indicacao: number
           texto_indicacao: string
+          orcamento_precos: Json
+          orcamento_automatico: boolean
+          orcamento_desconto: number
+          orcamento_teto_pt: number
+          orcamento_teto_br: number
           updated_at: string
         }
         Insert: {
@@ -2196,6 +2283,11 @@ export type Database = {
           seguimento_horas?: number
           dias_indicacao?: number
           texto_indicacao?: string
+          orcamento_precos?: Json
+          orcamento_automatico?: boolean
+          orcamento_desconto?: number
+          orcamento_teto_pt?: number
+          orcamento_teto_br?: number
           updated_at?: string
         }
         Update: {
@@ -2214,6 +2306,11 @@ export type Database = {
           seguimento_horas?: number
           dias_indicacao?: number
           texto_indicacao?: string
+          orcamento_precos?: Json
+          orcamento_automatico?: boolean
+          orcamento_desconto?: number
+          orcamento_teto_pt?: number
+          orcamento_teto_br?: number
           updated_at?: string
         }
         Relationships: []
@@ -2693,7 +2790,41 @@ export type Database = {
           ideias: string | null;
           valida_ate: string;
           aceite: boolean;
+          linhas: Json | null;
+          desconto: number | null;
+          mensal: number | null;
         }[];
+      };
+      whatsapp_robo_orcamento_regras: {
+        Args: { p_token: string; p_conversa: string };
+        Returns: {
+          pais: string;
+          precos: Json;
+          automatico: boolean;
+          desconto: number;
+          teto: number;
+          ja_teve_desconto: boolean;
+          negocio: string | null;
+          nome: string | null;
+          ramo: string | null;
+        }[];
+      };
+      whatsapp_robo_gravar_orcamento: {
+        Args: {
+          p_token: string;
+          p_conversa: string;
+          p_codigo: string;
+          p_negocio: string;
+          p_nome: string;
+          p_ramo: string;
+          p_linhas: Json;
+          p_preco: number;
+          p_desconto: number;
+          p_mensal: number;
+          p_para_o_bruno: string;
+          p_enviar?: boolean;
+        };
+        Returns: string | null;
       };
       proposta_aceitar: {
         Args: { p_codigo: string };

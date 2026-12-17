@@ -4,7 +4,8 @@
 Corre na VPS, dentro de um contentor Docker (ver o painel: Base CNPJ). Uma vez
 por hora pergunta ao sistema se há trabalho:
 
-  * há uma pasta nova na Receita (sai uma por mês) e são horas mortas, ou
+  * a Receita tem uma pasta com 2 meses ou mais de avanço sobre a base (sai uma
+    por mês; o dono quer atualizar de 2 em 2 meses) e são horas mortas, ou
   * alguém carregou em «Importar agora» no painel.
 
 Se houver, descarrega os ficheiros da Receita, filtra-os aqui com o DuckDB (só
@@ -611,6 +612,19 @@ def importar(cfg: dict, pasta: str, tamanhos: dict[str, int], importacao: str) -
     log('limpeza das importações antigas feita')
 
 
+# De quantos em quantos meses a base se atualiza sozinha (pedido do dono).
+MESES_ENTRE_ATUALIZACOES = 2
+
+
+def meses_entre(antes: str | None, depois: str) -> int:
+    """Meses de 'AAAA-MM' a 'AAAA-MM'; sem base ainda conta como muito tempo."""
+    if not antes:
+        return 999
+    a_ano, a_mes = (int(x) for x in antes.split('-')[:2])
+    d_ano, d_mes = (int(x) for x in depois.split('-')[:2])
+    return (d_ano - a_ano) * 12 + (d_mes - a_mes)
+
+
 def main() -> int:
     if not (SUPABASE_URL and SUPABASE_KEY and TOKEN):
         log('Faltam SUPABASE_URL, SUPABASE_KEY ou CNPJ_TOKEN nas variáveis do contentor.')
@@ -628,11 +642,13 @@ def main() -> int:
     else:
         pasta, tamanhos = pasta_mais_recente()
 
-    nova = pasta != cfg.get('ultima_pasta')
+    atraso = meses_entre(cfg.get('ultima_pasta'), pasta)
     hora = dt.datetime.now(dt.timezone.utc).hour
     if not cfg.get('pedido'):
-        if not nova:
-            log(f'A base já está na pasta {pasta}. Nada a fazer.')
+        if atraso < MESES_ENTRE_ATUALIZACOES:
+            log(f'A base está na pasta {cfg.get("ultima_pasta")} e a Receita na {pasta}; '
+                f'atualizo de {MESES_ENTRE_ATUALIZACOES} em {MESES_ENTRE_ATUALIZACOES} meses. '
+                'Nada a fazer.')
             return 0
         # Pasta nova sem pedido: só de madrugada no Brasil (03h–07h UTC).
         if not 3 <= hora < 7:

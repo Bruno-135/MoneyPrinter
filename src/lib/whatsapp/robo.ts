@@ -48,6 +48,8 @@ export async function gerarResposta(args: {
   pedidoDoSite?: PedidoDoSite | null;
   agenda?: boolean;
   siteDeExemplo?: boolean;
+  /** Orçamento automático (0070): só no WhatsApp. */
+  orcamento?: { automatico: boolean };
 }): Promise<ResultadoDoRobo> {
   const modelo: ModeloDoRobo = ehModeloDoRobo(args.modelo) ? args.modelo : 'claude-opus-5-5';
   const mensagens = construirMensagens({
@@ -60,6 +62,7 @@ export async function gerarResposta(args: {
       primeiraMensagem: args.historico.length === 0,
       agenda: args.agenda,
       siteDeExemplo: args.siteDeExemplo,
+      orcamento: args.canal === 'instagram' ? undefined : args.orcamento,
     }),
     historico: args.historico,
     seguimento: args.seguimento,
@@ -106,6 +109,17 @@ export async function gerarResposta(args: {
               ...r.site_de_exemplo,
               nome_do_negocio: r.site_de_exemplo.nome_do_negocio.trim().slice(0, 80),
               cidade: r.site_de_exemplo.cidade?.trim().slice(0, 60) || null,
+            }
+          : null,
+        orcamento: r.orcamento
+          ? {
+              ...r.orcamento,
+              pecas: r.orcamento.pecas.slice(0, 30),
+              fora_da_tabela: r.orcamento.fora_da_tabela
+                .map((f) => f.trim().slice(0, 120))
+                .filter(Boolean)
+                .slice(0, 10),
+              duvidas: r.orcamento.duvidas?.trim().slice(0, 300) || null,
             }
           : null,
       },

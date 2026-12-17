@@ -176,6 +176,7 @@ em `supabase/README.md`.)
 | `contact_events` | Uma linha por contacto feito, com o desfecho e a hora. O histórico de esforço |
 | `support_requests` | Pedidos dos clientes que já pagam: o que pediram, a que serviço diz respeito, o prazo e quando ficou feito |
 | `client_payments` | O estado de pagamento de cada mês, por cliente: valor congelado, moeda e se está pago |
+| `cnpj_fichas` | Fichas da Receita (BrasilAPI) dos leads da Base CNPJ, pedidas ao abrir a ficha e guardadas (sem CPFs) |
 
 Vista `monthly_site_report` agrega visitas e cliques por site e por mês
 (`security_invoker = on`, portanto respeita a RLS).
@@ -1057,6 +1058,71 @@ gerar → pré-visualizar → PDF → mandar ao dono → publicar → editar.
       etapa e leva ao cartão. As conversas de teste (`teste = true`) aparecem nos dois sítios com o
       selo «TESTE», para não se confundirem com clientes.
 
+### O QUE FALTA FAZER — RESUMO (atualizado 17/12/2026)
+
+Lista curta e completa de TUDO o que está pendente. O detalhe de cada item está nas listas
+mais abaixo («TAREFAS PENDENTES DO BRUNO» e «PLANEAMENTO DO DONO»). Quando o Bruno
+perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-o AQUI e lá.
+
+**Do Bruno (só ele pode fazer)**
+1. Modelos de site novos, um por ramo — ele faz; depois ligam-se às propostas e ao robô.
+2. Quando chegarmos ao LinkedIn: testar a porta 25 da VPS, escolher o domínio e a caixa de
+   e-mail para prospeção, decidir se ativa o mês grátis do Sales Navigator.
+
+**Do planeamento (por esta ordem)**
+1. ~~Orçamento automático pela IA~~ FEITO (17/12) — rascunho por conversa para o Bruno
+   aprovar; ver «Preços na IA» no planeamento.
+2. Site de exemplo personalizado — acabar: procurar no Google Maps (dentro do grátis) quem
+   não está na base, para o exemplo sair com os dados reais; mostrar as visitas ao exemplo
+   no painel da conversa.
+3. Modelos de site melhores por segmento — fotos ilustrativas sem Maps, fotos do Maps com
+   Maps; o robô mostra o modelo e pergunta se quer um com os dados dela.
+4. Aproveitar o que já se paga — PESQUISA FEITA (17/12), relatório em
+   `docs/aproveitar-o-que-tenho.md`. A VPS está a <25 % (CPU média 1,3 %, memória máx.
+   1,4/4 GB, disco ~9/50 GB). Fazer primeiro: (1) ativar o DOMÍNIO GRÁTIS do plano da VPS
+   (está «por configurar» na conta Hostinger) e guardá-lo para a prospeção por e-mail — o
+   Bruno escolhe o nome; (2) Uptime Kuma na VPS com aviso no WhatsApp; (3) cópia diária do
+   Supabase para a VPS; (4) n8n na VPS para tarefas agendadas e relatório diário no
+   WhatsApp; (5) testar a porta 25 → verificador de e-mails. Falta o Bruno aprovar.
+5. Fluxo de mensagens — o funil de conversa completo: treinar a IA para conduzir do início
+   ao fecho; afinar textos e tom.
+6. Refazer todos os modelos de site, um por ramo (o Bruno faz; nós ligamos ao robô).
+7. ~~Base CNPJ, extras: selo «fechou» nos leads cujo CNPJ desaparece; ficha com sócios pela
+   BrasilAPI; confirmar se o número tem WhatsApp (Evolution, em lotes pequenos); cruzar com
+   o Google Maps dentro do grátis.~~ FEITO (17/12) — ver «Base CNPJ do Brasil» no planeamento.
+8. Sites de várias páginas para clientes maiores («Fase 3» do editor).
+9. Refazer a apresentação do sistema em vídeo, quando estiver tudo a funcionar (modelo em
+   `docs/modelos/apresentacao-em-video.html`).
+10. Robô fechar sozinho os sites simples — só quando o Bruno disser que confia.
+11. ÚLTIMO: busca em massa de e-mails pelo LinkedIn (inspiração snov.io), a pensar também
+    em vender como assinatura.
+12. FIM DA LISTA, junto com o 11: extensão do Chrome «Guardar na VaiDesign»; um contacto =
+    uma ficha (todos os canais); caixa única de respostas com a origem de cada contacto e
+    relatório por origem; saúde do e-mail (SPF/DKIM/DMARC, listas negras, validação,
+    devoluções); campanhas com os nossos leads (filtros, cadência multicanal, limites).
+
+**Regras que valem para tudo:** nada sai para clientes (mensagens, e-mails, propostas,
+pagamentos) sem autorização do Bruno; chaves nunca pelo chat; Google Maps sempre dentro do
+grátis do mês; nada automático no LinkedIn; primeira mensagem no Instagram sempre manual.
+
+### AUTORIZAÇÃO PERMANENTE DO DONO: CONVERSAS NOVAS (17/12/2026)
+
+O Bruno deu liberdade para, SEMPRE que fizer sentido, abrir conversas novas do Claude Code
+(sessões na nuvem, `create_session`) e mandar-lhes as tarefas do planeamento, e depois
+acompanhar, ler e continuar qualquer conversa dele. Não é preciso pedir licença para abrir
+uma. Cada conversa nova recebe uma instrução autónoma: ler este PROJETO.md, fazer o item X,
+seguir as regras daqui (verificações antes de commit, commits como nas outras etapas) e
+atualizar este ficheiro. As regras de segurança mantêm-se em todas: nada de mensagens a
+clientes, e-mails ou pagamentos sem autorização; chaves nunca pelo chat; fechos de venda
+passam sempre pelo Bruno.
+
+Para acompanhar: `list_sessions` (mine: true) mostra todas as conversas do Bruno e o estado
+(a trabalhar / à espera dele / terminada / falhou); `get_session` dá o detalhe; o que cada
+uma fez fica nos commits e neste ficheiro. Conversas abertas a trabalhar em tarefas:
+- «Orçamento automático pela IA» — session_01TqhyUqKvKa88USRyLtfKh2 — TERMINADA (17/12).
+- «Aproveitar ao máximo o que já tenho» — session_01TqhyUqxYE6aabzbhdJiWDG (aberta a 17/12, pesquisa).
+- «Base CNPJ: extras» — session_01TqhyUuCD5w9MKLMPeE775x (aberta a 17/12; TERMINADA a 17/12).
+
 ### TAREFAS PENDENTES DO BRUNO (o que só ele pode fazer)
 
 Quando o Bruno perguntar «o que eu tenho de fazer» / «as minhas tarefas», responde-se com
@@ -1185,11 +1251,15 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
       - Mudar os ramos da importação NÃO baixa ficheiros a mais: o importador baixa sempre a
         Receita inteira (~4 h) e filtra; só é preciso nova importação («Importar agora»).
 - [x] **Base CNPJ: estados próprios do Agro, limite 3 milhões** — FEITO (17/12), pedido do dono:
-      - `cnpj_config.ufs_por_segmento` (migração 0069): ramos com estados próprios; os outros
+      - `cnpj_config.ufs_por_segmento` (migração 0071): ramos com estados próprios; os outros
         usam `ufs`. Agro = SP, MG, PR, GO, MT, MS, RS («obrigatório ter São Paulo»); os outros
         ramos ficam em SP, RJ e MG. O importador filtra por regras (CNAE, UF).
       - Muda-se por SQL (o formulário só mostra o aviso «usa os seus próprios estados»).
       - Limite subido para 3.000.000 (VPS: 50 GB de disco, ~9 GB usados; 3 M ≈ 4 GB).
+      - Atualização automática de 2 em 2 meses (`MESES_ENTRE_ATUALIZACOES` no cnpj.py): só
+        importa sozinho quando a pasta da Receita está 2+ meses à frente da base.
+        «Importar agora» continua a importar na hora.
+      - Etiqueta de origem dos leads da Receita: «RF» (era «Receita Federal»).
 - [ ] **Modelos de site novos por ramo** — feitos pelo Bruno; depois ligam-se às propostas e
       ao robô.
 - [ ] **(Para a busca de e-mails no LinkedIn — último item do planeamento)** quando lá
@@ -1269,8 +1339,76 @@ anteriores; ir marcando [x] à medida que se faz.
 - [ ] **Modelos de site melhores por segmento** — encontrar bons modelos; fotos ilustrativas
       quando não há Maps, as fotos do Maps quando há. Mostrar primeiro o modelo e depois
       perguntar se a pessoa quer que se monte um já com os dados dela.
-- [ ] **Preços na IA** — valores pré-definidos no robô; se for algo personalizado/diferente,
+- [x] **Preços na IA** — valores pré-definidos no robô; se for algo personalizado/diferente,
       a IA faz um orçamento que sai em minutos e o manda pelo WhatsApp.
+      FEITO: preços fixos do site e do combo no robô (`robo-prompt.ts`) e, a 17/12/2026, o
+      orçamento automático (migração 0070 — ver «Como ficou» no fim deste item). TABELA DECIDIDA PELO DONO (17/12/2026), PT / BR:
+        site base 87 € / R$ 297 · site + perfil Google 135 € / R$ 397 (estes dois intocáveis)
+        página extra 10 € / R$ 27 · cardápio + pedido WhatsApp 20 € / R$ 47
+        site em 2 línguas 15 € / R$ 35 · formulário de orçamento/pedido 10 € / R$ 27
+        logótipo simples 15 € / R$ 35 · agendamento online 29 € / R$ 67
+        galeria/portfólio 15 € / R$ 35 · blog 29 € / R$ 67
+        catálogo até 30 produtos (encomenda pelo WhatsApp) 69 € / R$ 137
+        loja online com pagamento até 50 produtos 197 € / R$ 417
+        alteração pequena depois de entregue 10 € / R$ 20 · manutenção 15 €/mês / R$ 35/mês
+        domínio ao preço de custo; botões das redes sociais grátis.
+      REGRAS: DESCONTO só se a pessoa insistir no preço — até 10%, uma vez; vale também para
+      o site base e o combo (decisão do dono, 17/12). Teto: acima de 350 € / R$ 1.000 passa pelo Bruno; loja > 50 produtos,
+      sistema à medida, integrações ou peça fora da tabela → Bruno.
+      COMO (desenho aceite pelo dono): a IA NÃO inventa valores — só identifica as peças
+      pedidas (saída estruturada: [{peca, quantidade}] + «tenho dúvidas»); o código soma com a
+      tabela do país; o orçamento sai como proposta `/p/<código>` (linhas + total + validade
+      + Aceitar). Por omissão fica À ESPERA DE APROVAÇÃO do Bruno no painel (lead quente →
+      «Aprovar e enviar»); modo automático opcional, como na agenda.
+      DECISÃO DO DONO (17/12): NO INÍCIO TODOS OS FECHOS PASSAM POR ELE. Quando a pessoa quer
+      fechar, pede a proposta ou o orçamento, o robô NÃO manda nada sozinho: deixa o
+      orçamento em rascunho, marca passar_a_humano + lead_quente e o Bruno recebe o aviso no
+      WhatsApp (já existe: `textoDoAviso`, para `whatsapp_robo.avisar_numero`, que está
+      configurado com um número de Portugal). O automático só se liga quando ele disser. Tabela editável no
+      painel (Disparos → Robô ou ecrã próprio), com estes valores por omissão.
+      COMO FICOU (17/12/2026, migração 0070):
+      · Ficheiro `0070_orcamento_automatico.sql`; no histórico do Supabase ficou registada como
+        `0069_orcamento_automatico` (aplicada antes de a 0069 da CNPJ chegar ao main). Mesmo SQL.
+      · REGRAS em `src/lib/orcamentos/tabela.ts` (sem rede nem base, testadas em
+        `tabela.test.ts` e `conversa.test.ts`): `PECAS` com os valores do dono em cêntimos;
+        `calcularOrcamento` junta repetidos, o combo ganha ao site, um extra sem site leva o
+        site base (com nota), quantidade só em página extra e alteração (1–20), manutenção é
+        mensal e fica fora do total, domínio sem preço («à parte»), redes sociais grátis.
+        Desconto só com `desconto_pedido` (a pessoa insistiu): até 10% do pagamento único,
+        arredondado para BAIXO à unidade (87 € → 79 €), uma vez por conversa (um segundo
+        pedido vai para o Bruno). PASSA PELO BRUNO (`paraOBruno`): total depois do desconto
+        acima do teto (350 € / R$ 1.000), loja > 50 ou catálogo > 30 produtos, peça fora da
+        tabela, dúvidas da IA, nenhuma peça. ASSUMIDO por mim (confirmar com o Bruno): catálogo
+        e loja contam como extras por cima do site base.
+      · IA: `RespostaDoRobo.orcamento` (peças do enum `IDS_DAS_PECAS` + quantidade, produtos,
+        fora_da_tabela, duvidas, desconto_pedido) — sem valores. Regra `regraDoOrcamento` no
+        contexto, só no WhatsApp (não no Instagram).
+      · MOTOR (`api/whatsapp/motor`): `whatsapp_robo_orcamento_regras` (tabela, desconto,
+        teto, modo, se já teve desconto) → soma no código → `whatsapp_robo_gravar_orcamento`
+        grava a proposta (plano `orcamento`, `linhas`, `desconto`, `mensal`, `para_o_bruno`,
+        origem `robo`). UM rascunho do robô por conversa: o novo substitui o anterior.
+        Com aprovação (OMISSÃO, decisão do dono) fica `rascunho`, a conversa é forçada a
+        passar_a_humano + lead_quente, o motivo leva «Orçamento X € em rascunho» e o aviso
+        ao Bruno (`textoDoAviso` com `orcamento`) aponta para a página do lead quente.
+      · MODO AUTOMÁTICO (`whatsapp_robo.orcamento_automatico`, DESLIGADO por omissão): o robô
+        escreve {orcamento} e o sistema troca pelo link `/p/<código>` — só se nada obrigar a
+        passar pelo Bruno; senão fica rascunho e o balão diz que o Bruno o manda
+        (`baloesComOrcamento`).
+      · PAINEL: na página do lead quente, «🧾 Orçamento do robô — à espera de aprovação»
+        (`quentes/[numero]/orcamento.tsx`): linhas editáveis (preço, quantidade, tirar),
+        desconto, negócio, nome, ideias e os avisos; «Aprovar e enviar pelo WhatsApp» grava e
+        manda o link pela conversa (como a proposta de um clique; a validade de 15 dias conta
+        a partir daí), «Guardar alterações», «Descartar». Totais sempre recalculados no
+        servidor (`decidirOrcamento`). TABELA EDITÁVEL em `/painel/disparos/precos` (link no
+        ecrã do Robô; grava só o dono, `guardarPrecos`): preço por peça PT/BR (vazio = omissão),
+        desconto máximo (0–10%), tetos e o interruptor do modo automático; gravada em
+        `whatsapp_robo.orcamento_precos` (jsonb em cêntimos). O teste do robô no painel mostra
+        o orçamento que sairia, sem gravar nada.
+      · PÁGINA PÚBLICA `/p/<código>`: «O seu orçamento» com as linhas, desconto, total e
+        mensalidade. Um RASCUNHO nunca é público: `proposta_publica` e `proposta_aceitar`
+        ignoram-no (verificado na base).
+      · NÃO TESTADO com uma conversa real no WhatsApp (nada foi enviado a clientes): só a soma,
+        as funções da base (numa transação desfeita) e o build.
 - [x] **Ligar a IA do WhatsApp ao site e ao Instagram** — um só robô nos canais. Instagram:
       ver em baixo. SITE (06/12, migração 0057): quem preenche o formulário em
       vaidesign.net/contacto (ou /br/contacto) com um TELEMÓVEL (`numeroDoFormulario`,
@@ -1293,6 +1431,17 @@ anteriores; ir marcando [x] à medida que se faz.
       apagar o texto antes de mandar, não é reconhecida (alternativa: «responder a todos»).
 - [ ] **Usar tudo o que dá para fazer com o servidor/rede contratado** (a Hostinger/Evolution;
       confirmar com o Bruno a que «rede» se refere) — outras formas de o aproveitar.
+      PESQUISA FEITA (17/12/2026, só leitura): `docs/aproveitar-o-que-tenho.md`. Dados reais:
+      KVM 1 a R$ 815,88/ano (renova sozinho a 12/11/2027; KVM 2 custa só +R$ 18/ano);
+      CPU média 1,3 % (pico 14 % na importação), memória máx. 1,4 de 4 GB, disco ~9 de 50 GB,
+      tráfego 33 GB de 4 TB; backups semanais da Hostinger a funcionar; sem snapshot. A conta
+      Hostinger NÃO tem alojamento nem caixas de e-mail — só a VPS e um domínio grátis por
+      ativar. Supabase: 86 de 500 MB, Storage 1 MB. vaidesign.net e vectobyte.com com DNS na
+      Cloudflare (e-mail recebido pelo Email Routing; SPF e DMARC p=none). Recomendado, por
+      ordem: domínio grátis para prospeção, Uptime Kuma, cópia diária do Supabase, n8n,
+      teste da porta 25. Depois: mais chips de WhatsApp, análise dos sites dos leads (vender
+      renovações), rever o firewall da Hostinger, limpar o histórico do pg_cron. NÃO
+      recomendado: servidor de e-mail próprio na VPS; IA local (1 CPU é pouco).
 - [x] **Proposta com um clique (08/12, migração 0059)** — na página de um lead quente
       (`/painel/disparos/quentes/[numero]`, secção «Proposta»): plano (só o site / site +
       Google / personalizado), preço do país (vazio = 87 € / 135 €; R$ 297 / R$ 397), exemplo
@@ -1332,8 +1481,14 @@ anteriores; ir marcando [x] à medida que se faz.
       parte; alterações cobradas à parte conforme o pedido; sem mensalidade (manutenção fixa
       só se a pessoa quiser, à parte). Loja/catálogo/grande = proposta do Bruno, com
       videochamada.
+- [ ] **Refazer a apresentação do sistema em vídeo** — quando estiver tudo a funcionar. O
+      dono gostou do formato da primeira (artifact «Sistema de Prospecção VaiDesign», tour
+      de 28 min com capítulos), desativada a 16/12 a pedido dele. O modelo da página está
+      em `docs/modelos/apresentacao-em-video.html` (instruções no topo: cortar o vídeo em
+      partes de ~95 s, preencher PARTES e CAPS, publicar com poster e vídeos).
 - [ ] **Robô fechar sozinho os sites simples** — plano futuro, quando o Bruno ganhar
-      confiança. Por agora todo o fecho passa por ele.
+      confiança. Por agora todo o fecho passa por ele. O interruptor já existe: «Modo automático» em
+      Disparos → Preços (0070), desligado.
 - [x] **Reuniões por videochamada com o Google Agenda** — FEITO do nosso lado (10/12,
       migrações 0062 e 0063); falta o Bruno criar a credencial Google (ver as tarefas dele).
       Menu «Vender → Agenda (videochamadas)» (`/painel/agenda`, área `whatsapp`; ligar e
@@ -1387,8 +1542,37 @@ anteriores; ir marcando [x] à medida que se faz.
         0–100 com motivos (`src/lib/cnpj/nota.ts`), «Trazer para os leads» (businesses com
         google_place_id «cnpj:<número>», categoria do ramo, país BR, email_origem «cnpj»),
         filtros da importação, «Importar agora» e os passos para ligar a VPS.
-      - Por fazer mais tarde: selo «fechou» nos leads cujo CNPJ desaparece; sócios/ficha pela
-        BrasilAPI; confirmar WhatsApp pela Evolution; cruzar com o Maps dentro do grátis.
+      - EXTRAS — FEITOS (17/12/2026), migração 0069, ecrã novo `/painel/cnpj/leads` («Leads da
+        Receita», ligado da Base CNPJ) onde se marcam os leads que se vão trabalhar:
+        · Selo «fechou» (`businesses.cnpj_fechou_em`): lead da Receita cujo CNPJ deixou de
+          aparecer na importação ativa (que só traz ATIVAS). Confere-se sozinho uma vez por
+          importação nova ao abrir a Base CNPJ ou os Leads da Receita
+          (`cnpj_config.selo_conferido_importacao`), e há «Conferir agora». Só julga quem os
+          filtros da importação cobrem (UF e ramo): quem saiu dos filtros fica sem selo. Não
+          apaga nada; sai sozinho se a empresa voltar a aparecer. A ficha da BrasilAPI também o
+          põe (situação ≠ ATIVA) ou tira (ATIVA). Regra em `src/lib/cnpj/selo.ts` (testada).
+          Aparece na lista de Leads, nos Leads da Receita e na ficha.
+        · Ficha da Receita na ficha do lead (secção «Receita Federal»): pedida à BrasilAPI SÓ
+          quando se abre a ficha (dentro de um Suspense) e guardada em `cnpj_fichas` — não se
+          repete. Situação, razão social, natureza, porte, capital, CNAE principal e
+          secundários, morada, telefones, e-mail e SÓCIOS (nome, qualificação, desde, faixa
+          etária). Não se guarda o CPF mascarado dos sócios nem o CPF do fim da razão social
+          dos MEI (`src/lib/cnpj/brasilapi.ts`, testado).
+        · WhatsApp pela Evolution: SÓ pergunta se o número existe (`/chat/whatsappNumbers`),
+          nunca manda nada. Ritmo (`src/lib/cnpj/ritmo.ts`, testado): 10 por lote, um número de
+          cada vez com 2–5 s de pausa irregular, 5 min entre lotes, máximo 50 por 24 h (contado
+          pelo `whatsapp_conferido_em` gravado); pára se a Evolution falhar duas vezes
+          seguidas. Usa um chip ligado e não travado (de preferência BR). Grava
+          `whatsapp_existe` e `whatsapp_numero` (o número como o WhatsApp o conhece).
+        · Google Maps, só nos escolhidos (até 10 de cada vez): procura por texto «só ID» (nome,
+          cidade, UF; escalão IDs Only, sem custo) e depois os detalhes do lugar (Enterprise),
+          que passam pelo travão `src/lib/places/gratis.ts` — tipo novo «detalhes», 1.000/mês,
+          contado por `businesses.maps_detalhes_em`. Só se aceita o lugar se bater certo
+          (telefone igual, ou nome e cidade); senão conta como «invisível». Sinal
+          (`maps_sinal`): quente (sem site e ≥ 20 avaliações), perfil fraco, só redes
+          (Instagram/Facebook/Linktree…), já tem site, invisível no Google. Telefone do Maps
+          diferente aparece na ficha como o que se deve usar. Regras em `src/lib/cnpj/maps.ts`
+          (testadas). O sinal NÃO mexe no score nem nos campos do lead.
       Decisões originais (04/12/2026):
       - NÃO guardar o Brasil inteiro: só a «base-alvo» numa tabela leve no Supabase que já
         existe (plano gratuito, 500 MB no total; ~1 milhão de empresas ≈ 250–300 MB). Colunas:

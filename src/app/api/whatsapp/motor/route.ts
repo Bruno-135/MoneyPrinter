@@ -14,6 +14,17 @@ import {
 import { buildContent, templateFor } from '@/lib/sites/content';
 import { themeForBusiness } from '@/lib/sites/theme';
 import type { Database } from '@/types/database.types';
+import { codigoDaProposta } from '@/lib/propostas/codigo';
+import { ramoDeExemplo } from '@/lib/propostas/proposta';
+import { calcularOrcamento, resumoDoOrcamento, type Orcamento } from '@/lib/orcamentos/tabela';
+import {
+  baloesComOrcamento,
+  motivoDoOrcamento,
+  paraAProposta,
+  podeSairSozinho,
+  regrasDaBase,
+  textoParaOBruno,
+} from '@/lib/orcamentos/conversa';
 import {
   textoDoAviso,
   type RespostaDoRobo,
@@ -172,6 +183,7 @@ async function responderComORobo(
   const feitas = await Promise.all(
     (data ?? []).map(async (c) => {
       const ctx = c.contexto as unknown as ContextoDoRobo;
+      const regras = await regrasDoOrcamento(db, token, c.conversa_id);
       const gerada = await gerarResposta({
         modelo: ctx.robo.modelo,
         configuracao: ctx.robo,
@@ -183,6 +195,7 @@ async function responderComORobo(
         pedidoDoSite: ctx.pedido ?? null,
         agenda: Boolean(ctx.agenda),
         siteDeExemplo: true,
+        orcamento: regras ? { automatico: regras.automatico } : undefined,
       });
 
       if (!gerada.ok) {
@@ -198,7 +211,22 @@ async function responderComORobo(
         return false;
       }
 
-      const r = gerada.resposta;
+      const r = { ...gerada.resposta };
+      // Orçamento (0070): a IA disse as peças; o código soma e grava a proposta.
+      // Com aprovação (omissão), fica em rascunho e a conversa passa ao Bruno.
+      const orc = r.orcamento && regras ? await gravarOrcamento(db, token, c.conversa_id, regras, r.orcamento) : null;
+      if (r.orcamento && !orc?.enviado) {
+        r.passar_a_humano = true;
+        r.lead_quente = true;
+        r.motivo = orc
+          ? motivoDoOrcamento(r.motivo, orc.orcamento)
+          : `${r.motivo} · Pediu orçamento (o rascunho não foi gravado)`.slice(0, 300);
+      }
+      r.mensagens = baloesComOrcamento(
+        r.mensagens,
+        orc?.enviado ? orc.link : null,
+        c.pais === 'BR' ? 'BR' : 'PT',
+      );
       // {site} → o site de exemplo montado agora para esta pessoa (0067). Se o robô
       // preencheu os dados mas esqueceu o marcador, o link vai num balão à parte.
       const comSite =
@@ -256,6 +284,7 @@ async function responderComORobo(
             motivo: r.motivo,
             humano: r.passar_a_humano,
             site: publicEnv.NEXT_PUBLIC_SITE_URL,
+            orcamento: orc && !orc.enviado ? resumoDoOrcamento(orc.orcamento) : null,
           }),
         );
       }
@@ -263,6 +292,63 @@ async function responderComORobo(
     }),
   );
   return feitas.filter(Boolean).length;
+}
+
+type RegrasDaConversa = NonNullable<Awaited<ReturnType<typeof regrasDoOrcamento>>>;
+
+/** As regras do orçamento desta conversa (tabela do país, desconto, teto, modo). */
+async function regrasDoOrcamento(
+  db: Awaited<ReturnType<typeof createClient>>,
+  token: string,
+  conversa: string,
+) {
+  const { data, error } = await db.rpc('whatsapp_robo_orcamento_regras', {
+    p_token: token,
+    p_conversa: conversa,
+  });
+  const linha = data?.[0];
+  if (error || !linha) {
+    if (error) console.error('orçamento: a base não deu as regras', error.message);
+    return null;
+  }
+  return { ...linha, regras: regrasDaBase(linha) };
+}
+
+/**
+ * Soma o orçamento com a tabela do país e grava-o como proposta. Só sai
+ * sozinho no modo automático e quando nada obriga a passar pelo Bruno; senão
+ * fica em rascunho, ligado à conversa, à espera de «Aprovar e enviar».
+ */
+async function gravarOrcamento(
+  db: Awaited<ReturnType<typeof createClient>>,
+  token: string,
+  conversa: string,
+  regras: RegrasDaConversa,
+  pedido: NonNullable<RespostaDoRobo['orcamento']>,
+): Promise<{ orcamento: Orcamento; enviado: boolean; link: string } | null> {
+  const orcamento = calcularOrcamento(pedido, regras.regras);
+  const enviar = podeSairSozinho(orcamento, regras.automatico);
+  const valores = paraAProposta(orcamento);
+  const { data: codigo, error } = await db.rpc('whatsapp_robo_gravar_orcamento', {
+    p_token: token,
+    p_conversa: conversa,
+    p_codigo: codigoDaProposta(),
+    p_negocio: regras.negocio ?? '',
+    p_nome: regras.nome ?? '',
+    p_ramo: ramoDeExemplo(regras.ramo),
+    p_linhas: valores.linhas as never,
+    p_preco: valores.preco,
+    p_desconto: valores.desconto,
+    p_mensal: valores.mensal,
+    p_para_o_bruno: textoParaOBruno(orcamento),
+    p_enviar: enviar,
+  });
+  if (error || !codigo) {
+    if (error) console.error('orçamento: não foi gravado', error.message);
+    return null;
+  }
+  const link = `${publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, '')}/p/${codigo}`;
+  return { orcamento, enviado: enviar, link };
 }
 
 type Negocio = Database['public']['Tables']['businesses']['Row'];

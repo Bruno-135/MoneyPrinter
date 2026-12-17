@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import type { Route } from 'next';
 import type { Database } from '@/types/database.types';
 import { createClient } from '@/lib/supabase/server';
-import { exigirAcesso } from '@/lib/equipa/quem-sou';
+import { exigirAcesso, exigirSerDono } from '@/lib/equipa/quem-sou';
 import { publicEnv } from '@/lib/env';
 import { randomBytes } from 'node:crypto';
 import {
@@ -23,6 +23,23 @@ import { MARCADOR_DO_SITE, trocarMarcador } from '@/lib/agenda/marcador';
 import { ehModeloDoRobo, type RespostaDoRobo } from '@/lib/whatsapp/robo-prompt';
 import { ETAPA_PARA_FUNIL, ehEtapaDoLead } from '@/lib/whatsapp/etapas';
 import { setStage } from '@/lib/deals/repository';
+import { codigoDaProposta } from '@/lib/propostas/codigo';
+import {
+  DESCONTO_MAXIMO,
+  PECAS,
+  PRECO_MAXIMO,
+  TETO_POR_OMISSAO,
+  calcularOrcamento,
+  lerLinhas,
+  linha,
+  somar,
+} from '@/lib/orcamentos/tabela';
+import {
+  baloesComOrcamento,
+  linhasEmTexto,
+  podeSairSozinho,
+  regrasDaBase,
+} from '@/lib/orcamentos/conversa';
 import {
   ehPlano,
   ehRamoDeExemplo,
@@ -516,7 +533,9 @@ export async function guardarRobo(form: FormData): Promise<void> {
   redirect(`${CAMINHO}/robo?gravado=1` as Route);
 }
 
-export type RespostaDoTeste = { ok: true; resposta: RespostaDoRobo } | { ok: false; erro: string };
+export type RespostaDoTeste =
+  | { ok: true; resposta: RespostaDoRobo; orcamento?: string[] }
+  | { ok: false; erro: string };
 
 /**
  * O teste do robô no painel: a mesma IA, a mesma configuração GRAVADA, sem
@@ -550,8 +569,23 @@ export async function testarRobo(
     historico: limpo,
     seguimento: false,
     siteDeExemplo: true,
+    orcamento: { automatico: robo?.orcamento_automatico ?? false },
   });
   if (!r.ok) return { ok: false, erro: r.erro };
+  // O orçamento calcula-se como no motor, mas não se grava nada.
+  const orcamento = r.resposta.orcamento
+    ? calcularOrcamento(
+        r.resposta.orcamento,
+        regrasDaBase({
+          pais,
+          precos: robo?.orcamento_precos ?? {},
+          desconto: robo?.orcamento_desconto ?? DESCONTO_MAXIMO,
+          teto: pais === 'BR' ? (robo?.orcamento_teto_br ?? 0) : (robo?.orcamento_teto_pt ?? 0),
+          ja_teve_desconto: false,
+        }),
+      )
+    : null;
+  const automatico = Boolean(orcamento && podeSairSozinho(orcamento, robo?.orcamento_automatico ?? false));
   // No teste não se monta nada: o {site} mostra o exemplo do segmento.
   const pedido = r.resposta.site_de_exemplo;
   const mensagens = trocarMarcador(
@@ -559,7 +593,25 @@ export async function testarRobo(
     MARCADOR_DO_SITE,
     pedido ? new URL(`/exemplos/${pedido.segmento}`, publicEnv.NEXT_PUBLIC_SITE_URL).toString() : null,
   );
-  return { ok: true, resposta: { ...r.resposta, mensagens } };
+  return {
+    ok: true,
+    resposta: {
+      ...r.resposta,
+      mensagens: baloesComOrcamento(
+        mensagens,
+        automatico ? new URL('/p/exemplo', publicEnv.NEXT_PUBLIC_SITE_URL).toString() : null,
+        pais,
+      ),
+    },
+    orcamento: orcamento
+      ? [
+          automatico ? 'Sairia sozinho (modo automático).' : 'Ficaria em rascunho para o Bruno aprovar.',
+          ...linhasEmTexto(orcamento),
+          ...orcamento.paraOBruno.map((m) => `Para o Bruno: ${m}`),
+          ...orcamento.notas,
+        ]
+      : undefined,
+  };
 }
 
 export async function mudarConversa(form: FormData): Promise<void> {
@@ -744,11 +796,6 @@ export async function guardarLead(form: FormData): Promise<void> {
 // Proposta com um clique e pós-venda (migração 0059)
 // ---------------------------------------------------------------------------
 
-function codigoDaProposta(): string {
-  const letras = 'abcdefghijkmnpqrstuvwxyz23456789';
-  return Array.from(randomBytes(10), (b) => letras[b % letras.length]).join('');
-}
-
 /**
  * Cria a proposta de um lead quente e, se pedido, manda o link pela conversa
  * do WhatsApp (pelo mesmo chip). Mandar pela mão do painel é o Bruno a falar:
@@ -789,58 +836,205 @@ export async function criarProposta(form: FormData): Promise<void> {
   const link = `${publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, '')}/p/${codigo}`;
 
   if (texto(form, 'enviar') === 'sim') {
-    const { data: ultima } = await db
-      .from('whatsapp_mensagens')
-      .select('chip_id, business_id, owner_id')
-      .eq('numero', numero)
-      .order('enviada_em', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    const { data: chip } = ultima
-      ? await db.from('whatsapp_chips').select('instancia').eq('id', ultima.chip_id).maybeSingle()
-      : { data: null };
-    if (!ultima || !chip) voltarComErro('Proposta criada, mas esta conversa não tem chip para enviar. Copie o link.', volta);
-    const mensagem = textoDoEnvio({ nome, negocio, link, pais });
-    const enviado = await enviarTexto(chip!.instancia, numero, mensagem, 1200);
-    if (!enviado.ok) voltarComErro(`Proposta criada, mas não saiu pelo WhatsApp: ${enviado.erro}`, volta);
-    await db.from('whatsapp_mensagens').insert({
-      owner_id: ultima!.owner_id,
-      chip_id: ultima!.chip_id,
-      numero,
-      business_id: ultima!.business_id,
-      de_mim: true,
-      texto: mensagem,
-      mensagem_id: enviado.ok ? enviado.dados.id : null,
-      lida: true,
-      origem: 'painel',
-    });
-    await db
-      .from('propostas')
-      .update({ estado: 'enviada', enviada_em: new Date().toISOString() })
-      .eq('codigo', codigo)
-      .eq('estado', 'criada');
-    const { data: conversa } = await db
-      .from('whatsapp_conversas')
-      .select('id, etapa, business_id, humano_desde')
-      .eq('numero', numero)
-      .maybeSingle();
-    if (conversa) {
-      const mudaEtapa = conversa.etapa === 'novo' || conversa.etapa === 'em_andamento';
-      await db
-        .from('whatsapp_conversas')
-        .update({
-          humano_desde: conversa.humano_desde ?? new Date().toISOString(),
-          responder_em: null,
-          seguimento_em: null,
-          ...(mudaEtapa ? { etapa: 'negociando', etapa_em: new Date().toISOString() } : {}),
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', conversa.id);
-      if (conversa.business_id) await setStage(db, conversa.business_id, 'proposal_sent');
-    }
+    await enviarPropostaPelaConversa(db, { numero, codigo, nome, negocio, pais, link, volta });
   }
   revalidatePath(volta);
   redirect(`${volta}?proposta=${codigo}` as Route);
+}
+
+/**
+ * Manda o link da proposta pela conversa (o mesmo chip), marca-a enviada e
+ * passa a conversa ao Bruno: é ele a falar, o robô cala-se. A conversa passa a
+ * «Negociando» e o funil a «proposta enviada».
+ */
+async function enviarPropostaPelaConversa(
+  db: Awaited<ReturnType<typeof createClient>>,
+  args: {
+    numero: string;
+    codigo: string;
+    nome: string | null;
+    negocio: string;
+    pais: PaisDaProposta;
+    link: string;
+    volta: string;
+  },
+): Promise<void> {
+  const { numero, codigo, nome, negocio, pais, link, volta } = args;
+  const { data: ultima } = await db
+    .from('whatsapp_mensagens')
+    .select('chip_id, business_id, owner_id')
+    .eq('numero', numero)
+    .order('enviada_em', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { data: chip } = ultima
+    ? await db.from('whatsapp_chips').select('instancia').eq('id', ultima.chip_id).maybeSingle()
+    : { data: null };
+  if (!ultima || !chip)
+    voltarComErro('A proposta está gravada, mas esta conversa não tem chip para enviar. Copie o link.', volta);
+  const mensagem = textoDoEnvio({ nome, negocio, link, pais });
+  const enviado = await enviarTexto(chip!.instancia, numero, mensagem, 1200);
+  if (!enviado.ok) voltarComErro(`A proposta está gravada, mas não saiu pelo WhatsApp: ${enviado.erro}`, volta);
+  await db.from('whatsapp_mensagens').insert({
+    owner_id: ultima!.owner_id,
+    chip_id: ultima!.chip_id,
+    numero,
+    business_id: ultima!.business_id,
+    de_mim: true,
+    texto: mensagem,
+    mensagem_id: enviado.ok ? enviado.dados.id : null,
+    lida: true,
+    origem: 'painel',
+  });
+  await db
+    .from('propostas')
+    .update({ estado: 'enviada', enviada_em: new Date().toISOString() })
+    .eq('codigo', codigo)
+    .in('estado', ['criada', 'rascunho']);
+  const { data: conversa } = await db
+    .from('whatsapp_conversas')
+    .select('id, etapa, business_id, humano_desde')
+    .eq('numero', numero)
+    .maybeSingle();
+  if (conversa) {
+    const mudaEtapa = conversa.etapa === 'novo' || conversa.etapa === 'em_andamento';
+    await db
+      .from('whatsapp_conversas')
+      .update({
+        humano_desde: conversa.humano_desde ?? new Date().toISOString(),
+        responder_em: null,
+        seguimento_em: null,
+        ...(mudaEtapa ? { etapa: 'negociando', etapa_em: new Date().toISOString() } : {}),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', conversa.id);
+    if (conversa.business_id) await setStage(db, conversa.business_id, 'proposal_sent');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Orçamento automático pela IA (migração 0070)
+// ---------------------------------------------------------------------------
+
+/** Euros/reais escritos à mão («87», «87,50») → cêntimos; null se não for um número. */
+function centimosEscritos(v: string): number | null {
+  const n = Number.parseFloat(v.replace(/\s/g, '').replace(',', '.'));
+  if (!Number.isFinite(n) || n < 0 || n * 100 > PRECO_MAXIMO) return null;
+  return Math.round(n * 100);
+}
+
+/**
+ * O rascunho do orçamento feito pelo robô: «Guardar» grava as mudanças do
+ * Bruno (preços, quantidades, linhas tiradas, desconto); «Aprovar e enviar»
+ * grava e manda o link pela conversa; «Descartar» apaga-o. Os totais são
+ * sempre recalculados aqui a partir das linhas — nunca vêm do formulário.
+ */
+export async function decidirOrcamento(form: FormData): Promise<void> {
+  await exigirAcesso('whatsapp');
+  const numero = texto(form, 'numero');
+  const codigo = texto(form, 'codigo');
+  if (!/^[1-9][0-9]{7,14}$/.test(numero) || !/^[a-z0-9]{8,16}$/.test(codigo)) return;
+  const volta = `${CAMINHO}/quentes/${numero}`;
+  const acao = texto(form, 'acao');
+  const db = await createClient();
+  const { data: p } = await db
+    .from('propostas')
+    .select('codigo, nome, negocio, pais, linhas, desconto')
+    .eq('codigo', codigo)
+    .eq('estado', 'rascunho')
+    .maybeSingle();
+  if (!p) voltarComErro('Este rascunho já não existe (foi enviado ou substituído).', volta);
+
+  if (acao === 'descartar') {
+    await db.from('propostas').delete().eq('codigo', codigo).eq('estado', 'rascunho');
+    revalidatePath(volta);
+    redirect(`${volta}?gravado=1` as Route);
+  }
+
+  const pais: PaisDaProposta = p!.pais === 'BR' ? 'BR' : 'PT';
+  const linhas = lerLinhas(p!.linhas).flatMap((l, i) => {
+    if (texto(form, `tirar_${i}`) === 'sim') return [];
+    const q = Number.parseInt(texto(form, `quantidade_${i}`), 10);
+    const escrito = texto(form, `unitario_${i}`);
+    const unitario = l.unitario == null ? null : escrito ? centimosEscritos(escrito) : l.unitario;
+    if (l.unitario != null && unitario == null) voltarComErro(`O preço de «${l.nome}» não parece certo.`, volta);
+    return [{ ...linha(l.peca, Number.isFinite(q) ? q : l.quantidade, unitario, pais), nome: l.nome }];
+  });
+  if (linhas.length === 0) voltarComErro('O orçamento ficou sem linhas. Use «Descartar».', volta);
+  const descontoEscrito = texto(form, 'desconto');
+  const desconto = descontoEscrito ? centimosEscritos(descontoEscrito) : 0;
+  if (desconto == null) voltarComErro('O desconto não parece certo.', volta);
+  const totais = somar(linhas, desconto!);
+  const negocio = texto(form, 'negocio').slice(0, 120) || p!.negocio;
+  const nome = texto(form, 'nome').slice(0, 120) || null;
+
+  const { error } = await db
+    .from('propostas')
+    .update({
+      negocio,
+      nome,
+      linhas: linhas as never,
+      preco: totais.total / 100,
+      desconto: totais.desconto > 0 ? totais.desconto / 100 : null,
+      mensal: totais.mensal > 0 ? totais.mensal / 100 : null,
+      ideias: texto(form, 'ideias').slice(0, 2000) || null,
+      // A validade conta a partir de quando sai, não de quando o robô a escreveu.
+      valida_ate: new Date(Date.now() + 15 * 86_400_000).toISOString().slice(0, 10),
+    })
+    .eq('codigo', codigo)
+    .eq('estado', 'rascunho');
+  if (error) voltarComErro(`Não foi possível gravar o orçamento: ${error.message}`, volta);
+
+  if (acao === 'enviar') {
+    const link = `${publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, '')}/p/${codigo}`;
+    await enviarPropostaPelaConversa(db, { numero, codigo, nome, negocio, pais, link, volta });
+    revalidatePath(volta);
+    redirect(`${volta}?proposta=${codigo}` as Route);
+  }
+  revalidatePath(volta);
+  redirect(`${volta}?gravado=1` as Route);
+}
+
+/**
+ * A tabela de preços do orçamento, o desconto máximo, os tetos e o modo
+ * automático. Só o dono: são as regras de preço da empresa.
+ */
+export async function guardarPrecos(form: FormData): Promise<void> {
+  await exigirSerDono();
+  const quem = await exigirSerDono();
+  const volta = `${CAMINHO}/precos`;
+  const tabela: Record<'PT' | 'BR', Record<string, number>> = { PT: {}, BR: {} };
+  for (const peca of PECAS) {
+    if (!peca.omissao) continue;
+    for (const pais of ['PT', 'BR'] as const) {
+      const escrito = texto(form, `${pais}_${peca.id}`);
+      if (!escrito) continue;
+      const c = centimosEscritos(escrito);
+      if (c == null) voltarComErro(`O preço de «${peca.nome}» (${pais}) não parece certo.`, volta);
+      tabela[pais][peca.id] = c!;
+    }
+  }
+  const teto = (k: string, omissao: number) => {
+    const c = centimosEscritos(texto(form, k));
+    return c && c > 0 ? c : omissao;
+  };
+  const desconto = Number.parseInt(texto(form, 'desconto'), 10);
+  const db = await createClient();
+  const { data: existe } = await db.from('whatsapp_robo').select('owner_id').maybeSingle();
+  const valores = {
+    orcamento_precos: tabela,
+    orcamento_desconto: Number.isFinite(desconto) ? Math.min(DESCONTO_MAXIMO, Math.max(0, desconto)) : 10,
+    orcamento_teto_pt: teto('teto_pt', TETO_POR_OMISSAO.PT),
+    orcamento_teto_br: teto('teto_br', TETO_POR_OMISSAO.BR),
+    orcamento_automatico: texto(form, 'automatico') === 'sim',
+    updated_at: new Date().toISOString(),
+  };
+  const { error } = existe
+    ? await db.from('whatsapp_robo').update(valores).eq('owner_id', existe.owner_id)
+    : await db.from('whatsapp_robo').insert({ owner_id: quem.donoId, ...valores });
+  if (error) voltarComErro(`Não foi possível gravar: ${error.message}`, volta);
+  revalidatePath(volta);
+  redirect(`${volta}?gravado=1` as Route);
 }
 
 /** «Site entregue»: daqui a N dias o motor pede indicações (0059). Ou cancela o pedido. */

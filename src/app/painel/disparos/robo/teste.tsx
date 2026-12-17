@@ -64,7 +64,12 @@ export function TesteDoRobo() {
         .filter(Boolean)
         .join(' · ');
       const baloes = s.mensagens.length > 0 ? s.mensagens : ['(sem mensagem)'];
-      const notas = [sinais, s.motivo].filter(Boolean).join(' — ');
+      const notas = [
+        [sinais, s.motivo].filter(Boolean).join(' — '),
+        ...(r.orcamento ? ['🧾 Orçamento:', ...r.orcamento.map((l) => `· ${l}`)] : []),
+      ]
+        .filter(Boolean)
+        .join('\n');
       setLinhas((atual) => [
         ...atual,
         ...baloes.map((texto, i) => ({
