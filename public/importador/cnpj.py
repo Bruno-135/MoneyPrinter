@@ -331,6 +331,8 @@ def apagar_pg_da_importacao(importacao: str) -> None:
 def importar(cfg: dict, pasta: str, tamanhos: dict[str, int], importacao: str) -> None:
     mapa: dict[str, str] = cfg['cnae_segmento'] or {}
     ufs: list[str] = cfg['ufs'] or []
+    # Estados próprios de um ramo (ex.: Agro nos estados do agronegócio); os outros usam `ufs`.
+    ufs_por_segmento: dict[str, list[str]] = cfg.get('ufs_por_segmento') or {}
     portes: list[str] = cfg['portes'] or ['00', '01', '03']
     total_passos = 3 + 20
     passo = 0
@@ -355,9 +357,17 @@ def importar(cfg: dict, pasta: str, tamanhos: dict[str, int], importacao: str) -
     con.execute('CREATE TABLE mapa (cnae VARCHAR, segmento VARCHAR)')
     if mapa:
         con.executemany('INSERT INTO mapa VALUES (?, ?)', list(mapa.items()))
-    con.execute('CREATE TABLE ufs (uf VARCHAR)')
-    if ufs:
-        con.executemany('INSERT INTO ufs VALUES (?)', [(u,) for u in ufs])
+    # Que CNAE entra em que estado; uf NULL = qualquer estado.
+    con.execute('CREATE TABLE regras (cnae VARCHAR, uf VARCHAR)')
+    regras: list[tuple[str, str | None]] = []
+    for cnae, segmento in mapa.items():
+        estados = ufs_por_segmento.get(segmento) or ufs
+        if estados:
+            regras.extend((cnae, u) for u in estados)
+        else:
+            regras.append((cnae, None))
+    if regras:
+        con.executemany('INSERT INTO regras VALUES (?, ?)', regras)
 
     avisos: list[str] = []
 
@@ -380,7 +390,6 @@ def importar(cfg: dict, pasta: str, tamanhos: dict[str, int], importacao: str) -
     # Estabelecimentos: o grosso. Um ficheiro de cada vez, e só fica o que passa.
     desde = cfg.get('abertas_desde')
     filtro_data = f"AND data_inicio >= '{desde.replace('-', '')}'" if desde else ''
-    filtro_uf = 'AND uf IN (SELECT uf FROM ufs)' if ufs else ''
     con.execute(
         'CREATE TABLE est (cnpj VARCHAR, cnpj_basico VARCHAR, nome_fantasia VARCHAR, '
         'cnae VARCHAR, data_inicio VARCHAR, endereco VARCHAR, bairro VARCHAR, cep VARCHAR, '
@@ -400,10 +409,13 @@ def importar(cfg: dict, pasta: str, tamanhos: dict[str, int], importacao: str) -
                         nullif(trim(numero), ''))),
                    nullif(trim(bairro), ''), nullif(trim(cep), ''), uf, municipio,
                    ddd1, tel1, ddd2, tel2, nullif(lower(trim(email)), '')
-            FROM {ler_csv(csv, EST_COLUNAS)}
+            FROM {ler_csv(csv, EST_COLUNAS)} e
             WHERE situacao = '02' AND matriz_filial = '1'
-              AND cnae_principal IN (SELECT cnae FROM mapa)
-              {filtro_uf} {filtro_data}
+              AND EXISTS (
+                SELECT 1 FROM regras r
+                WHERE r.cnae = e.cnae_principal AND (r.uf IS NULL OR r.uf = e.uf)
+              )
+              {filtro_data}
         """)
         os.remove(csv)
         if not LOCAL:
