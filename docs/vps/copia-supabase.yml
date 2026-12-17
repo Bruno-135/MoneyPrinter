@@ -1,0 +1,99 @@
+services:
+  copia:
+    image: postgres:17-alpine
+    container_name: copia-supabase
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      PG_SENHA: ${PG_SENHA}
+      PUSH_URL: http://kuma:3001/api/push/${PUSH_TOKEN}
+      ORCAMENTO_MB: "1500"
+      HORA_UTC: "04"
+      GUARDAR: "14"
+    volumes:
+      - copias:/copias
+    networks:
+      - default
+      - vigia
+    entrypoint:
+      - sh
+      - -c
+      - |
+        cat > /copia.sh <<'FIM'
+        #!/bin/sh
+        # Cópia diária do Supabase para a VPS. Guarda as últimas 14.
+        # Teto mensal de saída de dados: ORCAMENTO_MB (o grátis do Supabase são 5 GB para tudo).
+        set -u
+        DIR=/copias; mkdir -p "$$DIR"
+        export PGUSER="copia_vps.amjqibwoqfkbmtbyysgy" PGDATABASE=postgres PGPORT=5432 PGSSLMODE=require PGCONNECT_TIMEOUT=20 PGPASSWORD="$$PG_SENHA"
+        HOSTS="aws-0-eu-west-3.pooler.supabase.com aws-1-eu-west-3.pooler.supabase.com"
+        ORCAMENTO_MB="$${ORCAMENTO_MB:-1500}"
+        HORA_UTC="$${HORA_UTC:-04}"
+        GUARDAR="$${GUARDAR:-14}"
+        log() { echo "$$(date -u +%FT%TZ) $$*"; }
+        avisar() { # $$1 = up|down, $$2 = texto
+          [ -n "$${PUSH_URL:-}" ] || return 0
+          m=$$(printf '%s' "$$2" | sed 's/ /%20/g; s/,/%2C/g')
+          wget -q -T 20 -O /dev/null "$$PUSH_URL?status=$$1&msg=$$m" || true
+        }
+        ligar() {
+          for h in $$HOSTS; do
+            if PGHOST=$$h psql -tAc 'select 1' >/dev/null 2>&1; then export PGHOST=$$h; return 0; fi
+          done
+          return 1
+        }
+        copia() {
+          if ! ligar; then log "ERRO sem ligação ao Supabase"; avisar down "Cópia Supabase: sem ligação"; return 1; fi
+          TOTAL=$$(psql -tAc "select ceil(coalesce(sum(pg_table_size(c.oid)),0)/1e6)::int from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in ('public','auth','storage')")
+          RS=$$(psql -tAc "select ceil(pg_table_size('public.region_searches')/1e6)::int")
+          LEVE=$$((TOTAL - RS))
+          MES=$$(date -u +%Y-%m); GASTO=$$(cat "$$DIR/.gasto-$$MES" 2>/dev/null || echo 0)
+          DIA=$$(date -u +%u)   # 7 = domingo
+          # Plano normal: todos os dias sem region_searches (cache do Google) + completa ao domingo.
+          PREVISTO=$$((LEVE * 31 + RS * 5))
+          if [ "$$PREVISTO" -le "$$ORCAMENTO_MB" ]; then MODO=diaria; else MODO=semanal; fi
+          ANTES=$$(cat "$$DIR/.modo" 2>/dev/null || echo diaria); echo "$$MODO" > "$$DIR/.modo"
+          if [ "$$MODO" != "$$ANTES" ]; then
+            log "AVISO modo $$ANTES -> $$MODO (previsto $${PREVISTO} MB/mês, teto $${ORCAMENTO_MB})"
+            avisar down "Cópia Supabase passou a $$MODO: base cresceu ($${PREVISTO} MB/mês previstos)"
+          fi
+          if [ "$$MODO" = semanal ] && [ "$$DIA" -ne 7 ]; then log "modo semanal: hoje não"; avisar up "semanal: hoje não"; return 0; fi
+          if [ "$$DIA" -eq 7 ]; then EST=$$TOTAL; EXCL=""; TIPO=completa; else EST=$$LEVE; EXCL="--exclude-table-data=public.region_searches"; TIPO=leve; fi
+          if [ $$((GASTO + EST)) -gt "$$ORCAMENTO_MB" ] && [ "$$TIPO" = completa ]; then EST=$$LEVE; EXCL="--exclude-table-data=public.region_searches"; TIPO=leve; fi
+          if [ $$((GASTO + EST)) -gt "$$ORCAMENTO_MB" ]; then
+            log "AVISO teto do mês atingido ($${GASTO}+$${EST} > $${ORCAMENTO_MB} MB): sem cópia hoje"
+            avisar down "Cópia Supabase parada: teto do mês ($${GASTO} MB)"; return 1
+          fi
+          F="$$DIR/supabase-$$(date -u +%Y%m%d-%H%M)-$$TIPO.dump"
+          # shellcheck disable=SC2086
+          if nice -n 19 pg_dump -Fc -Z 6 --no-owner --no-privileges -n public -n auth -n storage $$EXCL -f "$$F.parcial" 2>"$$DIR/.ultimo-erro" \
+             && pg_restore -l "$$F.parcial" >/dev/null 2>>"$$DIR/.ultimo-erro"; then
+            mv "$$F.parcial" "$$F"
+            echo $$((GASTO + EST)) > "$$DIR/.gasto-$$MES"
+            ls -1t "$$DIR"/supabase-*.dump 2>/dev/null | tail -n +$$((GUARDAR + 1)) | xargs -r rm -f
+            T=$$(du -k "$$F" | cut -f1)
+            log "OK $$TIPO $$(basename "$$F") $${T} KB · saída estimada $${EST} MB · mês $${GASTO}+$${EST} MB"
+            avisar up "OK $$TIPO $${T}KB"
+          else
+            rm -f "$$F.parcial"; log "ERRO pg_dump: $$(head -c 400 "$$DIR/.ultimo-erro")"
+            avisar down "Cópia Supabase falhou"; return 1
+          fi
+        }
+        log "arranque (hora da cópia: $${HORA_UTC}h UTC, guardar $${GUARDAR}, teto $${ORCAMENTO_MB} MB/mês)"
+        # Se não há cópia das últimas 24 h, faz uma já.
+        [ -n "$$(find "$$DIR" -name 'supabase-*.dump' -mmin -1440 2>/dev/null)" ] || copia
+        while true; do
+          H=$$(date -u +%H); HOJE=$$(date -u +%F)
+          if [ "$$H" = "$$HORA_UTC" ] && [ "$$(cat "$$DIR/.ultimo-dia" 2>/dev/null)" != "$$HOJE" ]; then
+            echo "$$HOJE" > "$$DIR/.ultimo-dia"; copia
+          fi
+          sleep 300
+        done
+        FIM
+        exec sh /copia.sh
+networks:
+  vigia:
+    name: vigia_default
+    external: true
+volumes:
+  copias:
