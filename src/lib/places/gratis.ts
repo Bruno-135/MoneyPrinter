@@ -19,7 +19,7 @@ import { instanteDe } from '@/lib/agenda/horarios';
  *
  * Não há tabela nova a contar: cada tipo de consulta já deixa um rasto com data
  * (`region_searches`, `city_lookups`, `businesses.*_fetched_at`,
- * `google_photo_uris`), e conta-se a partir daí. Um rasto que se reescreve
+ * `businesses.maps_detalhes_em`, `google_photo_uris`), e conta-se a partir daí. Um rasto que se reescreve
  * (pedir de novo as fotos do mesmo comércio no mesmo mês) conta uma vez só —
  * é para isso a margem.
  */
@@ -30,7 +30,8 @@ export type Consumo =
   | 'cidade'
   | 'listaFotos'
   | 'enderecoFoto'
-  | 'avaliacoes';
+  | 'avaliacoes'
+  | 'detalhes';
 
 /** O que a Google dá de graça por mês, por tipo. */
 export const GRATIS_POR_MES: Record<Consumo, number> = {
@@ -40,6 +41,7 @@ export const GRATIS_POR_MES: Record<Consumo, number> = {
   listaFotos: 1000,
   enderecoFoto: 1000,
   avaliacoes: 1000,
+  detalhes: 1000,
 };
 
 /** Fica-se por aqui antes do limite, para o que se conta por baixo. */
@@ -52,6 +54,7 @@ export const NOME_DO_CONSUMO: Record<Consumo, string> = {
   listaFotos: 'listas de fotos',
   enderecoFoto: 'fotos',
   avaliacoes: 'avaliações',
+  detalhes: 'fichas de comércios (cruzar a Base CNPJ)',
 };
 
 const FUSO_DA_GOOGLE = 'America/Los_Angeles';
@@ -135,10 +138,15 @@ async function contar(db: Db, tipo: Consumo, desde: string): Promise<number> {
                   .from('google_photo_uris')
                   .select('id', { count: 'exact', head: true })
                   .gte('fetched_at', desde)
-              : db
-                  .from('businesses')
-                  .select('id', { count: 'exact', head: true })
-                  .gte('reviews_fetched_at', desde);
+              : tipo === 'avaliacoes'
+                ? db
+                    .from('businesses')
+                    .select('id', { count: 'exact', head: true })
+                    .gte('reviews_fetched_at', desde)
+                : db
+                    .from('businesses')
+                    .select('id', { count: 'exact', head: true })
+                    .gte('maps_detalhes_em', desde);
 
   const { count, error } = await consulta;
   // Sem conseguir contar, não se arrisca: conta-se como esgotado.

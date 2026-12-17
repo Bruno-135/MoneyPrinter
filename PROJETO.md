@@ -176,6 +176,7 @@ em `supabase/README.md`.)
 | `contact_events` | Uma linha por contacto feito, com o desfecho e a hora. O histórico de esforço |
 | `support_requests` | Pedidos dos clientes que já pagam: o que pediram, a que serviço diz respeito, o prazo e quando ficou feito |
 | `client_payments` | O estado de pagamento de cada mês, por cliente: valor congelado, moeda e se está pago |
+| `cnpj_fichas` | Fichas da Receita (BrasilAPI) dos leads da Base CNPJ, pedidas ao abrir a ficha e guardadas (sem CPFs) |
 
 Vista `monthly_site_report` agrega visitas e cliques por site e por mês
 (`security_invoker = on`, portanto respeita a RLS).
@@ -1082,9 +1083,9 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
 5. Fluxo de mensagens — o funil de conversa completo: treinar a IA para conduzir do início
    ao fecho; afinar textos e tom.
 6. Refazer todos os modelos de site, um por ramo (o Bruno faz; nós ligamos ao robô).
-7. EM CURSO (conversa «Base CNPJ: extras») — Base CNPJ, extras: selo «fechou» nos leads cujo CNPJ desaparece; ficha com sócios pela
+7. ~~Base CNPJ, extras: selo «fechou» nos leads cujo CNPJ desaparece; ficha com sócios pela
    BrasilAPI; confirmar se o número tem WhatsApp (Evolution, em lotes pequenos); cruzar com
-   o Google Maps dentro do grátis.
+   o Google Maps dentro do grátis.~~ FEITO (17/12) — ver «Base CNPJ do Brasil» no planeamento.
 8. Sites de várias páginas para clientes maiores («Fase 3» do editor).
 9. Refazer a apresentação do sistema em vídeo, quando estiver tudo a funcionar (modelo em
    `docs/modelos/apresentacao-em-video.html`).
@@ -1115,7 +1116,7 @@ Para acompanhar: `list_sessions` (mine: true) mostra todas as conversas do Bruno
 (a trabalhar / à espera dele / terminada / falhou); `get_session` dá o detalhe; o que cada
 uma fez fica nos commits e neste ficheiro. Conversas abertas a trabalhar em tarefas:
 - «Orçamento automático pela IA» — session_01TqhyUqKvKa88USRyLtfKh2 (aberta a 17/12).
-- «Base CNPJ: extras» — session_01TqhyUuCD5w9MKLMPeE775x (aberta a 17/12).
+- «Base CNPJ: extras» — session_01TqhyUuCD5w9MKLMPeE775x (aberta a 17/12; TERMINADA a 17/12).
 
 ### TAREFAS PENDENTES DO BRUNO (o que só ele pode fazer)
 
@@ -1471,8 +1472,37 @@ anteriores; ir marcando [x] à medida que se faz.
         0–100 com motivos (`src/lib/cnpj/nota.ts`), «Trazer para os leads» (businesses com
         google_place_id «cnpj:<número>», categoria do ramo, país BR, email_origem «cnpj»),
         filtros da importação, «Importar agora» e os passos para ligar a VPS.
-      - Por fazer mais tarde: selo «fechou» nos leads cujo CNPJ desaparece; sócios/ficha pela
-        BrasilAPI; confirmar WhatsApp pela Evolution; cruzar com o Maps dentro do grátis.
+      - EXTRAS — FEITOS (17/12/2026), migração 0069, ecrã novo `/painel/cnpj/leads` («Leads da
+        Receita», ligado da Base CNPJ) onde se marcam os leads que se vão trabalhar:
+        · Selo «fechou» (`businesses.cnpj_fechou_em`): lead da Receita cujo CNPJ deixou de
+          aparecer na importação ativa (que só traz ATIVAS). Confere-se sozinho uma vez por
+          importação nova ao abrir a Base CNPJ ou os Leads da Receita
+          (`cnpj_config.selo_conferido_importacao`), e há «Conferir agora». Só julga quem os
+          filtros da importação cobrem (UF e ramo): quem saiu dos filtros fica sem selo. Não
+          apaga nada; sai sozinho se a empresa voltar a aparecer. A ficha da BrasilAPI também o
+          põe (situação ≠ ATIVA) ou tira (ATIVA). Regra em `src/lib/cnpj/selo.ts` (testada).
+          Aparece na lista de Leads, nos Leads da Receita e na ficha.
+        · Ficha da Receita na ficha do lead (secção «Receita Federal»): pedida à BrasilAPI SÓ
+          quando se abre a ficha (dentro de um Suspense) e guardada em `cnpj_fichas` — não se
+          repete. Situação, razão social, natureza, porte, capital, CNAE principal e
+          secundários, morada, telefones, e-mail e SÓCIOS (nome, qualificação, desde, faixa
+          etária). Não se guarda o CPF mascarado dos sócios nem o CPF do fim da razão social
+          dos MEI (`src/lib/cnpj/brasilapi.ts`, testado).
+        · WhatsApp pela Evolution: SÓ pergunta se o número existe (`/chat/whatsappNumbers`),
+          nunca manda nada. Ritmo (`src/lib/cnpj/ritmo.ts`, testado): 10 por lote, um número de
+          cada vez com 2–5 s de pausa irregular, 5 min entre lotes, máximo 50 por 24 h (contado
+          pelo `whatsapp_conferido_em` gravado); pára se a Evolution falhar duas vezes
+          seguidas. Usa um chip ligado e não travado (de preferência BR). Grava
+          `whatsapp_existe` e `whatsapp_numero` (o número como o WhatsApp o conhece).
+        · Google Maps, só nos escolhidos (até 10 de cada vez): procura por texto «só ID» (nome,
+          cidade, UF; escalão IDs Only, sem custo) e depois os detalhes do lugar (Enterprise),
+          que passam pelo travão `src/lib/places/gratis.ts` — tipo novo «detalhes», 1.000/mês,
+          contado por `businesses.maps_detalhes_em`. Só se aceita o lugar se bater certo
+          (telefone igual, ou nome e cidade); senão conta como «invisível». Sinal
+          (`maps_sinal`): quente (sem site e ≥ 20 avaliações), perfil fraco, só redes
+          (Instagram/Facebook/Linktree…), já tem site, invisível no Google. Telefone do Maps
+          diferente aparece na ficha como o que se deve usar. Regras em `src/lib/cnpj/maps.ts`
+          (testadas). O sinal NÃO mexe no score nem nos campos do lead.
       Decisões originais (04/12/2026):
       - NÃO guardar o Brasil inteiro: só a «base-alvo» numa tabela leve no Supabase que já
         existe (plano gratuito, 500 MB no total; ~1 milhão de empresas ≈ 250–300 MB). Colunas:

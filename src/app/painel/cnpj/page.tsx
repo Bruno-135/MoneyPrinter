@@ -10,6 +10,7 @@ import { SEGMENTOS_CNPJ, UFS, nomeLegivel, rotuloDoSegmento } from '@/lib/cnpj/s
 import { formatarCnpj, mesesAberta, notaDaEmpresa } from '@/lib/cnpj/nota';
 import { composeDoImportador } from '@/lib/cnpj/importador';
 import { pedirImportacao } from './actions';
+import { conferirSelosEmSilencio } from '@/lib/cnpj/extras';
 import {
   CopiarTexto,
   FormularioDeFiltros,
@@ -53,13 +54,30 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
   const quem = await exigirAcesso('varrimento');
   const procura = await searchParams;
   const db = await createClient();
+  // Uma vez por importação nova: selo «fechou» nos leads que desapareceram.
+  await conferirSelosEmSilencio(db);
 
-  const [{ data: cfg }, { data: importacoes }, { data: temToken }, { data: espaco }] =
-    await Promise.all([
+  const [
+    { data: cfg },
+    { data: importacoes },
+    { data: temToken },
+    { data: espaco },
+    { count: leadsDaReceita },
+    { count: fecharam },
+  ] = await Promise.all([
       db.from('cnpj_config').select('*').maybeSingle(),
       db.from('cnpj_importacoes').select('*').order('iniciada_em', { ascending: false }).limit(3),
       db.rpc('cnpj_tem_token'),
       db.rpc('cnpj_espaco'),
+      db
+        .from('businesses')
+        .select('id', { count: 'exact', head: true })
+        .like('google_place_id', 'cnpj:%'),
+      db
+        .from('businesses')
+        .select('id', { count: 'exact', head: true })
+        .like('google_place_id', 'cnpj:%')
+        .not('cnpj_fechou_em', 'is', null),
     ]);
 
   const ultima = importacoes?.[0] ?? null;
@@ -197,6 +215,25 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
           {(ativa.avisos as string[]).join(' · ')}
         </p>
+      )}
+
+      {/* ---------- os leads que já vieram daqui ---------- */}
+      {(leadsDaReceita ?? 0) > 0 && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surf p-4 text-sm sm:px-6">
+          <p>
+            <span className="font-semibold">
+              {(leadsDaReceita ?? 0).toLocaleString('pt-PT')} leads vieram daqui
+            </span>
+            {fecharam ? ` · ${fecharam.toLocaleString('pt-PT')} com selo «fechou»` : ''}. Escolha os
+            que vai trabalhar para confirmar o WhatsApp e cruzar com o Google Maps.
+          </p>
+          <Link
+            href="/painel/cnpj/leads"
+            className="rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700"
+          >
+            Leads da Receita
+          </Link>
+        </section>
       )}
 
       {/* ---------- a base ---------- */}

@@ -29,6 +29,9 @@
  * as apanhar punha as colunas da vista `businesses_with_stage` todas como
  * anuláveis e partia a fila de contactos — o gerador não sabe o que numa vista
  * é obrigatório, e a correção acima existe precisamente por isso.
+ *
+ * Também à mão (0069): as colunas `cnpj_fechou_em`, `whatsapp_*` e `maps_*` de
+ * `businesses`, `selo_conferido_*` de `cnpj_config` e a tabela `cnpj_fichas`.
  */
 
 export type Json =
@@ -155,6 +158,14 @@ export type Database = {
           updated_at: string
           website_host: string | null
           website_kind: Database["public"]["Enums"]["website_kind"] | null
+          cnpj_fechou_em: string | null
+          whatsapp_existe: boolean | null
+          whatsapp_numero: string | null
+          whatsapp_conferido_em: string | null
+          maps_sinal: string | null
+          maps_cruzamento: Json | null
+          maps_cruzado_em: string | null
+          maps_detalhes_em: string | null
         };
         Insert: {
           id?: string
@@ -211,6 +222,14 @@ export type Database = {
           updated_at?: string
           website_host?: never
           website_kind?: never
+          cnpj_fechou_em?: string | null
+          whatsapp_existe?: boolean | null
+          whatsapp_numero?: string | null
+          whatsapp_conferido_em?: string | null
+          maps_sinal?: string | null
+          maps_cruzamento?: Json | null
+          maps_cruzado_em?: string | null
+          maps_detalhes_em?: string | null
         };
         Update: {
           id?: string
@@ -267,6 +286,14 @@ export type Database = {
           updated_at?: string
           website_host?: never
           website_kind?: never
+          cnpj_fechou_em?: string | null
+          whatsapp_existe?: boolean | null
+          whatsapp_numero?: string | null
+          whatsapp_conferido_em?: string | null
+          maps_sinal?: string | null
+          maps_cruzamento?: Json | null
+          maps_cruzado_em?: string | null
+          maps_detalhes_em?: string | null
         };
         Relationships: [
           {
@@ -1795,6 +1822,8 @@ export type Database = {
           importacao_ativa: string | null
           pedido_em: string | null
           updated_at: string
+          selo_conferido_importacao: string | null
+          selo_conferido_em: string | null
         }
         Insert: {
           owner_id?: string
@@ -1810,6 +1839,8 @@ export type Database = {
           importacao_ativa?: string | null
           pedido_em?: string | null
           updated_at?: string
+          selo_conferido_importacao?: string | null
+          selo_conferido_em?: string | null
         }
         Update: {
           ufs?: string[]
@@ -1822,6 +1853,37 @@ export type Database = {
           capital_max_cents?: number | null
           limite_linhas?: number
           pedido_em?: string | null
+          updated_at?: string
+          selo_conferido_importacao?: string | null
+          selo_conferido_em?: string | null
+        }
+        Relationships: []
+      }
+      cnpj_fichas: {
+        Row: {
+          id: string
+          owner_id: string
+          cnpj: string
+          dados: Json
+          situacao: string | null
+          pedida_em: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          cnpj: string
+          dados: Json
+          situacao?: string | null
+          pedida_em?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          dados?: Json
+          situacao?: string | null
+          pedida_em?: string
           updated_at?: string
         }
         Relationships: []
