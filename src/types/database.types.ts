@@ -2271,6 +2271,7 @@ export type Database = {
           orcamento_desconto: number
           orcamento_teto_pt: number
           orcamento_teto_br: number
+          funil: 'atual' | 'novo'
           updated_at: string
         }
         Insert: {
@@ -2294,6 +2295,7 @@ export type Database = {
           orcamento_desconto?: number
           orcamento_teto_pt?: number
           orcamento_teto_br?: number
+          funil?: 'atual' | 'novo'
           updated_at?: string
         }
         Update: {
@@ -2317,6 +2319,7 @@ export type Database = {
           orcamento_desconto?: number
           orcamento_teto_pt?: number
           orcamento_teto_br?: number
+          funil?: 'atual' | 'novo'
           updated_at?: string
         }
         Relationships: []

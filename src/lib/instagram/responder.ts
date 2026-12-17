@@ -5,6 +5,7 @@ import type { Database } from '@/types/database.types';
 import { chaveDeEnvio } from './chave';
 import { escolherGatilho, jaFoi, linkDoWhatsapp, montarResposta } from './gatilhos';
 import { gerarResposta } from '@/lib/whatsapp/robo';
+import { lerFunil } from '@/lib/whatsapp/funil';
 import type { ConfiguracaoDoRobo, MensagemDoHistorico } from '@/lib/whatsapp/robo-prompt';
 import { linkDaAgenda, trocarAgenda } from '@/lib/agenda/marcador';
 import { trocarMarcador } from './robo-texto';
@@ -255,7 +256,7 @@ async function responderAQuemVoltou(args: {
   if (ctx.robo) {
     const gerada = await gerarResposta({
       modelo: ctx.robo.modelo,
-      configuracao: ctx.robo,
+      configuracao: { ...ctx.robo, funil: lerFunil(ctx.robo.funil) },
       pais: 'PT',
       lead: null,
       historico: [

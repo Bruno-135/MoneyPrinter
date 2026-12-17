@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { testarRobo, type RespostaDoTeste } from '../actions';
+import type { FunilDoRobo } from '@/lib/whatsapp/funil';
 
 /**
  * Conversa de teste com o robô: escreve-se como se fosse o cliente e vê-se o
@@ -20,15 +21,18 @@ const PRIMEIRA = {
   BR: 'Oi, boa tarde! Tudo bem? Me chamo Bruno e trabalho com criação de sites. Achei vocês no Google Maps e vi que vocês ainda não têm um site próprio. Querem que eu prepare um pra vocês verem como fica?',
 };
 
-export function TesteDoRobo() {
+export function TesteDoRobo({ funilLigado }: { funilLigado: FunilDoRobo }) {
   const [pais, setPais] = useState<'PT' | 'BR'>('PT');
+  // Por omissão testa-se o funil novo enquanto não está ligado: é o que falta aprovar.
+  const [funil, setFunil] = useState<FunilDoRobo>('novo');
   const [linhas, setLinhas] = useState<Linha[]>([{ de_mim: true, texto: PRIMEIRA.PT }]);
   const [texto, setTexto] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const [aPensar, comecar] = useTransition();
 
-  function recomecar(p: 'PT' | 'BR') {
+  function recomecar(p: 'PT' | 'BR', f: FunilDoRobo = funil) {
     setPais(p);
+    setFunil(f);
     setLinhas([{ de_mim: true, texto: PRIMEIRA[p] }]);
     setErro(null);
   }
@@ -47,6 +51,7 @@ export function TesteDoRobo() {
         r = await testarRobo(
           novas.map(({ de_mim, texto }) => ({ de_mim, texto })),
           pais,
+          funil,
         );
       } catch {
         r = { ok: false, erro: 'Sem resposta do servidor.' };
@@ -86,7 +91,19 @@ export function TesteDoRobo() {
       <div className="border-line flex flex-wrap items-center gap-2 border-b px-4 py-2 text-[13px]">
         <span className="font-semibold">Testar o robô</span>
         <span className="text-ink3">— escreva como se fosse o cliente</span>
-        <div className="ml-auto flex gap-1">
+        <div className="ml-auto flex flex-wrap gap-1">
+          {(['atual', 'novo'] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => recomecar(pais, f)}
+              title={f === funilLigado ? 'É o que está ligado' : 'Ainda não está ligado'}
+              className={`rounded-md border px-2 py-0.5 text-[12px] ${funil === f ? 'border-brand-600 text-brand-600 font-semibold' : 'border-line'}`}
+            >
+              Funil: {f}
+              {f === funilLigado ? ' ●' : ''}
+            </button>
+          ))}
           {(['PT', 'BR'] as const).map((p) => (
             <button
               key={p}

@@ -1,6 +1,7 @@
 import 'server-only';
 import { publicEnv } from '@/lib/env';
 import { gerarResposta } from '@/lib/whatsapp/robo';
+import { jaRespondido, lerFunil } from '@/lib/whatsapp/funil';
 import { linkDaAgenda, trocarAgenda } from '@/lib/agenda/marcador';
 import type {
   ConfiguracaoDoRobo,
@@ -84,9 +85,25 @@ export async function responderComRobo(mensagens: readonly string[]): Promise<vo
     const c = data as unknown as Reclamada | null;
     if (!c) continue;
 
+    // Outra volta já respondeu a esta conversa (duas mensagens quase juntas):
+    // sem isto, a IA escrevia um «seguimento» um minuto depois da resposta.
+    if (jaRespondido(c.mensagens ?? [])) {
+      await db.rpc('instagram_robo_resultado', {
+        p_chave: chave,
+        p_conversa: c.conversa_id,
+        p_enviou: false,
+        p_quente: false,
+        p_humano: false,
+        p_sair: false,
+        p_motivo: '',
+        p_link: false,
+      });
+      continue;
+    }
+
     const gerada = await gerarResposta({
       modelo: c.robo.modelo,
-      configuracao: c.robo,
+      configuracao: { ...c.robo, funil: lerFunil(c.robo.funil) },
       pais: 'PT',
       lead: null,
       historico: c.mensagens ?? [],

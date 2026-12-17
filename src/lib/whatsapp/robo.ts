@@ -16,6 +16,7 @@ import {
   type PedidoDoSite,
   type ModeloDoRobo,
 } from './robo-prompt';
+import { aplicarRedes } from './funil';
 
 /**
  * A chamada à IA do robô do WhatsApp.
@@ -63,6 +64,8 @@ export async function gerarResposta(args: {
       agenda: args.agenda,
       siteDeExemplo: args.siteDeExemplo,
       orcamento: args.canal === 'instagram' ? undefined : args.orcamento,
+      funil: args.configuracao.funil,
+      historico: args.historico,
     }),
     historico: args.historico,
     seguimento: args.seguimento,
@@ -95,9 +98,7 @@ export async function gerarResposta(args: {
       return { ok: false, erro: 'A IA não devolveu uma resposta completa.', passarAHumano: true };
     }
     const r = resposta.parsed_output;
-    return {
-      ok: true,
-      resposta: {
+    const pronta: RespostaDoRobo = {
         ...r,
         mensagens: r.mensagens
           .map((m) => m.trim().slice(0, 700))
@@ -122,8 +123,9 @@ export async function gerarResposta(args: {
               duvidas: r.orcamento.duvidas?.trim().slice(0, 300) || null,
             }
           : null,
-      },
     };
+    // Funil novo (0073): as redes de segurança depois da IA (`funil.ts`).
+    return { ok: true, resposta: args.configuracao.funil === 'novo' ? aplicarRedes(pronta) : pronta };
   } catch (e) {
     // Sem chave, sem créditos ou API em baixo: não é culpa da conversa, não se passa ao Bruno
     // por isso — a conversa volta à fila e tenta-se na volta seguinte.
