@@ -1265,6 +1265,26 @@ anteriores; ir marcando [x] à medida que se faz.
       perguntar se a pessoa quer que se monte um já com os dados dela.
 - [ ] **Preços na IA** — valores pré-definidos no robô; se for algo personalizado/diferente,
       a IA faz um orçamento que sai em minutos e o manda pelo WhatsApp.
+      FEITO: preços fixos do site e do combo no robô (`robo-prompt.ts`). FALTA o orçamento
+      automático. TABELA DECIDIDA PELO DONO (17/12/2026), PT / BR:
+        site base 87 € / R$ 297 · site + perfil Google 135 € / R$ 397 (estes dois intocáveis)
+        página extra 10 € / R$ 27 · cardápio + pedido WhatsApp 20 € / R$ 47
+        site em 2 línguas 15 € / R$ 35 · formulário de orçamento/pedido 10 € / R$ 27
+        logótipo simples 15 € / R$ 35 · agendamento online 29 € / R$ 67
+        galeria/portfólio 15 € / R$ 35 · blog 29 € / R$ 67
+        catálogo até 30 produtos (encomenda pelo WhatsApp) 69 € / R$ 137
+        loja online com pagamento até 50 produtos 197 € / R$ 417
+        alteração pequena depois de entregue 10 € / R$ 20 · manutenção 15 €/mês / R$ 35/mês
+        domínio ao preço de custo; botões das redes sociais grátis.
+      REGRAS: DESCONTO só se a pessoa insistir no preço — até 10% nos extras, uma vez, nunca
+      no site base. Teto: acima de 350 € / R$ 1.000 passa pelo Bruno; loja > 50 produtos,
+      sistema à medida, integrações ou peça fora da tabela → Bruno.
+      COMO (desenho aceite pelo dono): a IA NÃO inventa valores — só identifica as peças
+      pedidas (saída estruturada: [{peca, quantidade}] + «tenho dúvidas»); o código soma com a
+      tabela do país; o orçamento sai como proposta `/p/<código>` (linhas + total + validade
+      + Aceitar). Por omissão fica À ESPERA DE APROVAÇÃO do Bruno no painel (lead quente →
+      «Aprovar e enviar»); modo automático opcional, como na agenda. Tabela editável no
+      painel (Disparos → Robô ou ecrã próprio), com estes valores por omissão.
 - [x] **Ligar a IA do WhatsApp ao site e ao Instagram** — um só robô nos canais. Instagram:
       ver em baixo. SITE (06/12, migração 0057): quem preenche o formulário em
       vaidesign.net/contacto (ou /br/contacto) com um TELEMÓVEL (`numeroDoFormulario`,
