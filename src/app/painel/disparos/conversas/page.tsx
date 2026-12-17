@@ -4,6 +4,7 @@ import { exigirAcesso } from '@/lib/equipa/quem-sou';
 import { haQuantoTempo } from '@/components/quando';
 import { mudarConversa, naoContactarNumero, responder } from '../actions';
 import { ETAPAS_DO_LEAD } from '@/lib/whatsapp/etapas';
+import { SitesDeExemplo } from '../sites-de-exemplo';
 
 /**
  * A caixa de conversas dos chips: o que entra (respostas aos disparos, e o
@@ -251,6 +252,7 @@ export default async function ConversasPage({
                 {erro}
               </p>
             )}
+            <SitesDeExemplo numero={aberta} className="m-3 mb-0" />
             <ol className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto p-4">
               {mensagens.map((m) => (
                 <li

@@ -12,6 +12,7 @@ import {
   trocarMarcador,
 } from '@/lib/agenda/marcador';
 import { buildContent, templateFor } from '@/lib/sites/content';
+import { procurarNegocioNoMaps } from '@/lib/whatsapp/procurar-no-maps';
 import { themeForBusiness } from '@/lib/sites/theme';
 import type { Database } from '@/types/database.types';
 import { codigoDaProposta } from '@/lib/propostas/codigo';
@@ -234,7 +235,7 @@ async function responderComORobo(
           ? [...r.mensagens, MARCADOR_DO_SITE]
           : r.mensagens;
       const linkDoSite = comSite.some((m) => m.includes(MARCADOR_DO_SITE))
-        ? await montarSiteDeExemplo(db, token, c.conversa_id, r.site_de_exemplo)
+        ? await montarSiteDeExemplo(db, token, c.conversa_id, c.numero, r.site_de_exemplo)
         : null;
       // {agenda} → a página de marcação, já com o número e o nome desta pessoa.
       const baloes = trocarAgenda(
@@ -357,14 +358,24 @@ type Negocio = Database['public']['Tables']['businesses']['Row'];
  * O site de exemplo da conversa (0067): pede-o à base e, se a conversa é de um
  * comércio da base sem landing page publicada, monta-a com os dados do Google
  * e grava-a. Devolve o link curto, ou null — e aí sai a frase do {site}.
+ *
+ * Conversa sem comércio ligado (0072): antes, procura-se o negócio na base e no
+ * Google Maps (uma vez por conversa, dentro do grátis). Com certeza, a conversa
+ * fica ligada e o exemplo sai com os dados reais; senão, o modelo do segmento.
  */
 async function montarSiteDeExemplo(
   db: Awaited<ReturnType<typeof createClient>>,
   token: string,
   conversa: string,
+  numero: string,
   pedido: RespostaDoRobo['site_de_exemplo'],
 ): Promise<string | null> {
   if (!pedido) return null;
+  await procurarNegocioNoMaps(db, token, conversa, numero, {
+    nome: pedido.nome_do_negocio,
+    cidade: pedido.cidade,
+    segmento: pedido.segmento,
+  });
   const { data, error } = await db.rpc('whatsapp_robo_exemplo', {
     p_token: token,
     p_conversa: conversa,

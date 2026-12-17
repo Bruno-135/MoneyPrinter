@@ -32,6 +32,9 @@
  *
  * Também à mão (0069): as colunas `cnpj_fechou_em`, `whatsapp_*` e `maps_*` de
  * `businesses`, `selo_conferido_*` de `cnpj_config` e a tabela `cnpj_fichas`.
+ *
+ * Também à mão (0072): `businesses.origem`, `whatsapp_conversas.maps_procurado_em`/
+ * `maps_procura` e as funções `whatsapp_robo_maps_preparar/_reservar/_gravar`.
  */
 
 export type Json =
@@ -166,6 +169,7 @@ export type Database = {
           maps_cruzamento: Json | null
           maps_cruzado_em: string | null
           maps_detalhes_em: string | null
+          origem: string
         };
         Insert: {
           id?: string
@@ -230,6 +234,7 @@ export type Database = {
           maps_cruzamento?: Json | null
           maps_cruzado_em?: string | null
           maps_detalhes_em?: string | null
+          origem?: string
         };
         Update: {
           id?: string
@@ -294,6 +299,7 @@ export type Database = {
           maps_cruzamento?: Json | null
           maps_cruzado_em?: string | null
           maps_detalhes_em?: string | null
+          origem?: string
         };
         Relationships: [
           {
@@ -2347,6 +2353,8 @@ export type Database = {
           etapa_em: string | null
           nome: string | null
           notas: string | null
+          maps_procurado_em: string | null
+          maps_procura: Json | null
         }
         Insert: {
           id?: string
@@ -2375,6 +2383,8 @@ export type Database = {
           etapa_em?: string | null
           nome?: string | null
           notas?: string | null
+          maps_procurado_em?: string | null
+          maps_procura?: Json | null
         }
         Update: {
           entregue_em?: string | null
@@ -2406,6 +2416,8 @@ export type Database = {
           etapa_em?: string | null
           nome?: string | null
           notas?: string | null
+          maps_procurado_em?: string | null
+          maps_procura?: Json | null
         }
         Relationships: []
       }
@@ -2721,6 +2733,24 @@ export type Database = {
       };
     };
     Functions: {
+      whatsapp_robo_maps_preparar: {
+        Args: { p_token: string; p_conversa: string; p_termo: string; p_procura: string };
+        Returns: { pode: boolean; gratis: boolean; candidatos: Json; anterior: Json | null }[];
+      };
+      whatsapp_robo_maps_reservar: {
+        Args: { p_token: string; p_conversa: string; p_procura: string };
+        Returns: boolean;
+      };
+      whatsapp_robo_maps_gravar: {
+        Args: {
+          p_token: string;
+          p_conversa: string;
+          p_registo: Json;
+          p_business?: string | null;
+          p_negocio?: Json | null;
+        };
+        Returns: string | null;
+      };
       whatsapp_robo_exemplo: {
         Args: {
           p_token: string;

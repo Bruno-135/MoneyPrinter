@@ -15,6 +15,7 @@ import { guardarLead, responder } from '../../actions';
 import { BotaoEnviar } from '../../botao-enviar';
 import { ramoDeExemplo } from '@/lib/propostas/proposta';
 import { PropostaEPosVenda } from './proposta';
+import { SitesDeExemplo } from '../../sites-de-exemplo';
 
 /**
  * Um lead quente: quem é, o que a IA percebeu, o tratamento (etapa, nome,
@@ -186,6 +187,8 @@ export default async function LeadQuentePage({
         ramo={ramoDeExemplo(negocio?.business_category ?? null)}
         criada={proposta && /^[a-z0-9]{8,16}$/.test(proposta) ? proposta : undefined}
       />
+
+      <SitesDeExemplo numero={numero} />
 
       <section className="border-line flex flex-col rounded-xl border">
         <div className="border-line flex items-center justify-between border-b px-4 py-2">

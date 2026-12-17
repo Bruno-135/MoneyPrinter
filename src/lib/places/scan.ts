@@ -573,6 +573,6 @@ const FOOD_SERVICE_TYPES = new Set([
   'sandwich_shop', 'ice_cream_shop', 'brunch_restaurant', 'breakfast_restaurant',
 ]);
 
-function isFoodService(types: string[]): boolean {
+export function isFoodService(types: string[]): boolean {
   return types.some((t) => FOOD_SERVICE_TYPES.has(t));
 }
