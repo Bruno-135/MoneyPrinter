@@ -214,7 +214,7 @@ porque é o que permite filtrar e contar por elas.
 Detalhe tabela a tabela, com o porquê de cada decisão, em `supabase/README.md`.
 
 O schema está aplicado no projeto Supabase `amjqibwoqfkbmtbyysgy`
-("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0074 — só dados: o Agro dividido em dois).
+("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0075 — só dados: o Agro dividido em dois; a 0074 é a dos modelos por ramo, PR #11).
 
 Duas notas que condicionam o código das etapas seguintes:
 
@@ -1325,7 +1325,7 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
         (`agro-lojas` → segmento `loja`; `agro-produtor` → `geral`, porque a frase de «loja»
         fala em ir à loja) e nas fotografias grátis dos modelos de site (`consultas.ts`).
         O «agro» antigo já não se escolhe; `rotuloDoSegmento('agro')` ainda mostra «Agro».
-      - Migração 0074 (só dados): `cnpj_config` (`segmentos`, `cnae_segmento` e
+      - Migração 0075 (só dados): `cnpj_config` (`segmentos`, `cnae_segmento` e
         `ufs_por_segmento` — os dois ramos com SP, MG, PR, GO, MT, MS, RS), `businesses` (os da
         Receita pelo `google_raw.cnae`; os do Google, se os houvesse, vão para lojas: vieram da
         procura «lojas agropecuárias»), `cnpj_empresas` do Supabase e `searched_regions`.
