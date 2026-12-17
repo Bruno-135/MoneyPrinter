@@ -1057,6 +1057,17 @@ gerar → pré-visualizar → PDF → mandar ao dono → publicar → editar.
       etapa e leva ao cartão. As conversas de teste (`teste = true`) aparecem nos dois sítios com o
       selo «TESTE», para não se confundirem com clientes.
 
+### AUTORIZAÇÃO PERMANENTE DO DONO: CONVERSAS NOVAS (17/12/2026)
+
+O Bruno deu liberdade para, SEMPRE que fizer sentido, abrir conversas novas do Claude Code
+(sessões na nuvem, `create_session`) e mandar-lhes as tarefas do planeamento, e depois
+acompanhar, ler e continuar qualquer conversa dele. Não é preciso pedir licença para abrir
+uma. Cada conversa nova recebe uma instrução autónoma: ler este PROJETO.md, fazer o item X,
+seguir as regras daqui (verificações antes de commit, commits como nas outras etapas) e
+atualizar este ficheiro. As regras de segurança mantêm-se em todas: nada de mensagens a
+clientes, e-mails ou pagamentos sem autorização; chaves nunca pelo chat; fechos de venda
+passam sempre pelo Bruno.
+
 ### TAREFAS PENDENTES DO BRUNO (o que só ele pode fazer)
 
 Quando o Bruno perguntar «o que eu tenho de fazer» / «as minhas tarefas», responde-se com
