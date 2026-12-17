@@ -1094,9 +1094,13 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    no painel da conversa.
 3. Modelos de site melhores por segmento — fotos ilustrativas sem Maps, fotos do Maps com
    Maps; o robô mostra o modelo e pergunta se quer um com os dados dela.
-4. EM CURSO (conversa «Aproveitar ao máximo o que já tenho») — pesquisa: o dono quer saber
-   como aproveitar ao máximo TUDO o que já tem e paga (VPS e conta Hostinger, Vercel,
-   Supabase, Google, Meta, Evolution…). Relatório em docs/aproveitar-o-que-tenho.md.
+4. Aproveitar o que já se paga — PESQUISA FEITA (17/12), relatório em
+   `docs/aproveitar-o-que-tenho.md`. A VPS está a <25 % (CPU média 1,3 %, memória máx.
+   1,4/4 GB, disco ~9/50 GB). Fazer primeiro: (1) ativar o DOMÍNIO GRÁTIS do plano da VPS
+   (está «por configurar» na conta Hostinger) e guardá-lo para a prospeção por e-mail — o
+   Bruno escolhe o nome; (2) Uptime Kuma na VPS com aviso no WhatsApp; (3) cópia diária do
+   Supabase para a VPS; (4) n8n na VPS para tarefas agendadas e relatório diário no
+   WhatsApp; (5) testar a porta 25 → verificador de e-mails. Falta o Bruno aprovar.
 5. Fluxo de mensagens — o funil de conversa completo: treinar a IA para conduzir do início
    ao fecho; afinar textos e tom.
 6. Refazer todos os modelos de site, um por ramo (o Bruno faz; nós ligamos ao robô).
@@ -1263,6 +1267,16 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
         a divisão 01 menos a caça). CNAEs conferidos no Cnaes.zip de 2026-12.
       - Mudar os ramos da importação NÃO baixa ficheiros a mais: o importador baixa sempre a
         Receita inteira (~4 h) e filtra; só é preciso nova importação («Importar agora»).
+- [x] **Base CNPJ: estados próprios do Agro, limite 3 milhões** — FEITO (17/12), pedido do dono:
+      - `cnpj_config.ufs_por_segmento` (migração 0071): ramos com estados próprios; os outros
+        usam `ufs`. Agro = SP, MG, PR, GO, MT, MS, RS («obrigatório ter São Paulo»); os outros
+        ramos ficam em SP, RJ e MG. O importador filtra por regras (CNAE, UF).
+      - Muda-se por SQL (o formulário só mostra o aviso «usa os seus próprios estados»).
+      - Limite subido para 3.000.000 (VPS: 50 GB de disco, ~9 GB usados; 3 M ≈ 4 GB).
+      - Atualização automática de 2 em 2 meses (`MESES_ENTRE_ATUALIZACOES` no cnpj.py): só
+        importa sozinho quando a pasta da Receita está 2+ meses à frente da base.
+        «Importar agora» continua a importar na hora.
+      - Etiqueta de origem dos leads da Receita: «RF» (era «Receita Federal»).
 - [ ] **Modelos de site novos por ramo** — feitos pelo Bruno; depois ligam-se às propostas e
       ao robô.
 - [ ] **(Para a busca de e-mails no LinkedIn — último item do planeamento)** quando lá
@@ -1434,6 +1448,17 @@ anteriores; ir marcando [x] à medida que se faz.
       apagar o texto antes de mandar, não é reconhecida (alternativa: «responder a todos»).
 - [ ] **Usar tudo o que dá para fazer com o servidor/rede contratado** (a Hostinger/Evolution;
       confirmar com o Bruno a que «rede» se refere) — outras formas de o aproveitar.
+      PESQUISA FEITA (17/12/2026, só leitura): `docs/aproveitar-o-que-tenho.md`. Dados reais:
+      KVM 1 a R$ 815,88/ano (renova sozinho a 12/11/2027; KVM 2 custa só +R$ 18/ano);
+      CPU média 1,3 % (pico 14 % na importação), memória máx. 1,4 de 4 GB, disco ~9 de 50 GB,
+      tráfego 33 GB de 4 TB; backups semanais da Hostinger a funcionar; sem snapshot. A conta
+      Hostinger NÃO tem alojamento nem caixas de e-mail — só a VPS e um domínio grátis por
+      ativar. Supabase: 86 de 500 MB, Storage 1 MB. vaidesign.net e vectobyte.com com DNS na
+      Cloudflare (e-mail recebido pelo Email Routing; SPF e DMARC p=none). Recomendado, por
+      ordem: domínio grátis para prospeção, Uptime Kuma, cópia diária do Supabase, n8n,
+      teste da porta 25. Depois: mais chips de WhatsApp, análise dos sites dos leads (vender
+      renovações), rever o firewall da Hostinger, limpar o histórico do pg_cron. NÃO
+      recomendado: servidor de e-mail próprio na VPS; IA local (1 CPU é pouco).
 - [x] **Proposta com um clique (08/12, migração 0059)** — na página de um lead quente
       (`/painel/disparos/quentes/[numero]`, secção «Proposta»): plano (só o site / site +
       Google / personalizado), preço do país (vazio = 87 € / 135 €; R$ 297 / R$ 397), exemplo

@@ -96,6 +96,9 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
         ? null
         : Math.round((cfg?.capital_max_cents ?? 100000000) / 100),
     limiteLinhas: cfg?.limite_linhas ?? 400000,
+    ufsPorSegmento: Object.entries(
+      (cfg?.ufs_por_segmento ?? {}) as Record<string, string[]>,
+    ).map(([slug, ufs]) => ({ rotulo: rotuloDoSegmento(slug), ufs })),
   };
 
   // ---------- a lista ----------

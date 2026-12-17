@@ -4,7 +4,8 @@
 Corre na VPS, dentro de um contentor Docker (ver o painel: Base CNPJ). Uma vez
 por hora pergunta ao sistema se há trabalho:
 
-  * há uma pasta nova na Receita (sai uma por mês) e são horas mortas, ou
+  * a Receita tem uma pasta com 2 meses ou mais de avanço sobre a base (sai uma
+    por mês; o dono quer atualizar de 2 em 2 meses) e são horas mortas, ou
   * alguém carregou em «Importar agora» no painel.
 
 Se houver, descarrega os ficheiros da Receita, filtra-os aqui com o DuckDB (só
@@ -331,6 +332,8 @@ def apagar_pg_da_importacao(importacao: str) -> None:
 def importar(cfg: dict, pasta: str, tamanhos: dict[str, int], importacao: str) -> None:
     mapa: dict[str, str] = cfg['cnae_segmento'] or {}
     ufs: list[str] = cfg['ufs'] or []
+    # Estados próprios de um ramo (ex.: Agro nos estados do agronegócio); os outros usam `ufs`.
+    ufs_por_segmento: dict[str, list[str]] = cfg.get('ufs_por_segmento') or {}
     portes: list[str] = cfg['portes'] or ['00', '01', '03']
     total_passos = 3 + 20
     passo = 0
@@ -355,9 +358,17 @@ def importar(cfg: dict, pasta: str, tamanhos: dict[str, int], importacao: str) -
     con.execute('CREATE TABLE mapa (cnae VARCHAR, segmento VARCHAR)')
     if mapa:
         con.executemany('INSERT INTO mapa VALUES (?, ?)', list(mapa.items()))
-    con.execute('CREATE TABLE ufs (uf VARCHAR)')
-    if ufs:
-        con.executemany('INSERT INTO ufs VALUES (?)', [(u,) for u in ufs])
+    # Que CNAE entra em que estado; uf NULL = qualquer estado.
+    con.execute('CREATE TABLE regras (cnae VARCHAR, uf VARCHAR)')
+    regras: list[tuple[str, str | None]] = []
+    for cnae, segmento in mapa.items():
+        estados = ufs_por_segmento.get(segmento) or ufs
+        if estados:
+            regras.extend((cnae, u) for u in estados)
+        else:
+            regras.append((cnae, None))
+    if regras:
+        con.executemany('INSERT INTO regras VALUES (?, ?)', regras)
 
     avisos: list[str] = []
 
@@ -380,7 +391,6 @@ def importar(cfg: dict, pasta: str, tamanhos: dict[str, int], importacao: str) -
     # Estabelecimentos: o grosso. Um ficheiro de cada vez, e só fica o que passa.
     desde = cfg.get('abertas_desde')
     filtro_data = f"AND data_inicio >= '{desde.replace('-', '')}'" if desde else ''
-    filtro_uf = 'AND uf IN (SELECT uf FROM ufs)' if ufs else ''
     con.execute(
         'CREATE TABLE est (cnpj VARCHAR, cnpj_basico VARCHAR, nome_fantasia VARCHAR, '
         'cnae VARCHAR, data_inicio VARCHAR, endereco VARCHAR, bairro VARCHAR, cep VARCHAR, '
@@ -400,10 +410,13 @@ def importar(cfg: dict, pasta: str, tamanhos: dict[str, int], importacao: str) -
                         nullif(trim(numero), ''))),
                    nullif(trim(bairro), ''), nullif(trim(cep), ''), uf, municipio,
                    ddd1, tel1, ddd2, tel2, nullif(lower(trim(email)), '')
-            FROM {ler_csv(csv, EST_COLUNAS)}
+            FROM {ler_csv(csv, EST_COLUNAS)} e
             WHERE situacao = '02' AND matriz_filial = '1'
-              AND cnae_principal IN (SELECT cnae FROM mapa)
-              {filtro_uf} {filtro_data}
+              AND EXISTS (
+                SELECT 1 FROM regras r
+                WHERE r.cnae = e.cnae_principal AND (r.uf IS NULL OR r.uf = e.uf)
+              )
+              {filtro_data}
         """)
         os.remove(csv)
         if not LOCAL:
@@ -599,6 +612,19 @@ def importar(cfg: dict, pasta: str, tamanhos: dict[str, int], importacao: str) -
     log('limpeza das importações antigas feita')
 
 
+# De quantos em quantos meses a base se atualiza sozinha (pedido do dono).
+MESES_ENTRE_ATUALIZACOES = 2
+
+
+def meses_entre(antes: str | None, depois: str) -> int:
+    """Meses de 'AAAA-MM' a 'AAAA-MM'; sem base ainda conta como muito tempo."""
+    if not antes:
+        return 999
+    a_ano, a_mes = (int(x) for x in antes.split('-')[:2])
+    d_ano, d_mes = (int(x) for x in depois.split('-')[:2])
+    return (d_ano - a_ano) * 12 + (d_mes - a_mes)
+
+
 def main() -> int:
     if not (SUPABASE_URL and SUPABASE_KEY and TOKEN):
         log('Faltam SUPABASE_URL, SUPABASE_KEY ou CNPJ_TOKEN nas variáveis do contentor.')
@@ -616,11 +642,13 @@ def main() -> int:
     else:
         pasta, tamanhos = pasta_mais_recente()
 
-    nova = pasta != cfg.get('ultima_pasta')
+    atraso = meses_entre(cfg.get('ultima_pasta'), pasta)
     hora = dt.datetime.now(dt.timezone.utc).hour
     if not cfg.get('pedido'):
-        if not nova:
-            log(f'A base já está na pasta {pasta}. Nada a fazer.')
+        if atraso < MESES_ENTRE_ATUALIZACOES:
+            log(f'A base está na pasta {cfg.get("ultima_pasta")} e a Receita na {pasta}; '
+                f'atualizo de {MESES_ENTRE_ATUALIZACOES} em {MESES_ENTRE_ATUALIZACOES} meses. '
+                'Nada a fazer.')
             return 0
         # Pasta nova sem pedido: só de madrugada no Brasil (03h–07h UTC).
         if not 3 <= hora < 7:

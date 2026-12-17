@@ -41,6 +41,8 @@ export interface FiltrosAtuais {
   abertasDesde: string | null;
   capitalMaxReais: number | null;
   limiteLinhas: number;
+  /** Ramos com estados próprios (ex.: Agro). Muda-se na base, não neste formulário. */
+  ufsPorSegmento: { rotulo: string; ufs: string[] }[];
 }
 
 function Marca({
@@ -90,6 +92,11 @@ export function FormularioDeFiltros({ atuais }: { atuais: FiltrosAtuais }) {
             <Marca key={uf} nome="uf" valor={uf} rotulo={uf} marcado={atuais.ufs.includes(uf)} />
           ))}
         </div>
+        {atuais.ufsPorSegmento.map(({ rotulo, ufs }) => (
+          <p key={rotulo} className="text-xs text-ink3">
+            {rotulo}: usa os seus próprios estados ({ufs.join(', ')}), não os marcados acima.
+          </p>
+        ))}
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
