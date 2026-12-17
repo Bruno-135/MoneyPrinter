@@ -59,11 +59,13 @@ export default async function ExemploMontadoPage({ params, searchParams }: Props
 
   const segmento = ehSegmento(e.segmento) ? e.segmento : 'geral';
   const montra = montraDoSegmento(segmento);
+  const br = e.pais === 'BR';
   const vista = vistaDaMontra(
     montra,
-    conteudo ? dadosDoSite(e.nome, e.cidade, conteudo) : { nome: e.nome, cidade: e.cidade },
+    conteudo
+      ? { ...dadosDoSite(e.nome, e.cidade, conteudo), pais: br ? 'BR' : 'PT' }
+      : { nome: e.nome, cidade: e.cidade, pais: br ? 'BR' : 'PT' },
   );
-  const br = e.pais === 'BR';
   const quero = `${PORTA_DO_WHATSAPP}?texto=${encodeURIComponent(
     `Vi o exemplo do site para ${e.nome} e ${br ? 'quero conversar' : 'quero falar'} sobre o meu.`,
   )}`;
@@ -74,8 +76,8 @@ export default async function ExemploMontadoPage({ params, searchParams }: Props
         <span>
           <strong className="font-semibold">VaiDesign</strong> · exemplo montado para {e.nome}.{' '}
           {vista.modo === 'maps'
-            ? 'Com os dados do Google Maps; os serviços e preços são de exemplo.'
-            : 'Textos e imagens de demonstração: no seu site entram os seus.'}
+            ? 'Com os dados do Google Maps; o que falta está marcado como ilustrativo.'
+            : 'Textos, imagens e dados ilustrativos: no seu site entram os seus.'}
         </span>
         <a
           href={quero}

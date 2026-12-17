@@ -72,4 +72,12 @@ export const escritorio: Montra = {
     { pergunta: 'Trabalham com clientes de fora da cidade?', resposta: 'Sim: quase tudo se trata por e-mail, WhatsApp e videochamada.' },
   ],
   horario: ['Segunda a sexta · 9h–18h'],
+  ilustrativo: {
+    anos: 18,
+    avaliacoes: [
+      { texto: 'Explicam tudo em linguagem simples e respondem rápido.' },
+      { texto: 'Trataram da abertura da empresa sem eu ter de me preocupar.' },
+      { texto: 'Uma pessoa de contacto que conhece o meu caso. Faz diferença.' },
+    ],
+  },
 };

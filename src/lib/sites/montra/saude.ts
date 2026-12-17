@@ -73,4 +73,12 @@ export const saude: Montra = {
     { pergunta: 'E se tiver uma urgência?', resposta: 'Mande mensagem a dizer que é urgente: damos prioridade nesse dia.' },
   ],
   horario: ['Segunda a sexta · 9h–20h', 'Sábado · 9h–13h'],
+  ilustrativo: {
+    anos: 15,
+    avaliacoes: [
+      { texto: 'Explicaram o tratamento passo a passo e o orçamento foi o combinado.' },
+      { texto: 'Marquei pelo WhatsApp e responderam no próprio dia.' },
+      { texto: 'Equipa atenciosa e um espaço muito limpo.' },
+    ],
+  },
 };

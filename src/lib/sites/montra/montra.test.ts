@@ -41,8 +41,8 @@ describe('as montras de cada ramo', () => {
     }
   });
 
-  it('nenhuma montra inventa avaliações, anos de casa ou moradas', () => {
-    const texto = JSON.stringify(Object.values(MONTRAS));
+  it('fora do bloco «ilustrativo», nenhuma montra inventa avaliações, anos de casa ou moradas', () => {
+    const texto = JSON.stringify(Object.values(MONTRAS), (k, v) => (k === 'ilustrativo' ? undefined : v));
     expect(texto).not.toMatch(/\d+\s*avalia/i);
     expect(texto).not.toMatch(/★/);
     expect(texto).not.toMatch(/desde (19|20)\d\d/i);
@@ -58,18 +58,29 @@ describe('vistaDaMontra', () => {
     expect(v.modo).toBe('demo');
     expect(v.nome).toBe(m.nome);
     expect(v.faq.length).toBeGreaterThan(0);
-    expect(v.horario.length).toBeGreaterThan(0);
+    expect(v.horario.valor.length).toBeGreaterThan(0);
     expect(v.notaDoCatalogo).toBeNull();
+    // Os dados que faltam aparecem, mas marcados (decisão do dono, 17/12).
+    expect(v.morada).toEqual({ valor: 'Rua Ilustrativa, nº 123 — Centro', ilustrativo: true });
+    expect(v.avaliacoes.ilustrativo).toBe(true);
+    expect(v.avaliacoes.valor).toHaveLength(3);
   });
 
-  it('com o nome de um negócio real, tira o que seriam factos inventados sobre ele', () => {
-    const v = vistaDaMontra(m, { nome: '  Churrascaria Gaúcha  ', cidade: 'Braga' });
+  it('com o nome de um negócio real, o que falta é ilustrativo e diz que o é', () => {
+    const v = vistaDaMontra(m, { nome: '  Churrascaria Gaúcha  ', cidade: 'Braga', pais: 'BR' });
     expect(v.modo).toBe('nome');
     expect(v.nome).toBe('Churrascaria Gaúcha');
     expect(v.cidade).toBe('Braga');
-    expect(v.faq).toEqual([]);
-    expect(v.horario).toEqual([]);
-    expect(v.selo).toBeNull();
+    expect(v.morada).toEqual({ valor: 'Rua Ilustrativa, nº 123 — Braga', ilustrativo: true });
+    expect(v.telefone.valor).toContain('(ilustrativo)');
+    expect(v.telefone.valor).toMatch(/^\(11\)/);
+    expect(v.selo.ilustrativo).toBe(true);
+    expect(v.selo.valor).toContain('ilustrativas');
+    expect(v.anos).toMatch(/anos de experiência \(exemplo\)$/);
+    expect(v.horario.ilustrativo).toBe(true);
+    expect(v.avaliacoes.ilustrativo).toBe(true);
+    expect(v.avaliacoes.valor.every((a) => a.autor.startsWith('Cliente '))).toBe(true);
+    expect(v.faqIlustrativa).toBe(true);
     expect(v.notaDoCatalogo).toMatch(/exemplo/i);
     expect(v.capaIlustrativa).toBe(true);
   });
@@ -98,11 +109,30 @@ describe('vistaDaMontra', () => {
     expect(v.capa.url).toContain('foto1');
     expect(v.galeria.map((f) => f.url)).toEqual([foto(2).url, foto(3).url]);
     expect(v.capaIlustrativa).toBe(false);
-    expect(v.selo).toContain('4,6');
-    expect(v.contacto?.morada).toBe('Rua Verdadeira 1, Braga');
+    expect(v.selo).toEqual({ valor: '4,6★ · 120 avaliações no Google', ilustrativo: false });
+    expect(v.morada).toEqual({ valor: 'Rua Verdadeira 1, Braga', ilustrativo: false });
+    expect(v.telefone).toEqual({ valor: '253 111 222', ilustrativo: false });
     expect(v.sobre).toEqual(['Restaurante em Braga.']);
-    expect(v.avaliacoes[0]?.texto).toBe('Muito bom');
+    expect(v.avaliacoes).toEqual({
+      valor: [{ texto: 'Muito bom', autor: 'Ana', nota: 5, quando: 'há um mês' }],
+      ilustrativo: false,
+    });
     expect(v.creditos.some((c) => c.origem === 'Google')).toBe(true);
+  });
+});
+
+describe('com o Maps, o ilustrativo só tapa o que falta', () => {
+  it('sem morada, telefone, selo nem avaliações no Maps, esses ficam ilustrativos', () => {
+    const v = vistaDaMontra(montraDoSegmento('beleza'), {
+      nome: 'Salão Real',
+      cidade: 'Porto',
+      maps: { selo: null, morada: null, telefone: null, mapsUrl: null, sobre: null, fotos: [], avaliacoes: [] },
+    });
+    expect(v.modo).toBe('maps');
+    expect(v.morada).toEqual({ valor: 'Rua Ilustrativa, nº 123 — Porto', ilustrativo: true });
+    expect(v.telefone.ilustrativo).toBe(true);
+    expect(v.selo.ilustrativo).toBe(true);
+    expect(v.avaliacoes.ilustrativo).toBe(true);
   });
 });
 

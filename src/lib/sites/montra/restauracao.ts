@@ -88,4 +88,12 @@ export const restauracao: Montra = {
     { pergunta: 'Têm opções vegetarianas?', resposta: 'Todos os dias há pelo menos um prato sem carne nem peixe.' },
   ],
   horario: ['Terça a sábado · 12h–15h e 19h–22h30', 'Domingo · 12h–15h'],
+  ilustrativo: {
+    anos: 12,
+    avaliacoes: [
+      { texto: 'Comida caseira a sério e servida a tempo. O prato do dia vale sempre a pena.' },
+      { texto: 'Fiz o pedido pelo WhatsApp e estava pronto à hora combinada.' },
+      { texto: 'Ambiente simpático e preços justos. Voltamos de certeza.' },
+    ],
+  },
 };

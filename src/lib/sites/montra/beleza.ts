@@ -87,4 +87,12 @@ export const beleza: Montra = {
     { pergunta: 'Que produtos usam?', resposta: 'Produtos profissionais, e dizemos sempre quais, se quiser usar em casa.' },
   ],
   horario: ['Terça a sexta · 9h30–19h30', 'Sábado · 9h–14h'],
+  ilustrativo: {
+    anos: 8,
+    avaliacoes: [
+      { texto: 'Saí do salão exatamente como queria. Explicaram tudo com calma.' },
+      { texto: 'Marquei pelo WhatsApp em dois minutos e não esperei nada.' },
+      { texto: 'As unhas duraram três semanas perfeitas.' },
+    ],
+  },
 };

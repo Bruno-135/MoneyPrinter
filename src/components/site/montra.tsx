@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { VistaDaMontra } from '@/lib/sites/montra/vista';
+import { MARCA_ILUSTRATIVA as MARCA } from '@/lib/sites/montra/vista';
 import { IconeWhatsApp, MontraInterativa } from './montra-interativa';
 
 /**
@@ -46,7 +47,7 @@ export function MontraRender({ vista }: { vista: VistaDaMontra }) {
     '--m-raio-p': `${v.raio}px`,
   } as CSSProperties;
 
-  const onde = vista.contacto?.morada ?? (vista.cidade ? `Em ${vista.cidade}` : null);
+  const onde = vista.morada.valor;
   const tituloH2 = `text-[clamp(2rem,6vw,3.25rem)] leading-[1.05] [font-family:var(--m-letra-titulo)] ${caixa}`;
 
   return (
@@ -92,11 +93,9 @@ export function MontraRender({ vista }: { vista: VistaDaMontra }) {
             {montra.capa.titulo}
           </h1>
           <p className="mt-5 max-w-xl text-[17px] leading-relaxed opacity-90 sm:text-lg">{montra.capa.texto}</p>
-          {vista.selo && (
-            <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm font-semibold backdrop-blur">
-              <span aria-hidden="true" className="text-[#FFC94D]">★</span> {vista.selo}
-            </p>
-          )}
+          <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm font-semibold backdrop-blur">
+            <span aria-hidden="true" className="text-[#FFC94D]">★</span> {vista.selo.valor}
+          </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <a
               href="#acao"
@@ -112,7 +111,7 @@ export function MontraRender({ vista }: { vista: VistaDaMontra }) {
             </a>
           </div>
           <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm opacity-90">
-            {montra.capa.etiquetas.map((e) => (
+            {[...montra.capa.etiquetas, vista.anos].map((e) => (
               <li key={e} className="flex items-center gap-2">
                 <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--m-destaque)]" />
                 {e}
@@ -129,18 +128,16 @@ export function MontraRender({ vista }: { vista: VistaDaMontra }) {
       {(
         <section className="px-5 pt-10 sm:px-10">
           <div className="mx-auto grid max-w-6xl gap-4 sm:grid-cols-3">
-            {vista.horario.length > 0 && (
-              <Cartao titulo="Horário">
-                {vista.horario.map((h) => (
-                  <p key={h}>{h}</p>
-                ))}
-              </Cartao>
-            )}
-            <Cartao titulo="Onde estamos">
-              <p>{onde ?? 'Aqui entram a morada e o mapa do Google.'}</p>
+            <Cartao titulo="Horário" ilustrativo={vista.horario.ilustrativo}>
+              {vista.horario.valor.map((h) => (
+                <p key={h}>{h}</p>
+              ))}
             </Cartao>
-            <Cartao titulo="Contacto">
-              <p>{vista.contacto?.telefone ?? 'Pedidos e respostas pelo WhatsApp.'}</p>
+            <Cartao titulo="Onde estamos" ilustrativo={vista.morada.ilustrativo}>
+              <p>{onde}</p>
+            </Cartao>
+            <Cartao titulo="Telefone" ilustrativo={vista.telefone.ilustrativo}>
+              <p>{vista.telefone.valor}</p>
             </Cartao>
           </div>
         </section>
@@ -191,13 +188,20 @@ export function MontraRender({ vista }: { vista: VistaDaMontra }) {
         </div>
       </section>
 
-      {/* Avaliações do Google, tal e qual */}
-      {vista.avaliacoes.length > 0 && (
+      {/* Avaliações: as do Google tal e qual, ou ilustrativas e marcadas */}
+      {vista.avaliacoes.valor.length > 0 && (
         <section className="px-5 py-16 sm:px-10 sm:py-24">
           <div className="mx-auto max-w-6xl">
-            <h2 className={tituloH2}>O que dizem no Google</h2>
+            <h2 className={tituloH2}>
+              {vista.avaliacoes.ilustrativo ? 'O que dizem os clientes' : 'O que dizem no Google'}
+            </h2>
+            {vista.avaliacoes.ilustrativo && (
+              <p className="mt-3">
+                <Marca>Avaliações ilustrativas</Marca>
+              </p>
+            )}
             <ul className="mt-10 grid gap-5 md:grid-cols-3">
-              {vista.avaliacoes.slice(0, 3).map((a) => (
+              {vista.avaliacoes.valor.slice(0, 3).map((a) => (
                 <li key={`${a.autor}-${a.texto.slice(0, 20)}`} className="rounded-[var(--m-raio)] border border-[var(--m-linha)] p-6">
                   {a.nota !== null && (
                     <p aria-label={`${a.nota} em 5`} className="text-[#E8A317]">
@@ -208,6 +212,7 @@ export function MontraRender({ vista }: { vista: VistaDaMontra }) {
                   <p className="mt-4 text-sm text-[var(--m-suave)]">
                     {a.autor}
                     {a.quando ? ` · ${a.quando}` : ''}
+                    {vista.avaliacoes.ilustrativo ? ' · avaliação ilustrativa' : ''}
                   </p>
                 </li>
               ))}
@@ -246,6 +251,11 @@ export function MontraRender({ vista }: { vista: VistaDaMontra }) {
         <section className="px-5 pb-16 sm:px-10 sm:pb-24">
           <div className="mx-auto max-w-3xl">
             <h2 className={tituloH2}>Perguntas frequentes</h2>
+            {vista.faqIlustrativa && (
+              <p className="mt-3">
+                <Marca>Perguntas e respostas de exemplo</Marca>
+              </p>
+            )}
             <div className="mt-8 divide-y divide-[var(--m-linha)] border-y border-[var(--m-linha)]">
               {vista.faq.map((f) => (
                 <details key={f.pergunta} className="group py-5">
@@ -267,7 +277,8 @@ export function MontraRender({ vista }: { vista: VistaDaMontra }) {
           <div>
             <h2 className={tituloH2}>Fale connosco</h2>
             <p className="mt-4 max-w-md opacity-80">
-              {onde ? `${onde}. ` : ''}Respondemos pelo WhatsApp{vista.horario.length > 0 ? ', dentro do horário' : ''}.
+              {onde}
+              {vista.morada.ilustrativo ? ` ${MARCA}` : ''}. Respondemos pelo WhatsApp, dentro do horário.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -278,9 +289,9 @@ export function MontraRender({ vista }: { vista: VistaDaMontra }) {
               <IconeWhatsApp className="h-5 w-5" />
               {montra.acao.botao}
             </a>
-            {vista.contacto?.mapsUrl && (
+            {vista.mapsUrl && (
               <a
-                href={vista.contacto.mapsUrl}
+                href={vista.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="rounded-[var(--m-raio-p)] border border-current px-6 py-3.5 font-semibold"
@@ -325,10 +336,30 @@ export function MontraRender({ vista }: { vista: VistaDaMontra }) {
   );
 }
 
-function Cartao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+/** A etiqueta que marca um dado de exemplo. Nunca pode faltar num dado ilustrativo. */
+function Marca({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-block rounded-full border border-dashed border-[var(--m-suave)] px-2 py-0.5 text-[11px] font-medium tracking-normal text-[var(--m-suave)] normal-case">
+      {children}
+    </span>
+  );
+}
+
+function Cartao({
+  titulo,
+  ilustrativo = false,
+  children,
+}: {
+  titulo: string;
+  ilustrativo?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <div className="rounded-[var(--m-raio)] border border-[var(--m-linha)] bg-[var(--m-superficie)] p-5">
-      <p className="text-xs font-semibold tracking-[0.16em] text-[var(--m-suave)] uppercase">{titulo}</p>
+      <p className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-[0.16em] text-[var(--m-suave)] uppercase">
+        {titulo}
+        {ilustrativo && <Marca>ilustrativo</Marca>}
+      </p>
       <div className="mt-2 flex flex-col gap-1 text-[15px]">{children}</div>
     </div>
   );

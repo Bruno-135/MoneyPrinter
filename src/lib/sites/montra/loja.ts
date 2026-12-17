@@ -75,4 +75,12 @@ export const loja: Montra = {
     { pergunta: 'Como pago?', resposta: 'Na loja, ou por transferência quando é envio.' },
   ],
   horario: ['Segunda a sábado · 10h–19h'],
+  ilustrativo: {
+    anos: 5,
+    avaliacoes: [
+      { texto: 'Peças bonitas e atendimento pelo WhatsApp muito simpático.' },
+      { texto: 'Encomendei e chegou a casa em dois dias.' },
+      { texto: 'Ajudaram-me a escolher o tamanho certo antes de comprar.' },
+    ],
+  },
 };

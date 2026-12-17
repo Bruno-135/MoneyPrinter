@@ -74,4 +74,12 @@ export const fitness: Montra = {
     { pergunta: 'O que levo para a primeira aula?', resposta: 'Roupa confortável e uma garrafa de água.' },
   ],
   horario: ['Segunda a sexta · 7h–21h', 'Sábado · 9h–13h'],
+  ilustrativo: {
+    anos: 6,
+    avaliacoes: [
+      { texto: 'Turmas pequenas e a professora corrige cada exercício.' },
+      { texto: 'Comecei sem treinar há anos e senti-me logo à vontade.' },
+      { texto: 'A aula experimental convenceu-me. Horários muito práticos.' },
+    ],
+  },
 };

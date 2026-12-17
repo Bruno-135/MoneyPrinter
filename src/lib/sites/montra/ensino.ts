@@ -72,4 +72,12 @@ export const ensino: Montra = {
     { pergunta: 'Preciso de ter instrumento?', resposta: 'Ajuda, mas não é obrigatório no início: na escola há instrumentos para as aulas.' },
   ],
   horario: ['Segunda a sexta · 14h–21h', 'Sábado · 9h–13h'],
+  ilustrativo: {
+    anos: 10,
+    avaliacoes: [
+      { texto: 'O meu filho adora as aulas e já toca as músicas de que gosta.' },
+      { texto: 'Professores pacientes e horários que dão jeito.' },
+      { texto: 'Comecei em adulta e nunca me senti deslocada.' },
+    ],
+  },
 };

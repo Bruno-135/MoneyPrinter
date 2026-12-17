@@ -7,35 +7,67 @@ import type { DadosReais, FotoDaMontra, Montra } from './tipos';
  * nome de quem pediu (`nome`), ou com os dados do Google Maps (`maps`). Sem rede
  * nem base, para se poder testar (`montra.test.ts`).
  *
- * A regra é a de sempre: nada do que é inventado fica agarrado a um negócio a
- * sério como se fosse dele. Com um nome real saem o horário e as perguntas
- * frequentes (eram afirmações sobre o negócio) e os preços ficam marcados como
- * exemplo. Com o Maps entram a avaliação, a morada, o telefone e as fotografias
- * dele, e as avaliações escritas tal e qual vieram.
+ * DADOS ILUSTRATIVOS (decisão do dono, 17/12/2026): para a pessoa ver o site
+ * completo, o que falta (morada, telefone, horário, avaliações, anos de
+ * experiência) aparece com um valor de exemplo, SEMPRE marcado como tal
+ * («Rua Ilustrativa, nº 123», «Avaliação ilustrativa», «(exemplo)»). Com o
+ * Maps usa-se o real e o ilustrativo só tapa o que falta. Isto vale só para os
+ * exemplos (`/exemplos/…` e `/v/…`): os sites publicados dos clientes saem de
+ * `buildContent` e do `SiteRender`, que não leem nada daqui.
  */
 
 export type ModoDaMontra = 'demo' | 'nome' | 'maps';
+
+export const MARCA_ILUSTRATIVA = '(ilustrativo)';
+
+export function moradaIlustrativa(cidade: string | null): string {
+  return `Rua Ilustrativa, nº 123 — ${cidade ?? 'Centro'}`;
+}
+
+export function telefoneIlustrativo(pais: 'PT' | 'BR' | null | undefined): string {
+  return pais === 'BR' ? '(11) 90000-0000 (ilustrativo)' : '900 000 000 (ilustrativo)';
+}
+
+export interface AvaliacaoDaVista {
+  texto: string;
+  autor: string;
+  nota: number | null;
+  quando: string | null;
+}
+
+/** Um valor e se é ilustrativo (a página mostra a marca ao lado). */
+export interface Dado<T> {
+  valor: T;
+  ilustrativo: boolean;
+}
 
 export interface VistaDaMontra {
   montra: Montra;
   modo: ModoDaMontra;
   nome: string;
   cidade: string | null;
-  selo: string | null;
-  contacto: { morada: string | null; telefone: string | null; mapsUrl: string | null } | null;
+  selo: Dado<string>;
+  anos: string;
+  morada: Dado<string>;
+  telefone: Dado<string>;
+  mapsUrl: string | null;
+  horario: Dado<string[]>;
+  avaliacoes: Dado<AvaliacaoDaVista[]>;
   capa: FotoDaMontra;
   /** A capa é ilustrativa num negócio a sério (o Maps não deu fotos). */
   capaIlustrativa: boolean;
   sobre: string[];
   fotoDoSobre: FotoDaMontra;
   galeria: FotoDaMontra[];
-  avaliacoes: NonNullable<NonNullable<DadosReais['maps']>['avaliacoes']>;
-  horario: string[];
   faq: Montra['faq'];
+  /** As perguntas frequentes são de exemplo (num negócio a sério). */
+  faqIlustrativa: boolean;
   /** Nota no catálogo quando os itens e preços são de exemplo num negócio real. */
   notaDoCatalogo: string | null;
   creditos: FotoDaMontra[];
 }
+
+const AUTORES_ILUSTRATIVOS = ['Cliente A.', 'Cliente M.', 'Cliente R.'];
 
 export function vistaDaMontra(montra: Montra, dados?: DadosReais | null): VistaDaMontra {
   const nome = dados?.nome?.trim().slice(0, 80) || montra.nome;
@@ -52,23 +84,46 @@ export function vistaDaMontra(montra: Montra, dados?: DadosReais | null): VistaD
 
   const usadas = [capa, fotoDoSobre, ...galeria, ...montra.catalogo.categorias.flatMap((c) => c.itens.map((i) => i.foto))];
 
+  const avaliacoesReais = (maps?.avaliacoes ?? []).filter((a) => a.texto.trim());
+  const avaliacoes: Dado<AvaliacaoDaVista[]> =
+    avaliacoesReais.length > 0
+      ? { valor: avaliacoesReais, ilustrativo: false }
+      : {
+          valor: montra.ilustrativo.avaliacoes.map((a, i) => ({
+            texto: a.texto,
+            autor: AUTORES_ILUSTRATIVOS[i % AUTORES_ILUSTRATIVOS.length]!,
+            nota: 5,
+            quando: null,
+          })),
+          ilustrativo: true,
+        };
+
   return {
     montra,
     modo,
     nome,
     cidade,
-    selo: maps?.selo ?? null,
-    contacto: maps
-      ? { morada: maps.morada, telefone: maps.telefone, mapsUrl: maps.mapsUrl }
-      : null,
+    selo: maps?.selo
+      ? { valor: maps.selo, ilustrativo: false }
+      : { valor: '4,9★ · avaliações ilustrativas', ilustrativo: true },
+    anos: `${montra.ilustrativo.anos} anos de experiência (exemplo)`,
+    morada: maps?.morada
+      ? { valor: maps.morada, ilustrativo: false }
+      : { valor: moradaIlustrativa(cidade), ilustrativo: true },
+    telefone: maps?.telefone
+      ? { valor: maps.telefone, ilustrativo: false }
+      : { valor: telefoneIlustrativo(dados?.pais), ilustrativo: true },
+    mapsUrl: maps?.mapsUrl ?? null,
+    // O horário nunca vem no conteúdo do Maps que guardamos: é sempre de exemplo.
+    horario: { valor: montra.horario, ilustrativo: true },
+    avaliacoes,
     capa,
     capaIlustrativa: modo !== 'demo' && fotosReais.length === 0,
     sobre,
     fotoDoSobre,
     galeria,
-    avaliacoes: maps?.avaliacoes ?? [],
-    horario: modo === 'demo' ? montra.horario : [],
-    faq: modo === 'demo' ? montra.faq : [],
+    faq: montra.faq,
+    faqIlustrativa: modo !== 'demo',
     notaDoCatalogo:
       modo === 'demo'
         ? null

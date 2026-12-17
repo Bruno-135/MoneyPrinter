@@ -104,8 +104,18 @@ export interface Montra {
   sobre: { titulo: string; paragrafos: string[]; foto: FotoDaMontra };
   galeria: FotoDaMontra[];
   faq: Array<{ pergunta: string; resposta: string }>;
-  /** O horário de demonstração. Num negócio a sério sai, se não vier do Google. */
+  /** O horário de demonstração. Num negócio a sério aparece marcado «(ilustrativo)». */
   horario: string[];
+  /**
+   * Dados ILUSTRATIVOS para o exemplo parecer um site completo (decisão do dono,
+   * 17/12/2026): avaliações com nomes genéricos e anos de experiência. A página
+   * mostra-os sempre marcados como ilustrativos, e só nos exemplos: nunca entram
+   * num site publicado de um cliente (`vista.ts` é o único sítio que os lê).
+   */
+  ilustrativo: {
+    anos: number;
+    avaliacoes: Array<{ texto: string }>;
+  };
 }
 
 /**
@@ -115,6 +125,8 @@ export interface Montra {
 export interface DadosReais {
   nome: string;
   cidade?: string | null;
+  /** O país, para o telefone ilustrativo ter o formato certo. */
+  pais?: 'PT' | 'BR' | null;
   /** Só quando vêm do Google Maps. */
   maps?: {
     selo: string | null;

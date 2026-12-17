@@ -81,4 +81,12 @@ export const orcamento: Montra = {
     { pergunta: 'Quanto tempo fica o carro?', resposta: 'Uma revisão fica pronta no próprio dia. Nas reparações, dizemos o prazo no orçamento.' },
   ],
   horario: ['Segunda a sexta · 8h30–18h30', 'Sábado · 9h–13h'],
+  ilustrativo: {
+    anos: 20,
+    avaliacoes: [
+      { texto: 'Deram o orçamento pelo WhatsApp antes de deixar o carro. Sem surpresas.' },
+      { texto: 'Explicaram o problema e só trocaram o que era preciso.' },
+      { texto: 'Rápidos e honestos. Já é a minha oficina.' },
+    ],
+  },
 };

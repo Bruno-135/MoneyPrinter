@@ -69,4 +69,12 @@ export const geral: Montra = {
     { pergunta: 'Onde ficam?', resposta: 'A morada e o mapa estão logo abaixo.' },
   ],
   horario: ['Segunda a sexta · 9h–19h', 'Sábado · 9h–13h'],
+  ilustrativo: {
+    anos: 10,
+    avaliacoes: [
+      { texto: 'Atendimento rápido e tudo explicado antes de começar.' },
+      { texto: 'Responderam no mesmo dia e cumpriram o prazo.' },
+      { texto: 'Profissionais e simpáticos. Recomendo.' },
+    ],
+  },
 };

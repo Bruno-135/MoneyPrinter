@@ -296,6 +296,17 @@ npm run list -- --id <uuid>          # explica a nota de um comércio
   página é o dono do comércio, que conhece os clientes pelo nome. O campo
   `reviews` é de um escalão de preço acima do resto, por isso pede-se comércio
   a comércio e nunca no varrimento.
+- **Exemplos e modelos: dados ilustrativos, sempre marcados (DECISÃO DO DONO, 17/12/2026).**
+  Nos exemplos (`/exemplos/<ramo>`, `/exemplos/<ramo>/personalizado` e o `/v/<codigo>` do robô),
+  quando falta um dado (morada, telefone, horário, avaliações, anos de experiência), mostra-se um
+  valor de EXEMPLO marcado como tal («Rua Ilustrativa, nº 123 — Centro», etiqueta «ilustrativo»,
+  «Avaliações ilustrativas» com «Cliente A.», «10 anos de experiência (exemplo)»), para a pessoa
+  ver o site completo. Nunca pode parecer um dado real dela nem de outra pessoa, e a barra
+  «textos, imagens e dados ilustrativos» mantém-se. Com dados do Maps usa-se o real e o
+  ilustrativo só tapa o que falta (`src/lib/sites/montra/vista.ts`). **Nos sites PUBLICADOS dos
+  clientes continua a regra de baixo: nada inventado.** O teste
+  `src/lib/sites/montra/ilustrativo.test.ts` prova-o (o conteúdo gravado não os leva e o código
+  dos sites publicados nem importa as montras).
 - **O texto gerado só afirma o que os dados sustentam.** Um comércio sem
   avaliações não recebe uma frase sobre a sua reputação. Inventar aqui seria pôr
   o comerciante a apresentar-se com uma mentira.
@@ -322,11 +333,13 @@ Nove ramos: restauracao, beleza, saude, fitness, ensino, orcamento, escritorio, 
 - **Fotos com dados do Maps:** as do próprio negócio (até 4, dentro do grátis do Google; ver
   «Entrega automática de site pelo WhatsApp»), com o crédito «Foto de X · Google». Se o Google
   não tiver fotos, a capa fica ilustrativa e diz-o.
-- **Nunca se inventam factos.** Os negócios das montras são inventados e não têm avaliações,
-  anos de casa nem moradas. Com o nome de um negócio real saem o horário e as perguntas
-  frequentes (eram afirmações sobre ele) e os serviços e preços dizem «de exemplo». Com o Maps
-  entram a avaliação, a morada, o telefone e as avaliações escritas tal e qual. Há um teste
-  (`montra.test.ts`) que falha se uma montra tiver avaliações, «desde 19xx» ou uma rua.
+- **Dados ilustrativos, sempre marcados** (decisão do dono de 17/12, ver «As landing pages»):
+  morada, telefone, horário, avaliações e anos de experiência aparecem com valores de exemplo e
+  a etiqueta «ilustrativo»; os de cada ramo estão no bloco `ilustrativo` do ficheiro do ramo. Com
+  o Maps entram a avaliação, a morada, o telefone e as avaliações escritas tal e qual, e o
+  ilustrativo só tapa o que falta. Fora desse bloco, o teste `montra.test.ts` falha se uma
+  montra tiver avaliações, «desde 19xx» ou uma rua. `/exemplos/<ramo>/personalizado` mostra o
+  exemplo como o robô o manda a quem não está no Maps (nome «O Seu Negócio»).
 - As imagens dos e-mails (`public/vaidesign/exemplos/<ramo>.jpg`, 1200×750) são capturas da
   capa de cada montra; ao trocar um modelo, refazem-se (ver o guia abaixo).
 
@@ -1163,11 +1176,10 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    aviso no WhatsApp; (3) ~~cópia diária do Supabase para a VPS~~ FEITO (17/12); ver «Vigia e
    cópias» no planeamento; (4) n8n na VPS para tarefas agendadas e relatório diário no
    WhatsApp; (5) testar a porta 25 → verificador de e-mails. (4) e (5) por aprovar.
-5. Fluxo de mensagens — FEITO DO NOSSO LADO (17/12, migração 0073), FALTA O BRUNO APROVAR:
-   diagnóstico das conversas e funil novo em `docs/fluxo-de-mensagens.md`. O funil novo está
-   DESLIGADO (`whatsapp_robo.funil = 'atual'`): o Bruno testa no «teste do robô» (Disparos →
-   Robô, «Funil: novo») e carrega em «Aprovar e ligar o funil novo». Depois: ver as primeiras
-   conversas reais e afinar.
+5. ~~Fluxo de mensagens — diagnóstico das conversas e funil novo em
+   `docs/fluxo-de-mensagens.md`.~~ FEITO (17/12, migração 0073): o Bruno APROVOU e o funil novo
+   foi LIGADO a 17/12/2026 (`whatsapp_robo.funil = 'novo'`). Falta só ver as primeiras conversas
+   reais e afinar.
 6. Refazer todos os modelos de site, um por ramo (o Bruno faz; nós ligamos ao robô).
 7. ~~Base CNPJ, extras: selo «fechou» nos leads cujo CNPJ desaparece; ficha com sócios pela
    BrasilAPI; confirmar se o número tem WhatsApp (Evolution, em lotes pequenos); cruzar com
@@ -1448,7 +1460,10 @@ anteriores; ir marcando [x] à medida que se faz.
       `/exemplos/<segmento>`) com o NOME e a cidade da pessoa (`personalizarExemplo`, testado):
       sem reputação, selo, FAQ nem «Rua das Flores» (seriam factos inventados agarrados a um
       negócio real), barra a dizer «textos e imagens de demonstração» e botão «Quero o meu
-      assim» (`/wa`). Tabela `sites_de_exemplo` (RLS: o dono lê): máx. 3 por conversa, o mesmo
+      assim» (`/wa`). → MUDOU a 17/12/2026 por DECISÃO DO DONO: o que falta aparece agora com
+      dados ILUSTRATIVOS marcados como tal («Rua Ilustrativa, nº 123 — <cidade>», «avaliação
+      ilustrativa» com nomes genéricos, «X anos de experiência (exemplo)», horário e telefone
+      «(ilustrativo)»), para a pessoa ver o site completo; ver «As landing pages». Tabela `sites_de_exemplo` (RLS: o dono lê): máx. 3 por conversa, o mesmo
       pedido dá o mesmo link, expira em 30 dias, conta visitas (`exemplo_publico`; as
       pré-visualizações do WhatsApp/bots não contam). O nome nunca vai na URL. Regras do robô:
       `REGRA_DO_SITE_DE_EXEMPLO` (+ `REGRA_DO_SITE_COM_O_MAPS` com lead), só no WhatsApp.
@@ -1686,9 +1701,10 @@ anteriores; ir marcando [x] à medida que se faz.
       `whatsapp_robo.texto_indicacao` ({nome} = primeiro nome; incentivo: mês de
       acompanhamento), gravado com origem «posvenda». Dias e texto editáveis em Disparos →
       Robô. Pode cancelar-se antes de sair.
-- [ ] **Fluxo de mensagens** — o funil de conversa completo (treinar a IA para conduzir o
+- [x] **Fluxo de mensagens** — o funil de conversa completo (treinar a IA para conduzir o
       funil de vendas do início ao fecho; afinar os textos e o tom do robô).
-      FEITO DO NOSSO LADO (17/12/2026, migração 0073); FALTA O BRUNO TESTAR E APROVAR.
+      FEITO (17/12/2026, migração 0073). APROVADO PELO BRUNO E LIGADO a 17/12/2026
+      (`whatsapp_robo.funil = 'novo'`).
       Diagnóstico e desenho em `docs/fluxo-de-mensagens.md`. Até 17/12 só havia conversas de
       TESTE do Bruno (1 no WhatsApp, 2 no Instagram), nenhuma de cliente. Erros vistos: promete
       «o Bruno prepara/fala consigo» sem passar_a_humano (ninguém é avisado), não passa do «quer
