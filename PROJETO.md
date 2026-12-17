@@ -6,6 +6,23 @@
 
 ---
 
+## 0. O objetivo final (palavras do dono, resumidas a 17/12/2026)
+
+1. **Agora — vender sites da VaiDesign sem depender de anúncios.** O sistema responde à
+   pergunta mais difícil da venda, «para quem vender»: encontra pequenos negócios sem site
+   ou com presença fraca (Google Maps, Base CNPJ da Receita, autónomos no Instagram, mais
+   tarde LinkedIn), dá-lhes uma nota de 0 a 100, aborda-os por WhatsApp, Instagram e
+   e-mail, e o robô com IA conduz a conversa (exemplo de site, proposta, orçamento,
+   videochamada) até ao fecho — que, por agora, é SEMPRE do Bruno. Depois: entrega,
+   pós-venda e pedido de indicações. Tudo com o mínimo de custo (Google dentro do grátis,
+   VPS que já se paga, planos grátis).
+2. **Depois — o robô fechar sozinho** os sites simples, quando o Bruno confiar nele.
+3. **No fim — vender o próprio sistema como assinatura (SaaS)** a vendedores e empresas que
+   vendem para empresas (seguros, maquininha de cartão, contabilidade, etc.): cada
+   assinante escolhe o público, o sistema encontra e qualifica os contactos (incluindo a
+   busca de e-mails pelo LinkedIn) e ajuda a abordá-los. Por isso tudo nasce com dono
+   (`owner_id`), modos «com aprovação/automático» e limites por conta.
+
 ## 1. O que o sistema faz
 
 Ferramenta de prospeção comercial para vender sites a pequenos comércios.
