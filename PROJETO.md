@@ -1068,6 +1068,11 @@ atualizar este ficheiro. As regras de segurança mantêm-se em todas: nada de me
 clientes, e-mails ou pagamentos sem autorização; chaves nunca pelo chat; fechos de venda
 passam sempre pelo Bruno.
 
+Para acompanhar: `list_sessions` (mine: true) mostra todas as conversas do Bruno e o estado
+(a trabalhar / à espera dele / terminada / falhou); `get_session` dá o detalhe; o que cada
+uma fez fica nos commits e neste ficheiro. Conversas abertas a trabalhar em tarefas:
+- «Orçamento automático pela IA» — session_01TqhyUqKvKa88USRyLtfKh2 (aberta a 17/12).
+
 ### TAREFAS PENDENTES DO BRUNO (o que só ele pode fazer)
 
 Quando o Bruno perguntar «o que eu tenho de fazer» / «as minhas tarefas», responde-se com
