@@ -1250,6 +1250,16 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
         a divisão 01 menos a caça). CNAEs conferidos no Cnaes.zip de 2026-12.
       - Mudar os ramos da importação NÃO baixa ficheiros a mais: o importador baixa sempre a
         Receita inteira (~4 h) e filtra; só é preciso nova importação («Importar agora»).
+- [x] **Base CNPJ: estados próprios do Agro, limite 3 milhões** — FEITO (17/12), pedido do dono:
+      - `cnpj_config.ufs_por_segmento` (migração 0071): ramos com estados próprios; os outros
+        usam `ufs`. Agro = SP, MG, PR, GO, MT, MS, RS («obrigatório ter São Paulo»); os outros
+        ramos ficam em SP, RJ e MG. O importador filtra por regras (CNAE, UF).
+      - Muda-se por SQL (o formulário só mostra o aviso «usa os seus próprios estados»).
+      - Limite subido para 3.000.000 (VPS: 50 GB de disco, ~9 GB usados; 3 M ≈ 4 GB).
+      - Atualização automática de 2 em 2 meses (`MESES_ENTRE_ATUALIZACOES` no cnpj.py): só
+        importa sozinho quando a pasta da Receita está 2+ meses à frente da base.
+        «Importar agora» continua a importar na hora.
+      - Etiqueta de origem dos leads da Receita: «RF» (era «Receita Federal»).
 - [ ] **Modelos de site novos por ramo** — feitos pelo Bruno; depois ligam-se às propostas e
       ao robô.
 - [ ] **(Para a busca de e-mails no LinkedIn — último item do planeamento)** quando lá

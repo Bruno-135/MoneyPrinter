@@ -1819,6 +1819,7 @@ export type Database = {
           abertas_desde: string | null
           capital_max_cents: number | null
           limite_linhas: number
+          ufs_por_segmento: Json
           importacao_ativa: string | null
           pedido_em: string | null
           updated_at: string
@@ -1836,6 +1837,7 @@ export type Database = {
           abertas_desde?: string | null
           capital_max_cents?: number | null
           limite_linhas?: number
+          ufs_por_segmento?: Json
           importacao_ativa?: string | null
           pedido_em?: string | null
           updated_at?: string
@@ -1852,6 +1854,7 @@ export type Database = {
           abertas_desde?: string | null
           capital_max_cents?: number | null
           limite_linhas?: number
+          ufs_por_segmento?: Json
           pedido_em?: string | null
           updated_at?: string
           selo_conferido_importacao?: string | null
