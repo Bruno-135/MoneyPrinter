@@ -1082,7 +1082,7 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
 5. Fluxo de mensagens — o funil de conversa completo: treinar a IA para conduzir do início
    ao fecho; afinar textos e tom.
 6. Refazer todos os modelos de site, um por ramo (o Bruno faz; nós ligamos ao robô).
-7. Base CNPJ, extras: selo «fechou» nos leads cujo CNPJ desaparece; ficha com sócios pela
+7. EM CURSO (conversa «Base CNPJ: extras») — Base CNPJ, extras: selo «fechou» nos leads cujo CNPJ desaparece; ficha com sócios pela
    BrasilAPI; confirmar se o número tem WhatsApp (Evolution, em lotes pequenos); cruzar com
    o Google Maps dentro do grátis.
 8. Sites de várias páginas para clientes maiores («Fase 3» do editor).
@@ -1115,6 +1115,7 @@ Para acompanhar: `list_sessions` (mine: true) mostra todas as conversas do Bruno
 (a trabalhar / à espera dele / terminada / falhou); `get_session` dá o detalhe; o que cada
 uma fez fica nos commits e neste ficheiro. Conversas abertas a trabalhar em tarefas:
 - «Orçamento automático pela IA» — session_01TqhyUqKvKa88USRyLtfKh2 (aberta a 17/12).
+- «Base CNPJ: extras» — session_01TqhyUuCD5w9MKLMPeE775x (aberta a 17/12).
 
 ### TAREFAS PENDENTES DO BRUNO (o que só ele pode fazer)
 
