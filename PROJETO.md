@@ -1100,9 +1100,10 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    `docs/aproveitar-o-que-tenho.md`. A VPS está a <25 % (CPU média 1,3 %, memória máx.
    1,4/4 GB, disco ~9/50 GB). Fazer primeiro: (1) ~~ativar o domínio grátis do plano da VPS~~
    RECUSADO PELO DONO a 17/12 («Não quero domínio grátis»; o domínio de prospeção escolhe-se
-   quando se chegar ao LinkedIn); (2) Uptime Kuma na VPS com aviso no WhatsApp; (3) cópia diária do
-   Supabase para a VPS; (4) n8n na VPS para tarefas agendadas e relatório diário no
-   WhatsApp; (5) testar a porta 25 → verificador de e-mails. Falta o Bruno aprovar.
+   quando se chegar ao LinkedIn); (2) ~~Uptime Kuma na VPS~~ FEITO (17/12) — falta só ligar o
+   aviso no WhatsApp; (3) ~~cópia diária do Supabase para a VPS~~ FEITO (17/12); ver «Vigia e
+   cópias» no planeamento; (4) n8n na VPS para tarefas agendadas e relatório diário no
+   WhatsApp; (5) testar a porta 25 → verificador de e-mails. (4) e (5) por aprovar.
 5. Fluxo de mensagens — FEITO DO NOSSO LADO (17/12, migração 0073), FALTA O BRUNO APROVAR:
    diagnóstico das conversas e funil novo em `docs/fluxo-de-mensagens.md`. O funil novo está
    DESLIGADO (`whatsapp_robo.funil = 'atual'`): o Bruno testa no «teste do robô» (Disparos →
@@ -1525,6 +1526,44 @@ anteriores; ir marcando [x] à medida que se faz.
       teste da porta 25. Depois: mais chips de WhatsApp, análise dos sites dos leads (vender
       renovações), rever o firewall da Hostinger, limpar o histórico do pg_cron. NÃO
       recomendado: servidor de e-mail próprio na VPS; IA local (1 CPU é pouco).
+      VIGIA E CÓPIAS — FEITO (17/12/2026, aprovado pelo dono: «Sim, pode avançar com diária»).
+      Dois projetos Docker NOVOS na VPS (Evolution, Traefik e importador-cnpj intocados):
+      · «vigia»: Uptime Kuma 1.23.16 em https://vigia.srv2203143.hstgr.cloud (utilizador
+        `bruno`; a senha está SÓ na Hostinger → VPS → Gerenciador Docker → projeto «vigia» →
+        variável KUMA_SENHA). Monitores: site vaidesign.net, painel + Supabase (/api/health),
+        Evolution, API da Base CNPJ (401 = no ar) — de 2 em 2 min (CNPJ 5 min), 2 tentativas
+        antes de avisar — e «Cópia diária do Supabase» (push; sem notícias em 25 h = em baixo).
+        O contentor `configurador` (python + uptime-kuma-api 1.2.1) cria a conta, os monitores
+        e o aviso sozinho a cada arranque, procurando pelo nome (não duplica).
+        Os dois docker-compose (sem segredos) estão em `docs/vps/`.
+        AVISO NO WHATSAPP: por fazer. Precisa do token da instância «vaidesign-pt» da Evolution
+        e do `whatsapp_robo.avisar_numero` nas variáveis EVO_INSTANCIA, EVO_TOKEN e
+        AVISAR_NUMERO do projeto «vigia»; o configurador cria a notificação (webhook para
+        /message/sendText com o token SÓ dessa instância, não a chave global). Avisa só o
+        número do Bruno, nunca clientes. TESTE_AVISO=1 manda uma mensagem de teste.
+      · «copia-supabase»: postgres:17-alpine, liga pelo pooler (aws-0/aws-1-eu-west-3) com o
+        papel `copia_vps` (só leitura: pg_read_all_data + bypassrls, transações só de leitura,
+        2 ligações; senha gerada localmente, na base só o hash SCRAM, o texto só na variável
+        PG_SENHA do projeto). pg_dump -Fc de public, auth e storage, todos os dias às 04h UTC;
+        de segunda a sábado SEM os dados de `region_searches` (cache do Google, 23 MB), ao
+        domingo completa. Guarda as 14 mais recentes no volume `copia-supabase_copias`.
+        Confere cada ficheiro com pg_restore -l antes de o aceitar. Avisa o vigia (push) a
+        cada cópia. TETO: o grátis do Supabase tem 5 GB/mês de saída para tudo; a cópia usa no
+        máximo ORCAMENTO_MB = 1500 MB/mês (estimado pelo tamanho das tabelas, ≈43 MB por cópia
+        leve hoje ≈ 1,4 GB/mês). Se a previsão passar o teto passa SOZINHA a semanal (domingo)
+        e avisa; se o mês chegar ao teto, salta e avisa. Primeira cópia: 17/12, 9 MB, OK.
+        VER: Hostinger → Gerenciador Docker → «copia-supabase» → Logs (linhas «OK …»), ou o
+        monitor «Cópia diária do Supabase» no vigia.
+        REPOR (pedir ao Claude, ou no terminal da VPS na Hostinger):
+          docker exec copia-supabase ls -lt /copias          # escolher o ficheiro
+          docker exec copia-supabase pg_restore -l /copias/<ficheiro>   # ver o que tem
+        Repor UMA tabela (ex.: deals) só com os dados, por cima da base do Supabase:
+          docker exec -e PGPASSWORD='<senha da base do Supabase>' copia-supabase pg_restore \
+            --data-only --table=deals -d "host=aws-0-eu-west-3.pooler.supabase.com port=5432 \
+            user=postgres.amjqibwoqfkbmtbyysgy dbname=postgres sslmode=require" /copias/<ficheiro>
+        (antes, apagar ou renomear as linhas estragadas; a senha da base está no painel do
+        Supabase → Database → Settings e não vai para o chat). Para ver uma cópia sem mexer
+        no Supabase, restaurar para um Postgres de teste na VPS.
 - [x] **Proposta com um clique (08/12, migração 0059)** — na página de um lead quente
       (`/painel/disparos/quentes/[numero]`, secção «Proposta»): plano (só o site / site +
       Google / personalizado), preço do país (vazio = 87 € / 135 €; R$ 297 / R$ 397), exemplo

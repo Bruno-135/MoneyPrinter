@@ -1,0 +1,99 @@
+services:
+  kuma:
+    image: louislam/uptime-kuma:1.23.16
+    restart: unless-stopped
+    mem_limit: 384m
+    volumes:
+      - kuma-dados:/app/data
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.vigia.rule=Host(`vigia.srv2203143.hstgr.cloud`)
+      - traefik.http.routers.vigia.entrypoints=websecure
+      - traefik.http.routers.vigia.tls.certresolver=letsencrypt
+      - traefik.http.services.vigia.loadbalancer.server.port=3001
+
+  configurador:
+    image: python:3.12-slim
+    restart: "no"
+    mem_limit: 256m
+    depends_on:
+      - kuma
+    environment:
+      KUMA_UTILIZADOR: ${KUMA_UTILIZADOR}
+      KUMA_SENHA: ${KUMA_SENHA}
+      PUSH_TOKEN: ${PUSH_TOKEN}
+      EVO_INSTANCIA: ${EVO_INSTANCIA:-}
+      EVO_TOKEN: ${EVO_TOKEN:-}
+      AVISAR_NUMERO: ${AVISAR_NUMERO:-}
+      TESTE_AVISO: ${TESTE_AVISO:-0}
+    command:
+      - sh
+      - -c
+      - |
+        pip install --quiet --no-cache-dir uptime-kuma-api==1.2.1
+        cat > /tmp/configurar.py <<'FIM'
+        """Configura o Uptime Kuma sozinho: conta do dono, monitores e aviso no WhatsApp.
+        Corre uma vez a cada arranque do projeto e sai. É idempotente (procura pelo nome)."""
+        import os, time, json
+        from uptime_kuma_api import UptimeKumaApi, MonitorType, NotificationType
+
+        URL = "http://kuma:3001"
+        U, P = os.environ["KUMA_UTILIZADOR"], os.environ["KUMA_SENHA"]
+        PUSH = os.environ["PUSH_TOKEN"]
+
+        MONITORES = [
+            dict(type=MonitorType.HTTP, name="Site vaidesign.net", url="https://vaidesign.net", interval=120),
+            dict(type=MonitorType.HTTP, name="Painel + Supabase (/api/health)", url="https://vaidesign.net/api/health", interval=120),
+            dict(type=MonitorType.HTTP, name="WhatsApp (Evolution API)", url="https://evolution-api-roe4.srv2203143.hstgr.cloud/", interval=120),
+            dict(type=MonitorType.HTTP, name="Base CNPJ (API de leitura)", url="https://cnpj-dados.srv2203143.hstgr.cloud/",
+                 interval=300, accepted_statuscodes=["401"]),
+            dict(type=MonitorType.PUSH, name="Cópia diária do Supabase", pushToken=PUSH, interval=90000),
+        ]
+
+        for i in range(60):
+            try:
+                api = UptimeKumaApi(URL, timeout=30); break
+            except Exception as e:
+                print("à espera do Kuma…", e); time.sleep(5)
+        else:
+            raise SystemExit("Kuma não arrancou")
+
+        if api.need_setup():
+            api.setup(U, P); print("conta criada")
+        api.login(U, P)
+
+        notif_id = None
+        inst, tok, num = (os.environ.get(k, "").strip() for k in ("EVO_INSTANCIA", "EVO_TOKEN", "AVISAR_NUMERO"))
+        if inst and tok and num:
+            corpo = json.dumps({"number": num, "text": "VIGIA VaiDesign\n{{msg}}"})
+            dados = dict(name="WhatsApp do Bruno", type=NotificationType.WEBHOOK, isDefault=True, applyExisting=True,
+                         webhookURL=f"https://evolution-api-roe4.srv2203143.hstgr.cloud/message/sendText/{inst}",
+                         webhookContentType="custom", webhookCustomBody=corpo,
+                         webhookAdditionalHeaders=json.dumps({"apikey": tok}))
+            exist = [n for n in api.get_notifications() if n["name"] == dados["name"]]
+            if exist:
+                api.edit_notification(exist[0]["id"], **dados); notif_id = exist[0]["id"]
+            else:
+                notif_id = api.add_notification(**dados)["id"]
+            print("aviso no WhatsApp configurado")
+            if os.environ.get("TESTE_AVISO") == "1":
+                print("teste:", api.test_notification(**dados))
+        else:
+            print("sem dados da Evolution: monitores ficam sem aviso no WhatsApp")
+
+        atuais = {m["name"]: m for m in api.get_monitors()}
+        for m in MONITORES:
+            extra = {"notificationIDList": [notif_id]} if notif_id else {}
+            if m["name"] in atuais:
+                api.edit_monitor(atuais[m["name"]]["id"], **m, **extra); print("atualizado:", m["name"])
+            else:
+                token = m.pop("pushToken", None)
+                r = api.add_monitor(**m, maxretries=2, retryInterval=60, **extra); print("criado:", m["name"])
+                if token:
+                    api.edit_monitor(r["monitorID"], pushToken=token)
+        api.disconnect()
+        print("configuração feita")
+        FIM
+        python /tmp/configurar.py
+volumes:
+  kuma-dados:
