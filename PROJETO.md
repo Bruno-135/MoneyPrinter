@@ -1078,8 +1078,9 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    no painel da conversa.
 3. Modelos de site melhores por segmento — fotos ilustrativas sem Maps, fotos do Maps com
    Maps; o robô mostra o modelo e pergunta se quer um com os dados dela.
-4. Aproveitar melhor o servidor da Hostinger (VPS) — PERGUNTAR ao Bruno a que «rede» se
-   refere antes de começar.
+4. EM CURSO (conversa «Aproveitar ao máximo o que já tenho») — pesquisa: o dono quer saber
+   como aproveitar ao máximo TUDO o que já tem e paga (VPS e conta Hostinger, Vercel,
+   Supabase, Google, Meta, Evolution…). Relatório em docs/aproveitar-o-que-tenho.md.
 5. Fluxo de mensagens — o funil de conversa completo: treinar a IA para conduzir do início
    ao fecho; afinar textos e tom.
 6. Refazer todos os modelos de site, um por ramo (o Bruno faz; nós ligamos ao robô).
@@ -1116,6 +1117,7 @@ Para acompanhar: `list_sessions` (mine: true) mostra todas as conversas do Bruno
 (a trabalhar / à espera dele / terminada / falhou); `get_session` dá o detalhe; o que cada
 uma fez fica nos commits e neste ficheiro. Conversas abertas a trabalhar em tarefas:
 - «Orçamento automático pela IA» — session_01TqhyUqKvKa88USRyLtfKh2 (aberta a 17/12).
+- «Aproveitar ao máximo o que já tenho» — session_01TqhyUqxYE6aabzbhdJiWDG (aberta a 17/12, pesquisa).
 - «Base CNPJ: extras» — session_01TqhyUuCD5w9MKLMPeE775x (aberta a 17/12; TERMINADA a 17/12).
 
 ### TAREFAS PENDENTES DO BRUNO (o que só ele pode fazer)
