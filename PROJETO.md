@@ -1131,7 +1131,7 @@ recibos no Gmail pessoal do Bruno e a pesquisa `docs/aproveitar-o-que-tenho.md`.
 | Domínio | Registo | Renovação | Para quê |
 |---|---|---|---|
 | **vaidesign.net** | 24/09/2026 (US$ 11,86/ano) | por volta de 24/09/2027 | site da agência, painel, propostas, landing pages; verificado no Google Search Console (03/11/2026) |
-| **vectobyte.com** | 01/08/2026 (US$ 10,46/ano) | renovação automática DESLIGADA (24/09/2026) → expira por volta de 01/08/2027 | DNS na Cloudflare e ligado à Vercel; sem uso no sistema — PERGUNTAR ao Bruno o que é e se quer manter |
+| **vectobyte.com** | 01/08/2026 (US$ 10,46/ano) | renovação automática DESLIGADA (24/09/2026) → expira por volta de 01/08/2027 | OUTRO PROJETO do Bruno, sem relação com este sistema — não mexer nem usar aqui |
 | Domínio grátis da Hostinger | por ativar | — | incluído no plano da VPS; candidato a domínio À PARTE para a prospeção por e-mail |
 
 **E-mail:**
@@ -1144,8 +1144,8 @@ recibos no Gmail pessoal do Bruno e a pesquisa `docs/aproveitar-o-que-tenho.md`.
 - **Contas Gmail:** pessoal (a do Bruno, onde chegam os recibos e alertas) e
   **agenciavaidesign@gmail.com** (conta da agência: Hostinger da VPS, Google Cloud do
   projeto «VaiDesign», Google Agenda das videochamadas).
-- POR CONFIRMAR COM O BRUNO: que endereços @vaidesign.net criou no Email Routing (além de
-  `geral@`) e para que caixa vai cada um; para que serve o vectobyte.com.
+- Os outros endereços @vaidesign.net do Email Routing (além de `geral@`): o Bruno não sabe
+  de cabeça e pediu para deixar quieto por agora (17/12). Não mexer no Email Routing.
 - PARA A PROSPEÇÃO POR E-MAIL (item do LinkedIn/campanhas): usar um domínio À PARTE (o grátis
   da Hostinger ou um barato), com caixas reais (Google Workspace, Zoho ou Outlook) e
   aquecimento; servidor de e-mail próprio na VPS NÃO recomendado.
