@@ -19,7 +19,10 @@ import { instanteDe } from '@/lib/agenda/horarios';
  *
  * Não há tabela nova a contar: cada tipo de consulta já deixa um rasto com data
  * (`region_searches`, `city_lookups`, `businesses.*_fetched_at`,
- * `businesses.maps_detalhes_em`, `google_photo_uris`), e conta-se a partir daí. Um rasto que se reescreve
+ * `businesses.maps_detalhes_em`, `google_photo_uris`,
+ * `whatsapp_conversas.maps_procurado_em`), e conta-se a partir daí. A mesma
+ * conta das procuras por texto existe em SQL (`procuras_por_texto_do_mes`,
+ * migração 0072), para o motor do robô, que corre sem sessão. Um rasto que se reescreve
  * (pedir de novo as fotos do mesmo comércio no mesmo mês) conta uma vez só —
  * é para isso a margem.
  */
@@ -151,6 +154,17 @@ async function contar(db: Db, tipo: Consumo, desde: string): Promise<number> {
   const { count, error } = await consulta;
   // Sem conseguir contar, não se arrisca: conta-se como esgotado.
   if (error) return GRATIS_POR_MES[tipo];
+
+  // As procuras por texto do robô do WhatsApp (site de exemplo, 0072) gastam
+  // do mesmo grátis e deixam o rasto na conversa.
+  if (tipo === 'texto') {
+    const { count: doRobo, error: e2 } = await db
+      .from('whatsapp_conversas')
+      .select('id', { count: 'exact', head: true })
+      .gte('maps_procurado_em', desde);
+    if (e2) return GRATIS_POR_MES[tipo];
+    return (count ?? 0) + (doRobo ?? 0);
+  }
   return count ?? 0;
 }
 

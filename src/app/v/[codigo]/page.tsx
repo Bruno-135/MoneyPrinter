@@ -19,7 +19,8 @@ import { PORTA_DO_WHATSAPP } from '@/lib/vaidesign/agencia';
  * demonstração.
  *
  * Fora das pesquisas, e as pré-visualizações de links (o WhatsApp abre o link
- * mal ele é enviado) não contam como visita.
+ * mal ele é enviado) não contam como visita. Nem o Bruno a abrir do painel da
+ * conversa (`?painel=1`).
  */
 
 export const dynamic = 'force-dynamic';
@@ -31,17 +32,22 @@ export const metadata: Metadata = {
 
 const PRE_VISUALIZACAO = /whatsapp|facebookexternalhit|facebot|bot|crawler|spider|preview/i;
 
-type Props = { params: Promise<{ codigo: string }> };
+type Props = {
+  params: Promise<{ codigo: string }>;
+  searchParams: Promise<{ painel?: string }>;
+};
 
-export default async function ExemploMontadoPage({ params }: Props) {
+export default async function ExemploMontadoPage({ params, searchParams }: Props) {
   const { codigo } = await params;
+  // Aberto pelo Bruno a partir do painel da conversa: não é a pessoa a abrir.
+  const doPainel = (await searchParams).painel === '1';
   if (!/^[a-z0-9]{6,20}$/i.test(codigo)) notFound();
 
   const quem = (await headers()).get('user-agent') ?? '';
   const db = await createClient();
   const { data } = await db.rpc('exemplo_publico', {
     p_codigo: codigo,
-    p_contar: !PRE_VISUALIZACAO.test(quem),
+    p_contar: !doPainel && !PRE_VISUALIZACAO.test(quem),
   });
   const e = data?.[0];
   if (!e) notFound();

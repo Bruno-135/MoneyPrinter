@@ -181,7 +181,7 @@ em `supabase/README.md`.)
 |--------|--------|
 | `searched_regions` | Regiões já pesquisadas + data da busca (cache anti-desperdício de API) |
 | `region_searches` | Cada chamada individual ao Google Places, com resposta em bruto e custo |
-| `businesses` | Comércios: `google_place_id`, nome, ramo, morada, telefone, país, nota, nº de avaliações, tem site, tem rede social, score |
+| `businesses` | Comércios: `google_place_id`, nome, ramo, morada, telefone, país, nota, nº de avaliações, tem site, tem rede social, score, `origem` (`varrimento` / `cnpj` / `robo_whatsapp`, migração 0072) |
 | `generated_sites` | Landing pages: conteúdo JSON, código público aleatório, data de expiração |
 | `menu_items` | Itens de cardápio ligados a um site (restaurantes/padarias) |
 | `deals` | Estado atual da negociação de cada comércio |
@@ -213,7 +213,7 @@ porque é o que permite filtrar e contar por elas.
 Detalhe tabela a tabela, com o porquê de cada decisão, em `supabase/README.md`.
 
 O schema está aplicado no projeto Supabase `amjqibwoqfkbmtbyysgy`
-("Prospecção e criação de site", eu-west-3, Postgres 17) através de 28 migrações.
+("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0072).
 
 Duas notas que condicionam o código das etapas seguintes:
 
@@ -1089,9 +1089,10 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
 **Do planeamento (por esta ordem)**
 1. ~~Orçamento automático pela IA~~ FEITO (17/12) — rascunho por conversa para o Bruno
    aprovar; ver «Preços na IA» no planeamento.
-2. Site de exemplo personalizado — acabar: procurar no Google Maps (dentro do grátis) quem
+2. ~~Site de exemplo personalizado — acabar: procurar no Google Maps (dentro do grátis) quem
    não está na base, para o exemplo sair com os dados reais; mostrar as visitas ao exemplo
-   no painel da conversa.
+   no painel da conversa.~~ FEITO (17/12, migração 0072) — ver «Entrega automática de site
+   pelo WhatsApp» no planeamento.
 3. Modelos de site melhores por segmento — fotos ilustrativas sem Maps, fotos do Maps com
    Maps; o robô mostra o modelo e pergunta se quer um com os dados dela.
 4. Aproveitar o que já se paga — PESQUISA FEITA (17/12), relatório em
@@ -1379,8 +1380,37 @@ anteriores; ir marcando [x] à medida que se faz.
       pré-visualizações do WhatsApp/bots não contam). O nome nunca vai na URL. Regras do robô:
       `REGRA_DO_SITE_DE_EXEMPLO` (+ `REGRA_DO_SITE_COM_O_MAPS` com lead), só no WhatsApp.
       O teste do robô no painel mostra {site} como o exemplo do segmento (não grava nada).
-      POR FAZER: procurar no Google Maps (Text Search, com o travão do grátis) quem NÃO está
-      na base, para o exemplo sair com os dados dela; mostrar as visitas no painel da conversa.
+      ~~POR FAZER: procurar no Google Maps (Text Search, com o travão do grátis) quem NÃO está
+      na base, para o exemplo sair com os dados dela; mostrar as visitas no painel da conversa.~~
+      FEITO (17/12/2026, migração 0072):
+      · PROCURA. Conversa SEM comércio ligado que pede o exemplo → antes de o montar, o motor
+        (`procurarNegocioNoMaps`, `src/lib/whatsapp/procurar-no-maps.ts`) procura o negócio:
+        (a) na BASE, de graça (comércios do dono com a palavra mais distintiva do nome);
+        (b) numa pesquisa IGUAL feita por outra conversa nos últimos 30 dias (de graça);
+        (c) só então no Google Maps: UMA pesquisa por texto «nome, cidade»
+        (`PlacesClient.searchBusiness`, 5 resultados, a mesma máscara do varrimento).
+        UMA por conversa, para sempre (`whatsapp_conversas.maps_procurado_em`, marcado ANTES de
+        chamar a Google). Conta no grátis das «procuras por texto» (o `gratis.ts` e a função SQL
+        `procuras_por_texto_do_mes` somam varrimentos + robô; limite 1.000 − 20). Sem grátis,
+        sem cidade, ou um nome só com palavras genéricas («Cabeleireiro», «Café do Centro») →
+        não se procura e sai o caso (2), sem erro. Qualquer falha → caso (2).
+      · CONFIANÇA (`escolherNegocio` em `src/lib/whatsapp/maps-do-exemplo.ts`, testado): é ele
+        se o telefone do Maps for o número da conversa; senão, só se houver UM resultado com
+        todas as palavras do nome dito (e não muito mais comprido), na cidade dita, aberto e
+        não de outro ramo. Dois que passem = dúvida = não se liga. Nunca se inventa: o comércio
+        grava-se só com o que veio da Google (`normalizePlace` + score), com
+        `origem = 'robo_whatsapp'`; se o place id já estiver na base usa-se esse. A conversa
+        fica ligada (`business_id`) e o exemplo sai como no caso (1), com os dados reais.
+        A resposta da Google e a decisão ficam em `whatsapp_conversas.maps_procura`.
+      · Funções do motor (anon, guardadas pelo token): `whatsapp_robo_maps_preparar`,
+        `_reservar` (com trinco para duas conversas não passarem o limite juntas), `_gravar`.
+      · PAINEL: caixa «Sites de exemplo enviados» (`src/app/painel/disparos/sites-de-exemplo.tsx`)
+        na ficha do lead quente e na conversa aberta em Conversas: cada exemplo (nome, cidade,
+        se é modelo ou dados reais, quando, expirado), as VISITAS (ou «ainda não abriu») e o
+        que deu a procura no Maps. «Abrir →» do painel usa `?painel=1` e não conta como visita.
+      · NOTA: o texto do robô nessa resposta já estava escrito («textos e imagens de
+        demonstração») antes de se saber se o Maps encontra; quando encontra, o link mostra
+        os dados reais. Afinar a frase fica para o item «Fluxo de mensagens».
 - [ ] **Modelos de site melhores por segmento** — encontrar bons modelos; fotos ilustrativas
       quando não há Maps, as fotos do Maps quando há. Mostrar primeiro o modelo e depois
       perguntar se a pessoa quer que se monte um já com os dados dela.

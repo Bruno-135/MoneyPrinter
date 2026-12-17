@@ -208,6 +208,23 @@ export class PlacesClient {
   }
 
   /**
+   * Procura UM negócio pelo nome e pela cidade (o site de exemplo do robô do
+   * WhatsApp). Sem enviesamento por localização — a cidade vai no texto — e
+   * com poucos resultados: só interessa se o primeiro punhado tem o negócio.
+   * Mesma máscara do varrimento, portanto o mesmo escalão e a mesma conta do
+   * grátis («procuras por texto»).
+   */
+  async searchBusiness(textQuery: string, pageSize = 5): Promise<PlacesCallResult> {
+    const body = {
+      textQuery,
+      pageSize,
+      languageCode: this.languageCode,
+      ...(this.regionCode ? { regionCode: this.regionCode } : {}),
+    };
+    return this.call<SearchTextResponse>('places:searchText', FIELD_MASK, body);
+  }
+
+  /**
    * As fotografias de UM comércio, pedidas à parte.
    *
    * Máscara mínima de propósito — só `id` e `photos`. Uma consulta de detalhe
