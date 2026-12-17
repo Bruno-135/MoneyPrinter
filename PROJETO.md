@@ -1057,6 +1057,49 @@ gerar → pré-visualizar → PDF → mandar ao dono → publicar → editar.
       etapa e leva ao cartão. As conversas de teste (`teste = true`) aparecem nos dois sítios com o
       selo «TESTE», para não se confundirem com clientes.
 
+### O QUE FALTA FAZER — RESUMO (atualizado 17/12/2026)
+
+Lista curta e completa de TUDO o que está pendente. O detalhe de cada item está nas listas
+mais abaixo («TAREFAS PENDENTES DO BRUNO» e «PLANEAMENTO DO DONO»). Quando o Bruno
+perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-o AQUI e lá.
+
+**Do Bruno (só ele pode fazer)**
+1. Modelos de site novos, um por ramo — ele faz; depois ligam-se às propostas e ao robô.
+2. Quando chegarmos ao LinkedIn: testar a porta 25 da VPS, escolher o domínio e a caixa de
+   e-mail para prospeção, decidir se ativa o mês grátis do Sales Navigator.
+
+**Do planeamento (por esta ordem)**
+1. EM CURSO — Orçamento automático pela IA (conversa «Orçamento automático pela IA»,
+   session_01TqhyUqKvKa88USRyLtfKh2). Tabela de preços de 17/12, desconto só se a pessoa
+   insistir (também no site base), TODOS os fechos passam pelo Bruno com aviso no WhatsApp.
+2. Site de exemplo personalizado — acabar: procurar no Google Maps (dentro do grátis) quem
+   não está na base, para o exemplo sair com os dados reais; mostrar as visitas ao exemplo
+   no painel da conversa.
+3. Modelos de site melhores por segmento — fotos ilustrativas sem Maps, fotos do Maps com
+   Maps; o robô mostra o modelo e pergunta se quer um com os dados dela.
+4. Aproveitar melhor o servidor da Hostinger (VPS) — PERGUNTAR ao Bruno a que «rede» se
+   refere antes de começar.
+5. Fluxo de mensagens — o funil de conversa completo: treinar a IA para conduzir do início
+   ao fecho; afinar textos e tom.
+6. Refazer todos os modelos de site, um por ramo (o Bruno faz; nós ligamos ao robô).
+7. Base CNPJ, extras: selo «fechou» nos leads cujo CNPJ desaparece; ficha com sócios pela
+   BrasilAPI; confirmar se o número tem WhatsApp (Evolution, em lotes pequenos); cruzar com
+   o Google Maps dentro do grátis.
+8. Sites de várias páginas para clientes maiores («Fase 3» do editor).
+9. Refazer a apresentação do sistema em vídeo, quando estiver tudo a funcionar (modelo em
+   `docs/modelos/apresentacao-em-video.html`).
+10. Robô fechar sozinho os sites simples — só quando o Bruno disser que confia.
+11. ÚLTIMO: busca em massa de e-mails pelo LinkedIn (inspiração snov.io), a pensar também
+    em vender como assinatura.
+12. FIM DA LISTA, junto com o 11: extensão do Chrome «Guardar na VaiDesign»; um contacto =
+    uma ficha (todos os canais); caixa única de respostas com a origem de cada contacto e
+    relatório por origem; saúde do e-mail (SPF/DKIM/DMARC, listas negras, validação,
+    devoluções); campanhas com os nossos leads (filtros, cadência multicanal, limites).
+
+**Regras que valem para tudo:** nada sai para clientes (mensagens, e-mails, propostas,
+pagamentos) sem autorização do Bruno; chaves nunca pelo chat; Google Maps sempre dentro do
+grátis do mês; nada automático no LinkedIn; primeira mensagem no Instagram sempre manual.
+
 ### AUTORIZAÇÃO PERMANENTE DO DONO: CONVERSAS NOVAS (17/12/2026)
 
 O Bruno deu liberdade para, SEMPRE que fizer sentido, abrir conversas novas do Claude Code
