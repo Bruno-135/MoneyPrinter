@@ -548,6 +548,8 @@ export async function testarRobo(
   pais: 'PT' | 'BR',
   /** Que funil testar (0073). Sem valor, o que está ligado. */
   funilPedido?: FunilDoRobo,
+  /** Testar com o modelo do ramo primeiro (0074). Sem valor, o que está gravado. */
+  modeloPrimeiroPedido?: boolean,
 ): Promise<RespostaDoTeste> {
   await exigirAcesso('whatsapp');
   const db = await createClient();
@@ -571,6 +573,8 @@ export async function testarRobo(
       objetivo: robo?.objetivo ?? '',
       regras: robo?.regras ?? '',
       funil,
+      modeloPrimeiro:
+        typeof modeloPrimeiroPedido === 'boolean' ? modeloPrimeiroPedido : (robo?.modelo_primeiro ?? false),
     },
     pais,
     lead: {
@@ -755,6 +759,24 @@ export async function escolherFunil(form: FormData): Promise<void> {
   const { error } = await db
     .from('whatsapp_robo')
     .upsert({ owner_id: quem.donoId, funil, updated_at: new Date().toISOString() });
+  if (error) voltarComErro(`Não foi possível gravar: ${error.message}`, `${CAMINHO}/robo`);
+  revalidatePath(`${CAMINHO}/robo`);
+  redirect(`${CAMINHO}/robo?gravado=1` as Route);
+}
+
+/**
+ * Liga ou desliga, no funil novo, o «modelo do ramo primeiro» (0074): o robô
+ * manda o link do modelo do ramo e pergunta se a pessoa quer um com os dados
+ * dela, antes de montar o exemplo. Só o dono: é a aprovação do Bruno.
+ */
+export async function escolherModeloPrimeiro(form: FormData): Promise<void> {
+  await exigirSerDono();
+  const quem = await exigirSerDono();
+  const ligar = texto(form, 'acao') === 'ligar';
+  const db = await createClient();
+  const { error } = await db
+    .from('whatsapp_robo')
+    .upsert({ owner_id: quem.donoId, modelo_primeiro: ligar, updated_at: new Date().toISOString() });
   if (error) voltarComErro(`Não foi possível gravar: ${error.message}`, `${CAMINHO}/robo`);
   revalidatePath(`${CAMINHO}/robo`);
   redirect(`${CAMINHO}/robo?gravado=1` as Route);

@@ -61,6 +61,7 @@ export type Database = {
           pais: string
           business_id: string | null
           site_id: string | null
+          site_montado: boolean
           visitas: number
           primeira_visita_em: string | null
           ultima_visita_em: string | null
@@ -79,6 +80,7 @@ export type Database = {
           pais?: string
           business_id?: string | null
           site_id?: string | null
+          site_montado?: boolean
           visitas?: number
           primeira_visita_em?: string | null
           ultima_visita_em?: string | null
@@ -97,6 +99,7 @@ export type Database = {
           pais?: string
           business_id?: string | null
           site_id?: string | null
+          site_montado?: boolean
           visitas?: number
           primeira_visita_em?: string | null
           ultima_visita_em?: string | null
@@ -2272,6 +2275,7 @@ export type Database = {
           orcamento_teto_pt: number
           orcamento_teto_br: number
           funil: 'atual' | 'novo'
+          modelo_primeiro: boolean
           updated_at: string
         }
         Insert: {
@@ -2296,6 +2300,7 @@ export type Database = {
           orcamento_teto_pt?: number
           orcamento_teto_br?: number
           funil?: 'atual' | 'novo'
+          modelo_primeiro?: boolean
           updated_at?: string
         }
         Update: {
@@ -2320,6 +2325,7 @@ export type Database = {
           orcamento_teto_pt?: number
           orcamento_teto_br?: number
           funil?: 'atual' | 'novo'
+          modelo_primeiro?: boolean
           updated_at?: string
         }
         Relationships: []
@@ -2784,7 +2790,23 @@ export type Database = {
           cidade: string | null;
           pais: string;
           site_codigo: string | null;
+          site_montado: boolean;
+          site_conteudo: Json | null;
         }[];
+      };
+      whatsapp_robo_fotos: {
+        Args: { p_token: string; p_exemplo: string };
+        Returns: {
+          nome: string;
+          autor: string | null;
+          autor_url: string | null;
+          uri: string | null;
+          restam: number;
+        }[];
+      };
+      whatsapp_robo_fotos_gravar: {
+        Args: { p_token: string; p_exemplo: string; p_fotos: Json };
+        Returns: number;
       };
       instagram_webhook_token: {
         Args: Record<PropertyKey, never>;

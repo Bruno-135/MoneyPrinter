@@ -21,10 +21,18 @@ const PRIMEIRA = {
   BR: 'Oi, boa tarde! Tudo bem? Me chamo Bruno e trabalho com criação de sites. Achei vocês no Google Maps e vi que vocês ainda não têm um site próprio. Querem que eu prepare um pra vocês verem como fica?',
 };
 
-export function TesteDoRobo({ funilLigado }: { funilLigado: FunilDoRobo }) {
+export function TesteDoRobo({
+  funilLigado,
+  modeloPrimeiroLigado,
+}: {
+  funilLigado: FunilDoRobo;
+  modeloPrimeiroLigado: boolean;
+}) {
   const [pais, setPais] = useState<'PT' | 'BR'>('PT');
   // Por omissão testa-se o funil novo enquanto não está ligado: é o que falta aprovar.
   const [funil, setFunil] = useState<FunilDoRobo>('novo');
+  // Por omissão testa-se com o modelo do ramo primeiro: é o que falta aprovar (0074).
+  const [modeloPrimeiro, setModeloPrimeiro] = useState(true);
   const [linhas, setLinhas] = useState<Linha[]>([{ de_mim: true, texto: PRIMEIRA.PT }]);
   const [texto, setTexto] = useState('');
   const [erro, setErro] = useState<string | null>(null);
@@ -52,6 +60,7 @@ export function TesteDoRobo({ funilLigado }: { funilLigado: FunilDoRobo }) {
           novas.map(({ de_mim, texto }) => ({ de_mim, texto })),
           pais,
           funil,
+          modeloPrimeiro,
         );
       } catch {
         r = { ok: false, erro: 'Sem resposta do servidor.' };
@@ -104,6 +113,20 @@ export function TesteDoRobo({ funilLigado }: { funilLigado: FunilDoRobo }) {
               {f === funilLigado ? ' ●' : ''}
             </button>
           ))}
+          {funil === 'novo' && (
+            <button
+              type="button"
+              onClick={() => {
+                setModeloPrimeiro(!modeloPrimeiro);
+                recomecar(pais);
+              }}
+              title={modeloPrimeiro === modeloPrimeiroLigado ? 'É como está ligado' : 'Ainda não está assim'}
+              className={`rounded-md border px-2 py-0.5 text-[12px] ${modeloPrimeiro ? 'border-brand-600 text-brand-600 font-semibold' : 'border-line'}`}
+            >
+              Modelo primeiro: {modeloPrimeiro ? 'sim' : 'não'}
+              {modeloPrimeiro === modeloPrimeiroLigado ? ' ●' : ''}
+            </button>
+          )}
           {(['PT', 'BR'] as const).map((p) => (
             <button
               key={p}

@@ -46,6 +46,7 @@ describe('o que já aconteceu na conversa', () => {
   it('lê a apresentação, o preço e o exemplo das nossas mensagens', () => {
     expect(passosFeitos(historico)).toEqual({
       apresentou: true,
+      modelo: false,
       exemplo: true,
       preco: true,
       agenda: false,
@@ -57,6 +58,17 @@ describe('o que já aconteceu na conversa', () => {
     const p = passosFeitos([{ de_mim: false, texto: 'Vi 87 € em https://vaidesign.net/exemplos/beleza' }]);
     expect(p.preco).toBe(false);
     expect(p.exemplo).toBe(false);
+    expect(p.modelo).toBe(false);
+  });
+
+  it('o modelo do ramo e o exemplo com os dados são dois passos', () => {
+    const so = [{ de_mim: true, texto: 'Veja este modelo: https://vaidesign.net/exemplos/beleza' }];
+    expect(passosFeitos(so)).toMatchObject({ modelo: true, exemplo: false });
+    const l = linhasDoQueJaAconteceu(so, { modeloPrimeiro: true }).join('\n');
+    expect(l).toContain('modelo do ramo');
+    expect(l).not.toContain('não mandes outro');
+    // Sem o interruptor, fica como até aqui: o modelo conta como exemplo mandado.
+    expect(linhasDoQueJaAconteceu(so).join('\n')).toContain('não mandes outro');
   });
 
   it('preço do Brasil, agenda e orçamento', () => {
