@@ -1077,9 +1077,13 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    no painel da conversa.
 3. Modelos de site melhores por segmento — fotos ilustrativas sem Maps, fotos do Maps com
    Maps; o robô mostra o modelo e pergunta se quer um com os dados dela.
-4. EM CURSO (conversa «Aproveitar ao máximo o que já tenho») — pesquisa: o dono quer saber
-   como aproveitar ao máximo TUDO o que já tem e paga (VPS e conta Hostinger, Vercel,
-   Supabase, Google, Meta, Evolution…). Relatório em docs/aproveitar-o-que-tenho.md.
+4. Aproveitar o que já se paga — PESQUISA FEITA (17/12), relatório em
+   `docs/aproveitar-o-que-tenho.md`. A VPS está a <25 % (CPU média 1,3 %, memória máx.
+   1,4/4 GB, disco ~9/50 GB). Fazer primeiro: (1) ativar o DOMÍNIO GRÁTIS do plano da VPS
+   (está «por configurar» na conta Hostinger) e guardá-lo para a prospeção por e-mail — o
+   Bruno escolhe o nome; (2) Uptime Kuma na VPS com aviso no WhatsApp; (3) cópia diária do
+   Supabase para a VPS; (4) n8n na VPS para tarefas agendadas e relatório diário no
+   WhatsApp; (5) testar a porta 25 → verificador de e-mails. Falta o Bruno aprovar.
 5. Fluxo de mensagens — o funil de conversa completo: treinar a IA para conduzir do início
    ao fecho; afinar textos e tom.
 6. Refazer todos os modelos de site, um por ramo (o Bruno faz; nós ligamos ao robô).
@@ -1417,6 +1421,17 @@ anteriores; ir marcando [x] à medida que se faz.
       apagar o texto antes de mandar, não é reconhecida (alternativa: «responder a todos»).
 - [ ] **Usar tudo o que dá para fazer com o servidor/rede contratado** (a Hostinger/Evolution;
       confirmar com o Bruno a que «rede» se refere) — outras formas de o aproveitar.
+      PESQUISA FEITA (17/12/2026, só leitura): `docs/aproveitar-o-que-tenho.md`. Dados reais:
+      KVM 1 a R$ 815,88/ano (renova sozinho a 12/11/2027; KVM 2 custa só +R$ 18/ano);
+      CPU média 1,3 % (pico 14 % na importação), memória máx. 1,4 de 4 GB, disco ~9 de 50 GB,
+      tráfego 33 GB de 4 TB; backups semanais da Hostinger a funcionar; sem snapshot. A conta
+      Hostinger NÃO tem alojamento nem caixas de e-mail — só a VPS e um domínio grátis por
+      ativar. Supabase: 86 de 500 MB, Storage 1 MB. vaidesign.net e vectobyte.com com DNS na
+      Cloudflare (e-mail recebido pelo Email Routing; SPF e DMARC p=none). Recomendado, por
+      ordem: domínio grátis para prospeção, Uptime Kuma, cópia diária do Supabase, n8n,
+      teste da porta 25. Depois: mais chips de WhatsApp, análise dos sites dos leads (vender
+      renovações), rever o firewall da Hostinger, limpar o histórico do pg_cron. NÃO
+      recomendado: servidor de e-mail próprio na VPS; IA local (1 CPU é pouco).
 - [x] **Proposta com um clique (08/12, migração 0059)** — na página de um lead quente
       (`/painel/disparos/quentes/[numero]`, secção «Proposta»): plano (só o site / site +
       Google / personalizado), preço do país (vazio = 87 € / 135 €; R$ 297 / R$ 397), exemplo
