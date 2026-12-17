@@ -26,6 +26,16 @@ const PADRAO: ConsultasRamo = {
 };
 
 const POR_RAMO: Record<string, ConsultasRamo> = {
+  'agro-lojas': {
+    capa: 'farm supply store',
+    interior: 'agricultural store shelves seeds',
+    detalhe: 'seeds and fertilizer bags close up',
+  },
+  'agro-produtor': {
+    capa: 'farm field aerial view',
+    interior: 'farmer working in crop field',
+    detalhe: 'harvest crops close up',
+  },
   padaria: {
     capa: 'artisan bakery bread display',
     interior: 'bakery shop interior counter',
