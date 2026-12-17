@@ -1122,6 +1122,34 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
 pagamentos) sem autorização do Bruno; chaves nunca pelo chat; Google Maps sempre dentro do
 grátis do mês; nada automático no LinkedIn; primeira mensagem no Instagram sempre manual.
 
+### DOMÍNIOS E E-MAILS DO BRUNO (levantado a 17/12/2026)
+
+Antes de mexer em e-mail, domínio, envio ou prospeção por e-mail, ler isto. Fontes: os
+recibos no Gmail pessoal do Bruno e a pesquisa `docs/aproveitar-o-que-tenho.md`.
+
+**Domínios (todos registados na Cloudflare Registrar, conta do Gmail pessoal):**
+| Domínio | Registo | Renovação | Para quê |
+|---|---|---|---|
+| **vaidesign.net** | 24/09/2026 (US$ 11,86/ano) | por volta de 24/09/2027 | site da agência, painel, propostas, landing pages; verificado no Google Search Console (03/11/2026) |
+| **vectobyte.com** | 01/08/2026 (US$ 10,46/ano) | renovação automática DESLIGADA (24/09/2026) → expira por volta de 01/08/2027 | DNS na Cloudflare e ligado à Vercel; sem uso no sistema — PERGUNTAR ao Bruno o que é e se quer manter |
+| Domínio grátis da Hostinger | por ativar | — | incluído no plano da VPS; candidato a domínio À PARTE para a prospeção por e-mail |
+
+**E-mail:**
+- **Receber** em @vaidesign.net: Cloudflare Email Routing (os MX são da Cloudflare). Só
+  reencaminha para uma caixa Gmail; não há caixa própria (a conta Hostinger não tem
+  alojamento nem caixas de e-mail). SPF e DMARC configurados (DMARC em p=none).
+- **Enviar** a partir de `geral@vaidesign.net`: pela Resend, só mensagens pedidas (avisos do
+  formulário do site, e-mails aos leads com List-Unsubscribe). NUNCA usar a Resend nem o
+  vaidesign.net para e-mail frio em massa (estraga a reputação do domínio principal).
+- **Contas Gmail:** pessoal (a do Bruno, onde chegam os recibos e alertas) e
+  **agenciavaidesign@gmail.com** (conta da agência: Hostinger da VPS, Google Cloud do
+  projeto «VaiDesign», Google Agenda das videochamadas).
+- POR CONFIRMAR COM O BRUNO: que endereços @vaidesign.net criou no Email Routing (além de
+  `geral@`) e para que caixa vai cada um; para que serve o vectobyte.com.
+- PARA A PROSPEÇÃO POR E-MAIL (item do LinkedIn/campanhas): usar um domínio À PARTE (o grátis
+  da Hostinger ou um barato), com caixas reais (Google Workspace, Zoho ou Outlook) e
+  aquecimento; servidor de e-mail próprio na VPS NÃO recomendado.
+
 ### AUTORIZAÇÃO PERMANENTE DO DONO: CONVERSAS NOVAS (17/12/2026)
 
 O Bruno deu liberdade para, SEMPRE que fizer sentido, abrir conversas novas do Claude Code
