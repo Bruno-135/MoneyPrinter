@@ -10,6 +10,7 @@ import {
   construirMensagens,
   construirSistema,
   ehModeloDoRobo,
+  regraDoOrcamento,
   textoDoAviso,
 } from './robo-prompt';
 
@@ -196,7 +197,14 @@ describe('site de exemplo', () => {
   });
 
   it('a resposta aceita o pedido de exemplo ou null', () => {
-    const base = { mensagens: ['Olha: {site}'], lead_quente: true, passar_a_humano: false, sair: false, motivo: 'quer ver' };
+    const base = {
+      mensagens: ['Olha: {site}'],
+      lead_quente: true,
+      passar_a_humano: false,
+      sair: false,
+      motivo: 'quer ver',
+      orcamento: null,
+    };
     expect(
       RespostaDoRobo.safeParse({
         ...base,
@@ -210,5 +218,60 @@ describe('site de exemplo', () => {
         site_de_exemplo: { nome_do_negocio: 'X', segmento: 'inventado', cidade: null },
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('orçamento automático (0070)', () => {
+  const base = {
+    mensagens: ['Vou preparar o orçamento.'],
+    lead_quente: true,
+    passar_a_humano: true,
+    sair: false,
+    motivo: 'quer site com cardápio',
+    site_de_exemplo: null,
+  };
+
+  it('a resposta traz as peças sem valores, ou null', () => {
+    expect(
+      RespostaDoRobo.safeParse({
+        ...base,
+        orcamento: {
+          pecas: [
+            { peca: 'site', quantidade: 1 },
+            { peca: 'cardapio', quantidade: 1 },
+          ],
+          produtos: null,
+          fora_da_tabela: [],
+          duvidas: null,
+          desconto_pedido: false,
+        },
+      }).success,
+    ).toBe(true);
+    expect(RespostaDoRobo.safeParse({ ...base, orcamento: null }).success).toBe(true);
+    expect(
+      RespostaDoRobo.safeParse({
+        ...base,
+        orcamento: {
+          pecas: [{ peca: 'nave_espacial', quantidade: 1 }],
+          produtos: null,
+          fora_da_tabela: [],
+          duvidas: null,
+          desconto_pedido: false,
+        },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('com aprovação (omissão) o robô não manda link e passa ao Bruno', () => {
+    const r = regraDoOrcamento(false);
+    expect(r).toMatch(/passar_a_humano=true/);
+    expect(r).not.toContain('{orcamento}');
+    expect(regraDoOrcamento(true)).toContain('{orcamento}');
+  });
+
+  it('só entra no contexto do WhatsApp quando pedido', () => {
+    const com = construirContexto({ pais: 'PT', lead: null, orcamento: { automatico: false } });
+    expect(com).toContain('Orçamento:');
+    expect(construirContexto({ pais: 'PT', lead: null })).not.toContain('Orçamento:');
   });
 });

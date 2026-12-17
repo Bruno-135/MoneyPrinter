@@ -2193,11 +2193,16 @@ export type Database = {
           ramo: string
           ideias: string | null
           valida_ate: string
-          estado: 'criada' | 'enviada' | 'vista' | 'aceite'
+          estado: 'rascunho' | 'criada' | 'enviada' | 'vista' | 'aceite'
           enviada_em: string | null
           vista_em: string | null
           aceite_em: string | null
           created_at: string
+          linhas: Json | null
+          desconto: number | null
+          mensal: number | null
+          para_o_bruno: string | null
+          origem: 'painel' | 'robo'
         }
         Insert: {
           id?: string
@@ -2212,11 +2217,26 @@ export type Database = {
           ramo?: string
           ideias?: string | null
           valida_ate?: string
-          estado?: 'criada' | 'enviada' | 'vista' | 'aceite'
+          estado?: 'rascunho' | 'criada' | 'enviada' | 'vista' | 'aceite'
+          enviada_em?: string | null
+          linhas?: Json | null
+          desconto?: number | null
+          mensal?: number | null
+          para_o_bruno?: string | null
+          origem?: 'painel' | 'robo'
         }
         Update: {
-          estado?: 'criada' | 'enviada' | 'vista' | 'aceite'
+          estado?: 'rascunho' | 'criada' | 'enviada' | 'vista' | 'aceite'
           enviada_em?: string | null
+          nome?: string | null
+          negocio?: string
+          preco?: number | null
+          ideias?: string | null
+          valida_ate?: string
+          linhas?: Json | null
+          desconto?: number | null
+          mensal?: number | null
+          para_o_bruno?: string | null
         }
         Relationships: []
       }
@@ -2237,6 +2257,11 @@ export type Database = {
           seguimento_horas: number
           dias_indicacao: number
           texto_indicacao: string
+          orcamento_precos: Json
+          orcamento_automatico: boolean
+          orcamento_desconto: number
+          orcamento_teto_pt: number
+          orcamento_teto_br: number
           updated_at: string
         }
         Insert: {
@@ -2255,6 +2280,11 @@ export type Database = {
           seguimento_horas?: number
           dias_indicacao?: number
           texto_indicacao?: string
+          orcamento_precos?: Json
+          orcamento_automatico?: boolean
+          orcamento_desconto?: number
+          orcamento_teto_pt?: number
+          orcamento_teto_br?: number
           updated_at?: string
         }
         Update: {
@@ -2273,6 +2303,11 @@ export type Database = {
           seguimento_horas?: number
           dias_indicacao?: number
           texto_indicacao?: string
+          orcamento_precos?: Json
+          orcamento_automatico?: boolean
+          orcamento_desconto?: number
+          orcamento_teto_pt?: number
+          orcamento_teto_br?: number
           updated_at?: string
         }
         Relationships: []
@@ -2752,7 +2787,41 @@ export type Database = {
           ideias: string | null;
           valida_ate: string;
           aceite: boolean;
+          linhas: Json | null;
+          desconto: number | null;
+          mensal: number | null;
         }[];
+      };
+      whatsapp_robo_orcamento_regras: {
+        Args: { p_token: string; p_conversa: string };
+        Returns: {
+          pais: string;
+          precos: Json;
+          automatico: boolean;
+          desconto: number;
+          teto: number;
+          ja_teve_desconto: boolean;
+          negocio: string | null;
+          nome: string | null;
+          ramo: string | null;
+        }[];
+      };
+      whatsapp_robo_gravar_orcamento: {
+        Args: {
+          p_token: string;
+          p_conversa: string;
+          p_codigo: string;
+          p_negocio: string;
+          p_nome: string;
+          p_ramo: string;
+          p_linhas: Json;
+          p_preco: number;
+          p_desconto: number;
+          p_mensal: number;
+          p_para_o_bruno: string;
+          p_enviar?: boolean;
+        };
+        Returns: string | null;
       };
       proposta_aceitar: {
         Args: { p_codigo: string };

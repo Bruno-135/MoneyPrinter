@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { SEGMENTOS } from './segmentos';
+import { IDS_DAS_PECAS, PECAS } from '@/lib/orcamentos/tabela';
+import { MARCADOR_DO_ORCAMENTO } from '@/lib/orcamentos/conversa';
 
 /**
  * O que o robô do WhatsApp sabe e como fala — sem rede nem base, para se
@@ -48,6 +50,41 @@ export const RespostaDoRobo = z.object({
     .nullable()
     .describe(
       'Só quando mandas o link {site} nesta resposta: os dados para montar o site de exemplo. Senão null.',
+    ),
+  orcamento: z
+    .object({
+      pecas: z
+        .array(
+          z.object({
+            peca: z
+              .enum(IDS_DAS_PECAS)
+              .describe(`A peça, desta lista: ${PECAS.map((p) => `${p.id} = ${p.nome}`).join('; ')}.`),
+            quantidade: z
+              .number()
+              .describe('Quantas (só conta em pagina_extra e alteracao); nas outras, 1.'),
+          }),
+        )
+        .describe('As peças que a pessoa pediu. Sem valores: quem põe o preço é o sistema.'),
+      produtos: z
+        .number()
+        .nullable()
+        .describe('Quantos produtos quer no catálogo ou na loja, se disse. Senão null.'),
+      fora_da_tabela: z
+        .array(z.string())
+        .describe(
+          'O que pediu e NÃO está na lista (sistema à medida, integrações, app, área de clientes…), em poucas palavras. Vazio se nada.',
+        ),
+      duvidas: z
+        .string()
+        .nullable()
+        .describe('O que não percebeste bem no pedido, numa frase. Senão null.'),
+      desconto_pedido: z
+        .boolean()
+        .describe('true só se a pessoa insistiu no preço depois de o ouvir (pediu desconto, achou caro e insistiu).'),
+    })
+    .nullable()
+    .describe(
+      'Só quando a pessoa quer avançar, pede proposta ou orçamento, ou pede coisas além do site: as peças para o orçamento. Senão null.',
     ),
 });
 export type RespostaDoRobo = z.infer<typeof RespostaDoRobo>;
@@ -236,6 +273,21 @@ export const REGRA_DA_AGENDA =
 export const REGRA_DO_SITE_DE_EXEMPLO =
   '- Site de exemplo: quando a pessoa quiser ver como ficaria o site dela (pede um exemplo, uma versão, «como ficaria», ou aceita ver um), podes montar-lhe um na hora. Precisas do nome do negócio e do ramo: se não souberes o nome, pergunta primeiro. Preenche site_de_exemplo (nome, segmento, cidade se souberes) e manda o link escrevendo exatamente {site} num balão; o sistema troca-o. Diz que é um exemplo montado com o nome do negócio dela, com textos e imagens de demonstração, e que no site a sério entram os serviços, as fotos e os contactos dela. Depois pergunta se quer que se monte um com as coisas dela. Marca lead_quente=true. Um por conversa, a não ser que ela peça outro.';
 
+/**
+ * O orçamento automático (0070). A IA só diz as peças; o sistema soma com a
+ * tabela do país. Com aprovação (a decisão do dono), o robô não manda nada:
+ * diz que o Bruno envia o orçamento e passa a conversa. No modo automático
+ * manda {orcamento}, que o sistema troca pelo link (ou tira, se a conta tiver
+ * de passar pelo Bruno).
+ */
+export function regraDoOrcamento(automatico: boolean): string {
+  const comum =
+    '- Orçamento: quando a pessoa quiser avançar, pedir a proposta ou um orçamento, ou pedir coisas além do site (páginas a mais, cardápio, loja, agendamento, logótipo…), preenche orcamento com as peças que ela pediu (da lista), sem valores. Os preços das peças NÃO os dizes tu (só os do site e do combo, que estão em SOBRE A EMPRESA): quem faz a conta é o sistema. O que não estiver na lista vai em fora_da_tabela; o que não percebeste vai em duvidas. Não ofereças desconto; desconto_pedido=true só se a pessoa insistir no preço depois de o ouvir, e aí não prometas valores.';
+  return automatico
+    ? `${comum} Manda o orçamento escrevendo exatamente ${MARCADOR_DO_ORCAMENTO} num balão («aqui está o orçamento com tudo o que pediu»); o sistema troca-o pelo link. Marca lead_quente=true.`
+    : `${comum} Não mandes valores nem links: diz que vais preparar o orçamento com tudo o que pediu e que o Bruno lho manda daqui a pouco. Marca passar_a_humano=true e lead_quente=true.`;
+}
+
 /** Com um comércio da base (Google Maps), o exemplo já leva os dados de lá. */
 export const REGRA_DO_SITE_COM_O_MAPS =
   '- Este negócio está na nossa base com os dados do Google Maps: o site de exemplo ({site}) já sai com as informações e, se houver, as fotos de lá. Diz isso em vez de falar em textos de demonstração.';
@@ -255,6 +307,8 @@ export function construirContexto(args: {
   agenda?: boolean;
   /** O robô pode montar um site de exemplo e mandar {site} (0067). Só no WhatsApp. */
   siteDeExemplo?: boolean;
+  /** Orçamento automático (0070). Só no WhatsApp; `automatico` = manda o link sozinho. */
+  orcamento?: { automatico: boolean };
 }): string {
   const linhaDaAgenda = args.agenda ? [REGRA_DA_AGENDA] : [];
   if (args.instagram) {
@@ -308,6 +362,7 @@ export function construirContexto(args: {
     linhas.push(REGRA_DO_SITE_DE_EXEMPLO);
     if (args.lead?.nome) linhas.push(REGRA_DO_SITE_COM_O_MAPS);
   }
+  if (args.orcamento) linhas.push(regraDoOrcamento(args.orcamento.automatico));
   linhas.push('A conversa no WhatsApp começa a seguir.');
   return linhas.join('\n');
 }
@@ -351,12 +406,17 @@ export function textoDoAviso(args: {
   motivo: string;
   humano: boolean;
   site: string;
+  /** Há um orçamento à espera de aprovação: o link vai para a página do lead. */
+  orcamento?: string | null;
 }): string {
   const titulo = args.humano ? '🙋 Precisam de ti no WhatsApp' : '🔥 Lead quente no WhatsApp';
   return [
     titulo,
     `${args.nome ?? 'Sem nome'} · +${args.numero}`,
     args.motivo,
-    `${args.site.replace(/\/+$/, '')}/painel/disparos/conversas?n=${args.numero}`,
+    ...(args.orcamento ? [`Orçamento à espera de aprovação: ${args.orcamento}`] : []),
+    args.orcamento
+      ? `${args.site.replace(/\/+$/, '')}/painel/disparos/quentes/${args.numero}`
+      : `${args.site.replace(/\/+$/, '')}/painel/disparos/conversas?n=${args.numero}`,
   ].join('\n');
 }

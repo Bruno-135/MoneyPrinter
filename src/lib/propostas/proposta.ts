@@ -17,6 +17,17 @@ export function ehPlano(v: string): v is Plano {
   return v === 'site' || v === 'combo' || v === 'personalizado';
 }
 
+/** Na página pública há também o orçamento por peças, feito pelo robô (0070). */
+export type PlanoPublico = Plano | 'orcamento';
+
+export function ehPlanoPublico(v: string): v is PlanoPublico {
+  return ehPlano(v) || v === 'orcamento';
+}
+
+export function nomeDoPlano(v: string): string {
+  return v === 'orcamento' ? 'Orçamento por peças' : (PLANOS.find((p) => p.id === v)?.nome ?? v);
+}
+
 const PRECOS: Record<Pais, Record<Exclude<Plano, 'personalizado'>, number>> = {
   PT: { site: 87, combo: 135 },
   BR: { site: 297, combo: 397 },

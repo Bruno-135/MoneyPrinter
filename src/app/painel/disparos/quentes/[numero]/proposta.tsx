@@ -5,11 +5,13 @@ import {
   PLANOS,
   RAMOS_DE_EXEMPLO,
   formatarPreco,
+  nomeDoPlano,
   precoPorOmissao,
   type Pais,
 } from '@/lib/propostas/proposta';
 import { criarProposta, entregarSite } from '../../actions';
 import { BotaoEnviar } from '../../botao-enviar';
+import { OrcamentoEmRascunho } from './orcamento';
 
 /**
  * Na página de um lead quente: a proposta com um clique e o pós-venda (0059).
@@ -42,6 +44,7 @@ export async function PropostaEPosVenda(props: {
       .from('propostas')
       .select('codigo, plano, preco, pais, estado, enviada_em, vista_em, aceite_em, created_at')
       .eq('numero', props.numero)
+      .neq('estado', 'rascunho')
       .order('created_at', { ascending: false })
       .limit(10),
     db
@@ -57,6 +60,7 @@ export async function PropostaEPosVenda(props: {
 
   return (
     <>
+      <OrcamentoEmRascunho numero={props.numero} />
       <section className="border-line flex flex-col gap-3 rounded-xl border p-4">
         <h3 className="text-[14px] font-semibold">Proposta</h3>
         {props.criada && (
@@ -87,7 +91,7 @@ export async function PropostaEPosVenda(props: {
                   >
                     /p/{p.codigo}
                   </a>
-                  <span>{PLANOS.find((x) => x.id === p.plano)?.nome ?? p.plano}</span>
+                  <span>{nomeDoPlano(p.plano)}</span>
                   {p.preco != null && (
                     <span className="font-semibold">
                       {formatarPreco(Number(p.preco), p.pais === 'BR' ? 'BR' : 'PT')}

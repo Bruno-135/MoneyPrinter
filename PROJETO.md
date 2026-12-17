@@ -1326,10 +1326,10 @@ anteriores; ir marcando [x] à medida que se faz.
 - [ ] **Modelos de site melhores por segmento** — encontrar bons modelos; fotos ilustrativas
       quando não há Maps, as fotos do Maps quando há. Mostrar primeiro o modelo e depois
       perguntar se a pessoa quer que se monte um já com os dados dela.
-- [ ] **Preços na IA** — valores pré-definidos no robô; se for algo personalizado/diferente,
+- [x] **Preços na IA** — valores pré-definidos no robô; se for algo personalizado/diferente,
       a IA faz um orçamento que sai em minutos e o manda pelo WhatsApp.
-      FEITO: preços fixos do site e do combo no robô (`robo-prompt.ts`). FALTA o orçamento
-      automático. TABELA DECIDIDA PELO DONO (17/12/2026), PT / BR:
+      FEITO: preços fixos do site e do combo no robô (`robo-prompt.ts`) e, a 17/12/2026, o
+      orçamento automático (migração 0070 — ver «Como ficou» no fim deste item). TABELA DECIDIDA PELO DONO (17/12/2026), PT / BR:
         site base 87 € / R$ 297 · site + perfil Google 135 € / R$ 397 (estes dois intocáveis)
         página extra 10 € / R$ 27 · cardápio + pedido WhatsApp 20 € / R$ 47
         site em 2 línguas 15 € / R$ 35 · formulário de orçamento/pedido 10 € / R$ 27
@@ -1353,6 +1353,49 @@ anteriores; ir marcando [x] à medida que se faz.
       WhatsApp (já existe: `textoDoAviso`, para `whatsapp_robo.avisar_numero`, que está
       configurado com um número de Portugal). O automático só se liga quando ele disser. Tabela editável no
       painel (Disparos → Robô ou ecrã próprio), com estes valores por omissão.
+      COMO FICOU (17/12/2026, migração 0070):
+      · Ficheiro `0070_orcamento_automatico.sql`; no histórico do Supabase ficou registada como
+        `0069_orcamento_automatico` (aplicada antes de a 0069 da CNPJ chegar ao main). Mesmo SQL.
+      · REGRAS em `src/lib/orcamentos/tabela.ts` (sem rede nem base, testadas em
+        `tabela.test.ts` e `conversa.test.ts`): `PECAS` com os valores do dono em cêntimos;
+        `calcularOrcamento` junta repetidos, o combo ganha ao site, um extra sem site leva o
+        site base (com nota), quantidade só em página extra e alteração (1–20), manutenção é
+        mensal e fica fora do total, domínio sem preço («à parte»), redes sociais grátis.
+        Desconto só com `desconto_pedido` (a pessoa insistiu): até 10% do pagamento único,
+        arredondado para BAIXO à unidade (87 € → 79 €), uma vez por conversa (um segundo
+        pedido vai para o Bruno). PASSA PELO BRUNO (`paraOBruno`): total depois do desconto
+        acima do teto (350 € / R$ 1.000), loja > 50 ou catálogo > 30 produtos, peça fora da
+        tabela, dúvidas da IA, nenhuma peça. ASSUMIDO por mim (confirmar com o Bruno): catálogo
+        e loja contam como extras por cima do site base.
+      · IA: `RespostaDoRobo.orcamento` (peças do enum `IDS_DAS_PECAS` + quantidade, produtos,
+        fora_da_tabela, duvidas, desconto_pedido) — sem valores. Regra `regraDoOrcamento` no
+        contexto, só no WhatsApp (não no Instagram).
+      · MOTOR (`api/whatsapp/motor`): `whatsapp_robo_orcamento_regras` (tabela, desconto,
+        teto, modo, se já teve desconto) → soma no código → `whatsapp_robo_gravar_orcamento`
+        grava a proposta (plano `orcamento`, `linhas`, `desconto`, `mensal`, `para_o_bruno`,
+        origem `robo`). UM rascunho do robô por conversa: o novo substitui o anterior.
+        Com aprovação (OMISSÃO, decisão do dono) fica `rascunho`, a conversa é forçada a
+        passar_a_humano + lead_quente, o motivo leva «Orçamento X € em rascunho» e o aviso
+        ao Bruno (`textoDoAviso` com `orcamento`) aponta para a página do lead quente.
+      · MODO AUTOMÁTICO (`whatsapp_robo.orcamento_automatico`, DESLIGADO por omissão): o robô
+        escreve {orcamento} e o sistema troca pelo link `/p/<código>` — só se nada obrigar a
+        passar pelo Bruno; senão fica rascunho e o balão diz que o Bruno o manda
+        (`baloesComOrcamento`).
+      · PAINEL: na página do lead quente, «🧾 Orçamento do robô — à espera de aprovação»
+        (`quentes/[numero]/orcamento.tsx`): linhas editáveis (preço, quantidade, tirar),
+        desconto, negócio, nome, ideias e os avisos; «Aprovar e enviar pelo WhatsApp» grava e
+        manda o link pela conversa (como a proposta de um clique; a validade de 15 dias conta
+        a partir daí), «Guardar alterações», «Descartar». Totais sempre recalculados no
+        servidor (`decidirOrcamento`). TABELA EDITÁVEL em `/painel/disparos/precos` (link no
+        ecrã do Robô; grava só o dono, `guardarPrecos`): preço por peça PT/BR (vazio = omissão),
+        desconto máximo (0–10%), tetos e o interruptor do modo automático; gravada em
+        `whatsapp_robo.orcamento_precos` (jsonb em cêntimos). O teste do robô no painel mostra
+        o orçamento que sairia, sem gravar nada.
+      · PÁGINA PÚBLICA `/p/<código>`: «O seu orçamento» com as linhas, desconto, total e
+        mensalidade. Um RASCUNHO nunca é público: `proposta_publica` e `proposta_aceitar`
+        ignoram-no (verificado na base).
+      · NÃO TESTADO com uma conversa real no WhatsApp (nada foi enviado a clientes): só a soma,
+        as funções da base (numa transação desfeita) e o build.
 - [x] **Ligar a IA do WhatsApp ao site e ao Instagram** — um só robô nos canais. Instagram:
       ver em baixo. SITE (06/12, migração 0057): quem preenche o formulário em
       vaidesign.net/contacto (ou /br/contacto) com um TELEMÓVEL (`numeroDoFormulario`,
@@ -1420,7 +1463,8 @@ anteriores; ir marcando [x] à medida que se faz.
       em `docs/modelos/apresentacao-em-video.html` (instruções no topo: cortar o vídeo em
       partes de ~95 s, preencher PARTES e CAPS, publicar com poster e vídeos).
 - [ ] **Robô fechar sozinho os sites simples** — plano futuro, quando o Bruno ganhar
-      confiança. Por agora todo o fecho passa por ele.
+      confiança. Por agora todo o fecho passa por ele. O interruptor já existe: «Modo automático» em
+      Disparos → Preços (0070), desligado.
 - [x] **Reuniões por videochamada com o Google Agenda** — FEITO do nosso lado (10/12,
       migrações 0062 e 0063); falta o Bruno criar a credencial Google (ver as tarefas dele).
       Menu «Vender → Agenda (videochamadas)» (`/painel/agenda`, área `whatsapp`; ligar e
