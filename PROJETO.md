@@ -1070,9 +1070,8 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    e-mail para prospeção, decidir se ativa o mês grátis do Sales Navigator.
 
 **Do planeamento (por esta ordem)**
-1. EM CURSO — Orçamento automático pela IA (conversa «Orçamento automático pela IA»,
-   session_01TqhyUqKvKa88USRyLtfKh2). Tabela de preços de 17/12, desconto só se a pessoa
-   insistir (também no site base), TODOS os fechos passam pelo Bruno com aviso no WhatsApp.
+1. ~~Orçamento automático pela IA~~ FEITO (17/12) — rascunho por conversa para o Bruno
+   aprovar; ver «Preços na IA» no planeamento.
 2. Site de exemplo personalizado — acabar: procurar no Google Maps (dentro do grátis) quem
    não está na base, para o exemplo sair com os dados reais; mostrar as visitas ao exemplo
    no painel da conversa.
@@ -1116,7 +1115,7 @@ passam sempre pelo Bruno.
 Para acompanhar: `list_sessions` (mine: true) mostra todas as conversas do Bruno e o estado
 (a trabalhar / à espera dele / terminada / falhou); `get_session` dá o detalhe; o que cada
 uma fez fica nos commits e neste ficheiro. Conversas abertas a trabalhar em tarefas:
-- «Orçamento automático pela IA» — session_01TqhyUqKvKa88USRyLtfKh2 (aberta a 17/12).
+- «Orçamento automático pela IA» — session_01TqhyUqKvKa88USRyLtfKh2 — TERMINADA (17/12).
 - «Aproveitar ao máximo o que já tenho» — session_01TqhyUqxYE6aabzbhdJiWDG (aberta a 17/12, pesquisa).
 - «Base CNPJ: extras» — session_01TqhyUuCD5w9MKLMPeE775x (aberta a 17/12; TERMINADA a 17/12).
 
