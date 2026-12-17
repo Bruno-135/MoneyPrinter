@@ -19,7 +19,8 @@ import {
 import { nomeDeInstancia, normalizarNumero, paisDoNumero } from '@/lib/whatsapp/disparos';
 import { lerPedido, selecionar } from '@/lib/whatsapp/painel-disparos';
 import { gerarResposta } from '@/lib/whatsapp/robo';
-import { MARCADOR_DO_SITE, trocarMarcador } from '@/lib/agenda/marcador';
+import { MARCADOR_DO_SITE, linkDaAgenda, trocarAgenda, trocarMarcador } from '@/lib/agenda/marcador';
+import { ehFunil, fraseDoExemplo, juntarFraseDoExemplo, type FunilDoRobo } from '@/lib/whatsapp/funil';
 import { ehModeloDoRobo, type RespostaDoRobo } from '@/lib/whatsapp/robo-prompt';
 import { ETAPA_PARA_FUNIL, ehEtapaDoLead } from '@/lib/whatsapp/etapas';
 import { setStage } from '@/lib/deals/repository';
@@ -545,10 +546,21 @@ export type RespostaDoTeste =
 export async function testarRobo(
   historico: { de_mim: boolean; texto: string }[],
   pais: 'PT' | 'BR',
+  /** Que funil testar (0073). Sem valor, o que está ligado. */
+  funilPedido?: FunilDoRobo,
 ): Promise<RespostaDoTeste> {
   await exigirAcesso('whatsapp');
   const db = await createClient();
-  const { data: robo } = await db.from('whatsapp_robo').select('*').maybeSingle();
+  const [{ data: robo }, { data: agenda }] = await Promise.all([
+    db.from('whatsapp_robo').select('*').maybeSingle(),
+    db
+      .from('agenda_config')
+      .select('slug')
+      .eq('ativa', true)
+      .not('ligada_em', 'is', null)
+      .maybeSingle(),
+  ]);
+  const funil: FunilDoRobo = ehFunil(funilPedido) ? funilPedido : (robo?.funil ?? 'atual');
   const limpo = historico
     .slice(-30)
     .map((m) => ({ de_mim: Boolean(m.de_mim), texto: String(m.texto ?? '').slice(0, 2000) }));
@@ -558,6 +570,7 @@ export async function testarRobo(
       sobre: robo?.sobre ?? '',
       objetivo: robo?.objetivo ?? '',
       regras: robo?.regras ?? '',
+      funil,
     },
     pais,
     lead: {
@@ -568,6 +581,7 @@ export async function testarRobo(
     },
     historico: limpo,
     seguimento: false,
+    agenda: Boolean(agenda?.slug),
     siteDeExemplo: true,
     orcamento: { automatico: robo?.orcamento_automatico ?? false },
   });
@@ -588,10 +602,23 @@ export async function testarRobo(
   const automatico = Boolean(orcamento && podeSairSozinho(orcamento, robo?.orcamento_automatico ?? false));
   // No teste não se monta nada: o {site} mostra o exemplo do segmento.
   const pedido = r.resposta.site_de_exemplo;
-  const mensagens = trocarMarcador(
-    r.resposta.mensagens,
-    MARCADOR_DO_SITE,
-    pedido ? new URL(`/exemplos/${pedido.segmento}`, publicEnv.NEXT_PUBLIC_SITE_URL).toString() : null,
+  const linkDoSite = pedido
+    ? new URL(`/exemplos/${pedido.segmento}`, publicEnv.NEXT_PUBLIC_SITE_URL).toString()
+    : null;
+  const comSite =
+    pedido && !r.resposta.mensagens.some((m) => m.includes(MARCADOR_DO_SITE))
+      ? [...r.resposta.mensagens, MARCADOR_DO_SITE]
+      : r.resposta.mensagens;
+  const comLink = trocarMarcador(comSite, MARCADOR_DO_SITE, linkDoSite);
+  // Funil novo: a frase do exemplo é do sistema. No teste o exemplo é sempre o
+  // modelo do segmento, por isso sai a frase dos textos de demonstração.
+  const comFrase =
+    funil === 'novo' ? juntarFraseDoExemplo(comLink, linkDoSite, fraseDoExemplo(false, pais)) : comLink;
+  const mensagens = trocarAgenda(
+    comFrase,
+    agenda?.slug
+      ? linkDaAgenda(publicEnv.NEXT_PUBLIC_SITE_URL, agenda.slug, { origem: 'whatsapp' })
+      : null,
   );
   return {
     ok: true,
@@ -715,6 +742,24 @@ export async function enviarTeste(form: FormData): Promise<void> {
 }
 
 /** Ligar ou desligar o robô. Ao ligar, responde já a quem ficou à espera. */
+/**
+ * Liga ou desliga o funil novo do robô (0073). Só o dono: é a aprovação do Bruno
+ * para os clientes passarem a receber os textos novos. Desligar volta ao de sempre.
+ */
+export async function escolherFunil(form: FormData): Promise<void> {
+  await exigirSerDono();
+  const quem = await exigirSerDono();
+  const funil = texto(form, 'funil');
+  if (!ehFunil(funil)) voltarComErro('Funil desconhecido.', `${CAMINHO}/robo`);
+  const db = await createClient();
+  const { error } = await db
+    .from('whatsapp_robo')
+    .upsert({ owner_id: quem.donoId, funil, updated_at: new Date().toISOString() });
+  if (error) voltarComErro(`Não foi possível gravar: ${error.message}`, `${CAMINHO}/robo`);
+  revalidatePath(`${CAMINHO}/robo`);
+  redirect(`${CAMINHO}/robo?gravado=1` as Route);
+}
+
 export async function ligarRobo(form: FormData): Promise<void> {
   await exigirAcesso('whatsapp');
   const quem = await exigirAcesso('whatsapp');

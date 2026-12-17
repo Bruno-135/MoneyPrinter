@@ -8,7 +8,7 @@ import {
   OBJETIVO_POR_OMISSAO,
   SOBRE_POR_OMISSAO,
 } from '@/lib/whatsapp/robo-prompt';
-import { enviarTeste, guardarRobo, ligarRobo } from '../actions';
+import { enviarTeste, escolherFunil, guardarRobo, ligarRobo } from '../actions';
 import { BotaoEnviar } from '../botao-enviar';
 import { TesteDoRobo } from './teste';
 
@@ -31,7 +31,7 @@ export default async function RoboPage({
 }: {
   searchParams: Promise<{ erro?: string; gravado?: string; teste?: string }>;
 }) {
-  await exigirAcesso('whatsapp');
+  const quem = await exigirAcesso('whatsapp');
   const { erro, gravado, teste } = await searchParams;
   const db = await createClient();
   const [{ data: robo }, { data: quentes }, contagem] = await Promise.all([
@@ -50,6 +50,7 @@ export default async function RoboPage({
   const temChave = hasApiKey();
   const sobre = robo?.sobre || SOBRE_POR_OMISSAO;
   const faltaPreco = sobre.includes('[ESCREVA AQUI O PREÇO');
+  const funil = robo?.funil ?? 'atual';
 
   return (
     <div className="flex max-w-5xl flex-col gap-6">
@@ -119,6 +120,38 @@ export default async function RoboPage({
           {robo?.ativo ? 'Desligar o robô' : 'Ligar o robô'}
         </BotaoEnviar>
       </form>
+
+      <section
+        className={`flex flex-col gap-2 rounded-xl border p-4 text-[13px] ${funil === 'novo' ? 'border-emerald-600/50' : 'border-amber-600/50 bg-amber-500/5'}`}
+      >
+        <p className="text-[14px] font-semibold">
+          {funil === 'novo'
+            ? '● Funil de conversa NOVO ligado'
+            : '○ Funil de conversa novo à espera da sua aprovação'}
+        </p>
+        <p className="text-ink2 max-w-3xl leading-relaxed">
+          O funil novo leva a conversa passo a passo (quebra-gelo, apresentação, perguntas, exemplo,
+          preço, objeções, videochamada) até ser você a fechar. Mensagens mais curtas, uma pergunta
+          de cada vez, português de Portugal ou do Brasil sem misturar, não repete o exemplo nem o
+          preço, avisa-o sempre que diz que vai falar com a pessoa, e o link do site de exemplo diz
+          se leva os dados reais do Google Maps. Experimente-o no teste ao lado («Funil: novo»)
+          antes de ligar. O que escreveu em «O que o robô sabe» e «Objetivo» mantém-se; se ainda
+          são os textos de origem, o funil novo usa os dele.
+        </p>
+        {quem.ehDono ? (
+          <form action={escolherFunil} className="flex flex-wrap items-center gap-3">
+            <input type="hidden" name="funil" value={funil === 'novo' ? 'atual' : 'novo'} />
+            <BotaoEnviar
+              aCorrer="A gravar…"
+              className={`rounded-md px-4 py-2 text-sm font-semibold ${funil === 'novo' ? 'border-line border' : 'bg-emerald-600 text-white'}`}
+            >
+              {funil === 'novo' ? 'Voltar ao funil antigo' : 'Aprovar e ligar o funil novo'}
+            </BotaoEnviar>
+          </form>
+        ) : (
+          <p className="text-ink3 text-[12px]">Só o dono pode ligar ou desligar o funil novo.</p>
+        )}
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <form action={guardarRobo} className="flex flex-col gap-4">
@@ -283,7 +316,7 @@ export default async function RoboPage({
         </form>
 
         <div className="flex flex-col gap-4">
-          <TesteDoRobo />
+          <TesteDoRobo funilLigado={funil} />
           <form
             action={enviarTeste}
             className="flex flex-col gap-2 rounded-xl border-2 border-emerald-600/40 p-4"

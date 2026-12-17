@@ -194,6 +194,7 @@ em `supabase/README.md`.)
 | `support_requests` | Pedidos dos clientes que já pagam: o que pediram, a que serviço diz respeito, o prazo e quando ficou feito |
 | `client_payments` | O estado de pagamento de cada mês, por cliente: valor congelado, moeda e se está pago |
 | `cnpj_fichas` | Fichas da Receita (BrasilAPI) dos leads da Base CNPJ, pedidas ao abrir a ficha e guardadas (sem CPFs) |
+| `whatsapp_robo` | Configuração do robô (WhatsApp e Instagram): modelo, sobre, objetivo, regras, avisos, orçamento; `funil` (`atual` / `novo`, migração 0073) escolhe o funil de conversa — o novo só se liga com aprovação do dono |
 
 Vista `monthly_site_report` agrega visitas e cliques por site e por mês
 (`security_invoker = on`, portanto respeita a RLS).
@@ -213,7 +214,7 @@ porque é o que permite filtrar e contar por elas.
 Detalhe tabela a tabela, com o porquê de cada decisão, em `supabase/README.md`.
 
 O schema está aplicado no projeto Supabase `amjqibwoqfkbmtbyysgy`
-("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0072).
+("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0073).
 
 Duas notas que condicionam o código das etapas seguintes:
 
@@ -1103,8 +1104,11 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    aviso no WhatsApp; (3) ~~cópia diária do Supabase para a VPS~~ FEITO (17/12); ver «Vigia e
    cópias» no planeamento; (4) n8n na VPS para tarefas agendadas e relatório diário no
    WhatsApp; (5) testar a porta 25 → verificador de e-mails. (4) e (5) por aprovar.
-5. Fluxo de mensagens — o funil de conversa completo: treinar a IA para conduzir do início
-   ao fecho; afinar textos e tom.
+5. Fluxo de mensagens — FEITO DO NOSSO LADO (17/12, migração 0073), FALTA O BRUNO APROVAR:
+   diagnóstico das conversas e funil novo em `docs/fluxo-de-mensagens.md`. O funil novo está
+   DESLIGADO (`whatsapp_robo.funil = 'atual'`): o Bruno testa no «teste do robô» (Disparos →
+   Robô, «Funil: novo») e carrega em «Aprovar e ligar o funil novo». Depois: ver as primeiras
+   conversas reais e afinar.
 6. Refazer todos os modelos de site, um por ramo (o Bruno faz; nós ligamos ao robô).
 7. ~~Base CNPJ, extras: selo «fechou» nos leads cujo CNPJ desaparece; ficha com sócios pela
    BrasilAPI; confirmar se o número tem WhatsApp (Evolution, em lotes pequenos); cruzar com
@@ -1169,6 +1173,8 @@ uma fez fica nos commits e neste ficheiro. Conversas abertas a trabalhar em tare
 - «Orçamento automático pela IA» — session_01TqhyUqKvKa88USRyLtfKh2 — TERMINADA (17/12).
 - «Aproveitar ao máximo o que já tenho» — session_01TqhyUqxYE6aabzbhdJiWDG (aberta a 17/12, pesquisa).
 - «Base CNPJ: extras» — session_01TqhyUuCD5w9MKLMPeE775x (aberta a 17/12; TERMINADA a 17/12).
+- «Fluxo de mensagens» — session_01TqhyUtKPQourffUpLULrYn — TERMINADA do
+  nosso lado (17/12); falta o Bruno aprovar o funil novo no painel.
 
 ### TAREFAS PENDENTES DO BRUNO (o que só ele pode fazer)
 
@@ -1412,6 +1418,8 @@ anteriores; ir marcando [x] à medida que se faz.
       · NOTA: o texto do robô nessa resposta já estava escrito («textos e imagens de
         demonstração») antes de se saber se o Maps encontra; quando encontra, o link mostra
         os dados reais. Afinar a frase fica para o item «Fluxo de mensagens».
+        → RESOLVIDO no funil novo (0073): a frase é do sistema, depois de montar o exemplo
+          (`fraseDoExemplo`). No funil atual fica como estava até o Bruno ligar o novo.
 - [ ] **Modelos de site melhores por segmento** — encontrar bons modelos; fotos ilustrativas
       quando não há Maps, as fotos do Maps quando há. Mostrar primeiro o modelo e depois
       perguntar se a pessoa quer que se monte um já com os dados dela.
@@ -1578,6 +1586,33 @@ anteriores; ir marcando [x] à medida que se faz.
       Robô. Pode cancelar-se antes de sair.
 - [ ] **Fluxo de mensagens** — o funil de conversa completo (treinar a IA para conduzir o
       funil de vendas do início ao fecho; afinar os textos e o tom do robô).
+      FEITO DO NOSSO LADO (17/12/2026, migração 0073); FALTA O BRUNO TESTAR E APROVAR.
+      Diagnóstico e desenho em `docs/fluxo-de-mensagens.md`. Até 17/12 só havia conversas de
+      TESTE do Bruno (1 no WhatsApp, 2 no Instagram), nenhuma de cliente. Erros vistos: promete
+      «o Bruno prepara/fala consigo» sem passar_a_humano (ninguém é avisado), não passa do «quer
+      que prepare uma versão?», duas ou três perguntas por mensagem, repete perguntas e links,
+      mistura PT/BR e trata por «tu», promete «só paga se gostar» e «aparece no Google» só com o
+      site, «Perfeito!»/«Boa pergunta!», fala do formulário, mensagens compridas, seguimento um
+      minuto depois no Instagram. Preços ditos: todos certos.
+      COMO FICOU: interruptor `whatsapp_robo.funil` ('atual' por omissão = os textos de sempre,
+      intocados; 'novo' = o funil novo), entregue ao motor dentro de 'robo' pelas funções
+      `whatsapp_reclamar_robo`, `instagram_reclamar_robo` e `instagram_contexto` (0073 junta-lhes
+      'funil'). Funil novo em `robo-prompt.ts` (`SOBRE_DO_FUNIL_NOVO`, `OBJETIVO_DO_FUNIL_NOVO` com
+      8 passos — quebra-gelo, apresentação, levantamento ≤3 perguntas, exemplo {site}, proposta e
+      preço, objeções, videochamada {agenda}, fecho SEMPRE do Bruno —, regras fixas novas, regras
+      do Instagram novas, `REGRA_DO_SITE_DE_EXEMPLO_NO_FUNIL_NOVO`); o «sobre»/«objetivo» gravados
+      mantêm-se se o Bruno os personalizou (`textoDoFunilNovo`). Redes de segurança no código
+      (`src/lib/whatsapp/funil.ts`, testado): contexto com «o que já aconteceu» (apresentação,
+      exemplo, preço, agenda, orçamento); promessa do Bruno sem passar_a_humano → passa e avisa;
+      tira «Perfeito!»/«Boa pergunta!» soltos e travessões. A NOTA do site de exemplo: no funil
+      novo a IA não diz o que o exemplo leva; o motor junta a frase depois de o montar
+      (`fraseDoExemplo`: dados do Google Maps ou textos de demonstração, PT/BR). Para os DOIS
+      funis: o robô do Instagram já não escreve um «seguimento» quando a conversa já está
+      respondida (`jaRespondido`). PAINEL (Disparos → Robô): caixa de aprovação («Aprovar e ligar
+      o funil novo» / «Voltar ao funil antigo», só o dono, `escolherFunil`) e o teste do robô com
+      «Funil: atual / novo», a agenda (se ligada) e o {site} como no motor.
+      NÃO TESTADO com a IA a sério nesta conversa (sem chave aqui): só os testes automáticos e o
+      build. Nada foi enviado a clientes nem a números reais.
 - [ ] **Refazer todos os modelos de site, um por ramo (o Bruno faz)** — com inspirações,
       prontos para o cliente ver, com fotos grátis da web para ficar visual; modelos
       interativos também (ex.: restaurantes). Substituem os exemplos atuais

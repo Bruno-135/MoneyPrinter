@@ -13,6 +13,7 @@ import {
 } from '@/lib/agenda/marcador';
 import { buildContent, templateFor } from '@/lib/sites/content';
 import { procurarNegocioNoMaps } from '@/lib/whatsapp/procurar-no-maps';
+import { fraseDoExemplo, juntarFraseDoExemplo, lerFunil } from '@/lib/whatsapp/funil';
 import { themeForBusiness } from '@/lib/sites/theme';
 import type { Database } from '@/types/database.types';
 import { codigoDaProposta } from '@/lib/propostas/codigo';
@@ -146,7 +147,7 @@ async function pedirIndicacoes(
 }
 
 interface ContextoDoRobo {
-  robo: { modelo: string; sobre: string; objetivo: string; regras: string };
+  robo: { modelo: string; sobre: string; objetivo: string; regras: string; funil?: string | null };
   lead: LeadDoRobo | null;
   nome_whatsapp: string | null;
   mensagens: MensagemDoHistorico[];
@@ -185,9 +186,10 @@ async function responderComORobo(
     (data ?? []).map(async (c) => {
       const ctx = c.contexto as unknown as ContextoDoRobo;
       const regras = await regrasDoOrcamento(db, token, c.conversa_id);
+      const funil = lerFunil(ctx.robo.funil);
       const gerada = await gerarResposta({
         modelo: ctx.robo.modelo,
-        configuracao: ctx.robo,
+        configuracao: { ...ctx.robo, funil },
         pais: c.pais,
         lead: ctx.lead,
         nomeWhatsapp: ctx.nome_whatsapp,
@@ -234,12 +236,24 @@ async function responderComORobo(
         r.site_de_exemplo && !r.mensagens.some((m) => m.includes(MARCADOR_DO_SITE))
           ? [...r.mensagens, MARCADOR_DO_SITE]
           : r.mensagens;
-      const linkDoSite = comSite.some((m) => m.includes(MARCADOR_DO_SITE))
-        ? await montarSiteDeExemplo(db, token, c.conversa_id, c.numero, r.site_de_exemplo)
+      const exemplo = comSite.some((m) => m.includes(MARCADOR_DO_SITE))
+        ? await montarSiteDeExemplo(db, token, c.conversa_id, c.numero, r.site_de_exemplo, Boolean(ctx.lead))
         : null;
+      const linkDoSite = exemplo?.link ?? null;
+      const comLink = trocarMarcador(comSite, MARCADOR_DO_SITE, linkDoSite);
+      // Funil novo: a frase sobre o que o exemplo leva (dados reais do Maps ou de
+      // demonstração) escreve-a o sistema, agora que já sabe.
+      const comFrase =
+        funil === 'novo' && exemplo
+          ? juntarFraseDoExemplo(
+              comLink,
+              exemplo.link,
+              fraseDoExemplo(exemplo.dadosReais, c.pais === 'BR' ? 'BR' : 'PT'),
+            )
+          : comLink;
       // {agenda} → a página de marcação, já com o número e o nome desta pessoa.
       const baloes = trocarAgenda(
-        trocarMarcador(comSite, MARCADOR_DO_SITE, linkDoSite),
+        comFrase,
         ctx.agenda
           ? linkDaAgenda(publicEnv.NEXT_PUBLIC_SITE_URL, ctx.agenda, {
               origem: 'whatsapp',
@@ -369,9 +383,11 @@ async function montarSiteDeExemplo(
   conversa: string,
   numero: string,
   pedido: RespostaDoRobo['site_de_exemplo'],
-): Promise<string | null> {
+  /** A conversa já estava ligada a um comércio da base antes desta resposta. */
+  jaLigada: boolean,
+): Promise<{ link: string; dadosReais: boolean } | null> {
   if (!pedido) return null;
-  await procurarNegocioNoMaps(db, token, conversa, numero, {
+  const procura = await procurarNegocioNoMaps(db, token, conversa, numero, {
     nome: pedido.nome_do_negocio,
     cidade: pedido.cidade,
     segmento: pedido.segmento,
@@ -388,6 +404,7 @@ async function montarSiteDeExemplo(
     if (error) console.error('robô do WhatsApp: o exemplo não foi criado', error.message);
     return null;
   }
+  let falhou = false;
   if (e.negocio) {
     const negocio = e.negocio as unknown as Negocio;
     const template = templateFor(negocio);
@@ -402,7 +419,14 @@ async function montarSiteDeExemplo(
       p_saudacao: content.ordering?.greeting ?? undefined,
     });
     // Sem a landing page, o link mostra o exemplo do segmento com o nome: ainda serve.
-    if (e2 || !gravado) console.error('robô do WhatsApp: a landing page não foi gravada', e2?.message);
+    if (e2 || !gravado) {
+      falhou = true;
+      console.error('robô do WhatsApp: a landing page não foi gravada', e2?.message);
+    }
   }
-  return linkDoExemplo(publicEnv.NEXT_PUBLIC_SITE_URL, e.codigo);
+  // Com um comércio ligado (de antes, da base ou encontrado agora no Maps), o exemplo
+  // leva os dados reais; senão é o modelo do segmento com o nome.
+  return {
+    link: linkDoExemplo(publicEnv.NEXT_PUBLIC_SITE_URL, e.codigo), dadosReais: (jaLigada || procura === 'ligada_da_base' || procura === 'ligada_do_maps') && !falhou,
+  };
 }
