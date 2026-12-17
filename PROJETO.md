@@ -214,7 +214,7 @@ porque é o que permite filtrar e contar por elas.
 Detalhe tabela a tabela, com o porquê de cada decisão, em `supabase/README.md`.
 
 O schema está aplicado no projeto Supabase `amjqibwoqfkbmtbyysgy`
-("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0073).
+("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0075 — só dados: o Agro dividido em dois; a 0074 é a dos modelos por ramo, PR #11).
 
 Duas notas que condicionam o código das etapas seguintes:
 
@@ -375,7 +375,7 @@ Hobby da Vercel cada cron corre no máximo uma vez por dia, o que chega.
    dança, teatro e línguas são o exemplo mais claro: o Google tem `school`, mas
    `school` é a escola primária da rua.
 
-   São 48 ramos, em sete secções (`grupo`), e a caixa de escolha do painel usa
+   São 50 ramos, em oito secções (`grupo`), e a caixa de escolha do painel usa
    essas secções. Numa lista corrida desse tamanho ninguém encontra nada, e
    escolher o ramo errado gasta dinheiro.
 
@@ -1298,7 +1298,8 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
         («Google Maps» / «Receita Federal») na tabela, nos cartões e na ficha (com o CNPJ);
         sai do `google_place_id` (`cnpj:` = Receita), `src/lib/leads/origem.ts`. O link do Maps
         deixou de mandar o `cnpj:` como place id.
-      - Ramo «Agro» (CNPJ, Google por texto e segmento `loja` no WhatsApp). Escolha do dono:
+      - Ramo «Agro» (CNPJ, Google por texto e segmento `loja` no WhatsApp; DIVIDIDO EM DOIS a
+        17/12, ver «Agro dividido em dois» abaixo). Escolha do dono:
         lojas e serviços (insumos, máquinas, agronomia, veterinária) E produtores rurais (toda
         a divisão 01 menos a caça). CNAEs conferidos no Cnaes.zip de 2026-12.
       - Mudar os ramos da importação NÃO baixa ficheiros a mais: o importador baixa sempre a
@@ -1313,6 +1314,43 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
         importa sozinho quando a pasta da Receita está 2+ meses à frente da base.
         «Importar agora» continua a importar na hora.
       - Etiqueta de origem dos leads da Receita: «RF» (era «Receita Federal»).
+- [x] **Base CNPJ: Agro dividido em dois + filtros de enquadramento, faturamento e capital** —
+      FEITO (17/12/2026), pedidos do dono, SEM nova importação da Receita:
+      - O ramo `agro` passou a dois: `agro-produtor` («Agro — produtor rural»: a divisão 01 da
+        CNAE sem a caça, 81 CNAEs) e `agro-lojas` («Agro — lojas e serviços»: loja
+        agropecuária, insumos, máquinas, agronomia, veterinária, aluguer e manutenção de
+        máquinas, 15 CNAEs). `ramoDoAgro(cnae)` em `src/lib/cnpj/segmentos.ts` (começa por 01 =
+        produtor). Também no Google (`categories.ts`: os dois por texto, «fazendas, sítios e
+        produtores rurais» para o produtor; nenhum tipo do Places confirmado), no WhatsApp
+        (`agro-lojas` → segmento `loja`; `agro-produtor` → `geral`, porque a frase de «loja»
+        fala em ir à loja) e nas fotografias grátis dos modelos de site (`consultas.ts`).
+        O «agro» antigo já não se escolhe; `rotuloDoSegmento('agro')` ainda mostra «Agro».
+      - Migração 0075 (só dados): `cnpj_config` (`segmentos`, `cnae_segmento` e
+        `ufs_por_segmento` — os dois ramos com SP, MG, PR, GO, MT, MS, RS), `businesses` (os da
+        Receita pelo `google_raw.cnae`; os do Google, se os houvesse, vão para lojas: vieram da
+        procura «lojas agropecuárias»), `cnpj_empresas` do Supabase e `searched_regions`.
+        Ensaiada no Supabase e desfeita: 81 + 15 CNAEs; os 2 leads Agro são produtores.
+      - VPS: a divisão das empresas que JÁ estão no Postgres faz-se no próprio importador
+        (`dividir_agro_na_base` em `public/importador/cnpj.py`), que a VPS vai buscar a
+        vaidesign.net de hora a hora: conta antes, muda num só bloco DO que confere o total e
+        que não ficou nenhum «agro» (senão desfaz tudo), e escreve no log do projeto
+        «importador-cnpj» as contas («Agro dividido: X produtor rural + Y lojas e serviços…
+        A soma bate.»). Depois da primeira vez não faz nada. Nas importações seguintes o
+        importador traduz um «agro» que ainda venha na configuração (`sem_agro_antigo`).
+        (Mudar o compose do projeto pela API para correr SQL à mão foi recusado pelo sistema
+        de permissões da sessão; este caminho não mexe no compose nem nas senhas.)
+      - Índices novos na VPS, criados pelo importador na mesma volta (`CREATE INDEX IF NOT
+        EXISTS`; segundos; bloqueia escritas, não leituras — e não há escritas fora das
+        importações): `(importacao_id, porte, mei, aberta_em DESC)` e
+        `(importacao_id, capital_cents)`.
+      - Filtros novos na Base CNPJ (`src/lib/cnpj/procura.ts`, os mesmos para a lista e para
+        «Trazer todas»): ENQUADRAMENTO (MEI / ME sem os MEI / EPP / porte não informado — o MEI
+        vem com porte ME na Receita, por isso vê-se pela coluna `mei`), OPTANTE DO SIMPLES
+        (sim/não), FATURAMENTO ESTIMADO (até R$ 81 mil = MEI; até R$ 360 mil = porte ME, com os
+        MEI; R$ 360 mil a R$ 4,8 mi = EPP; até R$ 4,8 mi) e CAPITAL SOCIAL (até 10 mil, 10–50,
+        50–100, 100–500 mil, acima de 500 mil; o valor redondo fica no «até»). O ecrã diz que o
+        faturamento é uma estimativa pelo enquadramento (a Receita não o publica) e a lista
+        mostra MEI/ME/EPP, Simples e o capital de cada empresa.
 - [ ] **Modelos de site novos por ramo** — feitos pelo Bruno; depois ligam-se às propostas e
       ao robô.
 - [ ] **(Para a busca de e-mails no LinkedIn — último item do planeamento)** quando lá

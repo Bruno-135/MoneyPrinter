@@ -21,6 +21,38 @@ export interface SegmentoCnpj {
   cnaes: readonly string[];
 }
 
+/** Agro — lojas e serviços: quem vende e presta serviço ao campo. */
+const CNAES_AGRO_LOJAS = [
+  '4611700', '4623101', '4623106', '4623108', '4623109', '4623199', '4644302', '4661300',
+  '4683400', '4692300', '4771704', '7490103', '7731400', '3314711', '3314712',
+] as const;
+
+/** Agro — produtor rural: a divisão 01 da CNAE, sem a caça (017). */
+const CNAES_AGRO_PRODUTOR = [
+  '0111301', '0111302', '0111303', '0111399', '0112101', '0112102', '0112199', '0113000',
+  '0114800', '0115600', '0116401', '0116402', '0116403', '0116499', '0119901', '0119902',
+  '0119903', '0119904', '0119905', '0119906', '0119907', '0119908', '0119909', '0119999',
+  '0121101', '0121102', '0122900', '0131800', '0132600', '0133401', '0133402', '0133403',
+  '0133404', '0133405', '0133406', '0133407', '0133408', '0133409', '0133410', '0133411',
+  '0133499', '0134200', '0135100', '0139301', '0139302', '0139303', '0139304', '0139305',
+  '0139306', '0139399', '0141501', '0141502', '0142300', '0151201', '0151202', '0151203',
+  '0152101', '0152102', '0152103', '0153901', '0153902', '0154700', '0155501', '0155502',
+  '0155503', '0155504', '0155505', '0159801', '0159802', '0159803', '0159804', '0159899',
+  '0161001', '0161002', '0161003', '0161099', '0162801', '0162802', '0162803', '0162899',
+  '0163600',
+] as const;
+
+/**
+ * O ramo «agro» de antes de 17/12/2026, que juntava os dois. Já não se escolhe;
+ * fica só para ler dados antigos: `ramoDoAgro` diz para que lado vai cada CNAE.
+ */
+export const RAMO_AGRO_ANTIGO = 'agro';
+
+/** Para que ramo do Agro vai um CNAE: a divisão 01 é produção, o resto é loja/serviço. */
+export function ramoDoAgro(cnae: string): 'agro-produtor' | 'agro-lojas' {
+  return cnae.startsWith('01') ? 'agro-produtor' : 'agro-lojas';
+}
+
 export const SEGMENTOS_CNPJ: readonly SegmentoCnpj[] = [
   {
     slug: 'restaurante',
@@ -85,28 +117,21 @@ export const SEGMENTOS_CNPJ: readonly SegmentoCnpj[] = [
   { slug: 'escola-danca', label: 'Escola de dança', cnaes: ['8592901'] },
   { slug: 'escola-teatro', label: 'Escola de teatro', cnaes: ['8592902'] },
   { slug: 'escola-linguas', label: 'Escola de idiomas', cnaes: ['8593700'] },
+  // Agro, dividido em dois a 17/12/2026 (pedido do dono): quem vende e presta
+  // serviço ao campo e quem produz. CNAEs conferidos no Cnaes.zip de 2026-12.
   {
-    slug: 'agro',
-    label: 'Agro (lojas, serviços e produtores rurais)',
-    // Conferidos no Cnaes.zip de 2026-12. Primeiro quem vende e presta serviço
-    // ao campo (loja agropecuária, insumos, máquinas, agronomia); depois os
-    // produtores com CNPJ: toda a divisão 01 (lavouras, criação e apoio), sem a
-    // caça (017). Muitos produtores trabalham pelo CPF e não estão na base.
-    cnaes: [
-      '4611700', '4623101', '4623106', '4623108', '4623109', '4623199', '4644302', '4661300',
-      '4683400', '4692300', '4771704', '7490103', '7731400', '3314711', '3314712',
-      '0111301', '0111302', '0111303', '0111399', '0112101', '0112102', '0112199', '0113000',
-      '0114800', '0115600', '0116401', '0116402', '0116403', '0116499', '0119901', '0119902',
-      '0119903', '0119904', '0119905', '0119906', '0119907', '0119908', '0119909', '0119999',
-      '0121101', '0121102', '0122900', '0131800', '0132600', '0133401', '0133402', '0133403',
-      '0133404', '0133405', '0133406', '0133407', '0133408', '0133409', '0133410', '0133411',
-      '0133499', '0134200', '0135100', '0139301', '0139302', '0139303', '0139304', '0139305',
-      '0139306', '0139399', '0141501', '0141502', '0142300', '0151201', '0151202', '0151203',
-      '0152101', '0152102', '0152103', '0153901', '0153902', '0154700', '0155501', '0155502',
-      '0155503', '0155504', '0155505', '0159801', '0159802', '0159803', '0159804', '0159899',
-      '0161001', '0161002', '0161003', '0161099', '0162801', '0162802', '0162803', '0162899',
-      '0163600',
-    ],
+    slug: 'agro-lojas',
+    label: 'Agro — lojas e serviços',
+    // Loja agropecuária, insumos, máquinas, agronomia, veterinária de campo,
+    // aluguer e manutenção de máquinas agrícolas.
+    cnaes: CNAES_AGRO_LOJAS,
+  },
+  {
+    slug: 'agro-produtor',
+    label: 'Agro — produtor rural',
+    // Toda a divisão 01 (lavouras, criação e apoio), sem a caça (017). Muitos
+    // produtores trabalham pelo CPF e não estão na base.
+    cnaes: CNAES_AGRO_PRODUTOR,
   },
 ];
 
@@ -128,6 +153,7 @@ export function mapaDeCnaes(slugs: readonly string[]): Record<string, string> {
 /** Rótulo para mostrar; cai no do Google se o ramo não for da lista. */
 export function rotuloDoSegmento(slug: string | null): string {
   if (!slug) return '—';
+  if (slug === RAMO_AGRO_ANTIGO) return 'Agro';
   return findSegmento(slug)?.label ?? findCategory(slug)?.label ?? slug;
 }
 

@@ -534,14 +534,25 @@ export const CATEGORIES: readonly CategoryDefinition[] = [
   // Agro
   // -------------------------------------------------------------------------
   {
-    // O Places não tem um tipo para loja agropecuária: vai por texto. Na Base
-    // CNPJ o mesmo ramo apanha também os produtores rurais (ver segmentos.ts).
-    slug: 'agro',
-    label: 'Agro',
+    // O Places não tem um tipo para loja agropecuária: vai por texto. Dividido
+    // do antigo ramo «agro» a 17/12/2026, igual à Base CNPJ (ver segmentos.ts).
+    slug: 'agro-lojas',
+    label: 'Agro — lojas e serviços',
     grupo: 'Agro',
     includedTypes: [],
     textQuery: 'lojas agrícolas e de produtos para o campo em {zona}',
     textQueryBR: 'lojas agropecuárias e revendas agrícolas em {zona}',
+    foodService: false,
+  },
+  {
+    // Sem tipo do Places: nenhum foi confirmado na documentação da Google para
+    // fazendas (regra 7 do PROJETO.md), por isso vai por texto.
+    slug: 'agro-produtor',
+    label: 'Agro — produtor rural',
+    grupo: 'Agro',
+    includedTypes: [],
+    textQuery: 'quintas e explorações agrícolas em {zona}',
+    textQueryBR: 'fazendas, sítios e produtores rurais em {zona}',
     foodService: false,
   },
 ] as const;

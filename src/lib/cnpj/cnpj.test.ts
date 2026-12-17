@@ -1,8 +1,46 @@
 import { describe, expect, it } from 'vitest';
 import { findCategory } from '@/lib/places/categories';
-import { SEGMENTOS_CNPJ, mapaDeCnaes, nomeLegivel } from './segmentos';
+import {
+  SEGMENTOS_CNPJ,
+  findSegmento,
+  mapaDeCnaes,
+  nomeLegivel,
+  ramoDoAgro,
+  rotuloDoSegmento,
+} from './segmentos';
+import { segmentoDoRamo } from '@/lib/whatsapp/segmentos';
 import { formatarCnpj, leadDaEmpresa, mesesAberta, notaDaEmpresa, type EmpresaCnpj } from './nota';
 import { VARIAVEIS_DO_PROJETO, composeDoImportador } from './importador';
+
+describe('Agro dividido em dois (17/12/2026)', () => {
+  const produtor = findSegmento('agro-produtor');
+  const lojas = findSegmento('agro-lojas');
+
+  it('o ramo «agro» antigo já não se escolhe, mas ainda se lê', () => {
+    expect(findSegmento('agro')).toBeUndefined();
+    expect(rotuloDoSegmento('agro')).toBe('Agro');
+  });
+
+  it('produtor rural é a divisão 01 (sem a caça, 017); o resto são lojas e serviços', () => {
+    expect(produtor?.cnaes.length).toBe(81);
+    expect(lojas?.cnaes.length).toBe(15);
+    expect(produtor?.cnaes.every((c) => c.startsWith('01') && !c.startsWith('017'))).toBe(true);
+    expect(lojas?.cnaes.some((c) => c.startsWith('01'))).toBe(false);
+    for (const c of produtor?.cnaes ?? []) expect(ramoDoAgro(c)).toBe('agro-produtor');
+    for (const c of lojas?.cnaes ?? []) expect(ramoDoAgro(c)).toBe('agro-lojas');
+  });
+
+  it('cada lado vai para o seu ramo no mapa do importador', () => {
+    const mapa = mapaDeCnaes(['agro-produtor', 'agro-lojas']);
+    expect(mapa['0111301']).toBe('agro-produtor');
+    expect(mapa['4661300']).toBe('agro-lojas');
+  });
+
+  it('no WhatsApp a loja fala de produtos e o produtor rural não fala de loja', () => {
+    expect(segmentoDoRamo('agro-lojas')).toBe('loja');
+    expect(segmentoDoRamo('agro-produtor')).toBe('geral');
+  });
+});
 
 describe('SEGMENTOS_CNPJ', () => {
   it('cada ramo é um ramo do Google, para o lead cair na mesma categoria', () => {
