@@ -1391,8 +1391,9 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
 - [ ] **Aprovar «Modelo do ramo primeiro» no robô** (17/12) — ver os modelos novos em
       vaidesign.net/exemplos/restauracao (e /beleza, /saude, /fitness, /ensino, /orcamento,
       /escritorio, /loja, /geral); em Disparos → Robô, testar com «Modelo primeiro: sim» e, se
-      gostar, carregar em «Aprovar e ligar». Enquanto não aprovar, o robô monta logo o exemplo
-      personalizado, como hoje.
+      gostar, carregar em «Aprovar e ligar». Com ele ligado, o robô pergunta antes se a pessoa
+      quer ver um modelo ilustrativo e/ou um com os dados dela do Google Maps, e só envia depois
+      do sim. Enquanto não aprovar, fica como hoje.
 - [ ] **(Para a busca de e-mails no LinkedIn — último item do planeamento)** quando lá
       chegarmos: testar a porta 25 da VPS (comando dado por mim), escolher o domínio e a caixa
       de e-mail para prospeção, e ver se vale ativar o mês grátis do Sales Navigator.
@@ -1527,11 +1528,17 @@ anteriores; ir marcando [x] à medida que se faz.
         painel continua a abrir essa.
       · ROBÔ. O funil novo JÁ ESTAVA LIGADO para os clientes (`whatsapp_robo.funil = 'novo'`),
         por isso o «modelo primeiro» ficou num interruptor À PARTE, desligado
-        (`whatsapp_robo.modelo_primeiro`): com ele, o passo 4 é em dois tempos — o link do modelo
-        do ramo (`/exemplos/<ramo>`) com uma ideia e a pergunta «quer que monte um com os dados
-        do seu negócio?», e só se disser que sim o site de exemplo personalizado
-        (`REGRA_DO_MODELO_PRIMEIRO`, `REGRA_DO_SITE_DE_EXEMPLO_DEPOIS_DO_MODELO`; «o que já
-        aconteceu» passa a distinguir o modelo do exemplo). Desligado, tudo fica como estava
+        (`whatsapp_robo.modelo_primeiro`). Com ele (pedido do Bruno de 18/12), o robô NUNCA manda
+        um exemplo sem perguntar: no momento certo pergunta se a pessoa quer ver um modelo
+        ilustrativo do ramo dela e diz que também pode mandar um já com os dados públicos dela do
+        Google Maps; só envia depois do sim, e envia o que ela escolheu — o modelo do ramo
+        (`/exemplos/<ramo>`), o com os dados dela (`{site}`: o motor procura no Maps dentro do
+        grátis, como no PR #9; se não a encontrar com certeza, a frase do sistema diz-lho e o
+        exemplo sai com o nome dela e dados ilustrativos) ou os dois (se aceitar sem dizer qual).
+        Se recusar, segue sem insistir e sem repetir a oferta («o que já aconteceu» deteta a oferta
+        feita). Regras `REGRA_DO_MODELO_PRIMEIRO` e `REGRA_DO_SITE_DE_EXEMPLO_DEPOIS_DO_MODELO`;
+        `fraseDoExemplo(…, modeloPrimeiro)`. No teste do robô, com «Modelo primeiro: sim», o {site}
+        abre `/exemplos/<ramo>/personalizado`. Desligado, tudo fica como estava
         (testado). PAINEL (Disparos → Robô): caixa «Modelo do ramo primeiro» com «Aprovar e
         ligar» (só o dono, `escolherModeloPrimeiro`) e, no teste do robô, «Modelo primeiro:
         sim/não». O funil antigo não mudou.

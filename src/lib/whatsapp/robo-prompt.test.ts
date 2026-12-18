@@ -377,6 +377,12 @@ describe('funil novo (fluxo de mensagens, 0073)', () => {
     // No funil antigo, o interruptor não faz nada.
     expect(construirContexto({ ...base, funil: 'atual', modeloPrimeiro: true })).not.toContain(REGRA_DO_MODELO_PRIMEIRO);
     expect(REGRA_DO_SITE_DE_EXEMPLO_DEPOIS_DO_MODELO).toContain('NÃO digas o que o exemplo leva');
+    // Pedido do Bruno (18/12): perguntar antes, oferecer os dois, só enviar depois do sim.
+    expect(REGRA_DO_MODELO_PRIMEIRO).toContain('nunca mandes um link de exemplo sem perguntar');
+    expect(REGRA_DO_MODELO_PRIMEIRO).toContain('Google Maps');
+    expect(REGRA_DO_MODELO_PRIMEIRO).toContain('Não mandes link nenhum nessa resposta');
+    expect(REGRA_DO_MODELO_PRIMEIRO).toContain('ou os dois');
+    expect(REGRA_DO_MODELO_PRIMEIRO).toContain('não voltes a oferecer');
   });
 
   it('o contexto do funil novo diz o que já aconteceu e usa o nome sem pedir confirmação', () => {

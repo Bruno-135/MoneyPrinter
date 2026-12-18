@@ -48,6 +48,7 @@ describe('o que já aconteceu na conversa', () => {
       apresentou: true,
       modelo: false,
       exemplo: true,
+      ofereceu: false,
       preco: true,
       agenda: false,
       orcamento: false,
@@ -68,6 +69,7 @@ describe('o que já aconteceu na conversa', () => {
     expect(l).toContain('modelo do ramo');
     expect(l).not.toContain('não mandes outro');
     // Sem o interruptor, fica como até aqui: o modelo conta como exemplo mandado.
+    expect(linhasDoQueJaAconteceu(so).join('\n')).not.toContain('Já perguntaste');
     expect(linhasDoQueJaAconteceu(so).join('\n')).toContain('não mandes outro');
   });
 
@@ -87,6 +89,30 @@ describe('o que já aconteceu na conversa', () => {
     expect(l).toContain('O preço já foi dito');
     expect(linhasDoQueJaAconteceu([])).toEqual([]);
     expect(linhasDoQueJaAconteceu([{ de_mim: false, texto: 'Olá' }])).toEqual([]);
+  });
+});
+
+describe('modelo primeiro: a oferta antes do link (0074)', () => {
+  const oferta = [
+    { de_mim: true, texto: 'Quer ver um modelo ilustrativo de um site de restaurante? Também posso mandar um já com os dados públicos do seu negócio no Google Maps.' },
+    { de_mim: false, texto: 'Não, obrigado' },
+  ];
+  it('lê que a oferta já foi feita e diz para não repetir', () => {
+    expect(passosFeitos(oferta).ofereceu).toBe(true);
+    const l = linhasDoQueJaAconteceu(oferta, { modeloPrimeiro: true }).join('\n');
+    expect(l).toContain('não voltes a oferecer');
+  });
+  it('sem o interruptor, nada muda', () => {
+    expect(linhasDoQueJaAconteceu(oferta).join('\n')).not.toContain('não voltes a oferecer');
+  });
+  it('uma afirmação sem pergunta não conta como oferta', () => {
+    expect(passosFeitos([{ de_mim: true, texto: 'Usamos os dados do Google Maps.' }]).ofereceu).toBe(false);
+  });
+  it('se o Maps não encontrou, a frase diz-lo', () => {
+    expect(fraseDoExemplo(false, 'PT', true)).toContain('Não encontrei com certeza');
+    expect(fraseDoExemplo(false, 'BR', true)).toContain('Não achei');
+    expect(fraseDoExemplo(true, 'PT', true)).toBe(fraseDoExemplo(true, 'PT'));
+    expect(fraseDoExemplo(false, 'PT')).not.toContain('Não encontrei');
   });
 });
 

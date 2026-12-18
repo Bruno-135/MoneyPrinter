@@ -163,14 +163,16 @@ export default async function RoboPage({
             : '○ Modelo do ramo primeiro: à espera da sua aprovação'}
         </p>
         <p className="text-ink2 max-w-3xl leading-relaxed">
-          Com isto ligado (só no funil novo), o robô manda primeiro o modelo de site do ramo da
-          pessoa (por exemplo{' '}
+          Com isto ligado (só no funil novo), o robô nunca manda um exemplo sem perguntar: no
+          momento certo pergunta se a pessoa quer ver um modelo ilustrativo do ramo dela (por
+          exemplo{' '}
           <a href="/exemplos/restauracao" target="_blank" className="underline">
             o de restaurantes
           </a>
-          ) e pergunta se ela quer um já com o nome e os dados do negócio dela. Só se disser que
-          sim é que monta o exemplo personalizado (com os dados e as fotos do Google Maps, quando
-          os encontra). Desligado, o robô monta logo o exemplo personalizado, como hoje.
+          ) e diz que também pode mandar um já com os dados públicos dela do Google Maps. Só
+          envia depois do sim, e envia o que ela escolheu (um, o outro ou os dois). Se o Maps não
+          a encontrar com certeza, diz-lhe e manda o exemplo com o nome dela e dados ilustrativos.
+          Se recusar, segue a conversa sem voltar a oferecer. Desligado, fica como hoje.
           Experimente no teste ao lado («Modelo primeiro») antes de ligar.
         </p>
         {quem.ehDono ? (

@@ -258,7 +258,7 @@ async function responderComORobo(
           ? juntarFraseDoExemplo(
               comLink,
               exemplo.link,
-              fraseDoExemplo(exemplo.dadosReais, c.pais === 'BR' ? 'BR' : 'PT'),
+              fraseDoExemplo(exemplo.dadosReais, c.pais === 'BR' ? 'BR' : 'PT', ctx.robo.modelo_primeiro === true),
             )
           : comLink;
       // {agenda} → a página de marcação, já com o número e o nome desta pessoa.
