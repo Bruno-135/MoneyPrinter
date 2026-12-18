@@ -215,10 +215,10 @@ porque é o que permite filtrar e contar por elas.
 Detalhe tabela a tabela, com o porquê de cada decisão, em `supabase/README.md`.
 
 O schema está aplicado no projeto Supabase `amjqibwoqfkbmtbyysgy`
-("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0075 — só dados: o Agro dividido em dois).
-**A 0074 (modelos por ramo, PR #11) ainda NÃO está aplicada**: aplica-se ao fazer o merge. Até lá
-o código novo funciona na mesma (o link /v/ abre a landing page como antes, o exemplo do Maps sai
-sem fotos e o interruptor «modelo primeiro» não grava).
+("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0076). A 0074 foi aplicada a 18/12 SEM a parte 2b (apagar e recriar
+`exemplo_publico`, que o Supabase só faz com confirmação manual); em vez disso a 0076 cria
+`exemplo_publico_v2`, sem apagar nada, e é essa que o `/v/<codigo>` chama. A `exemplo_publico`
+antiga fica sem uso.
 
 Duas notas que condicionam o código das etapas seguintes:
 
@@ -1205,9 +1205,10 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    pelo WhatsApp» no planeamento.
 3. ~~Modelos de site melhores por segmento — fotos ilustrativas sem Maps, fotos do Maps com
    Maps; o robô mostra o modelo e pergunta se quer um com os dados dela.~~ FEITO (17/12,
-   migração 0074, por aplicar no merge) — ver «Os modelos de site por ramo» (secção 5) e o
-   item no planeamento. FALTA O BRUNO: experimentar e aprovar «Modelo do ramo primeiro» em
-   Disparos → Robô (está desligado).
+   migrações 0074 e 0076, aplicadas a 18/12) — ver «Os modelos de site por ramo» (secção 5) e o
+   item no planeamento. «Modelo do ramo primeiro» LIGADO a 18/12 a pedido do Bruno (o robô
+   pergunta antes e só manda o modelo e/ou o exemplo com os dados do Maps depois do sim).
+   Os modelos novos substituíram os antigos em todo o sistema (PR #13, 18/12).
 4. Aproveitar o que já se paga — PESQUISA FEITA (17/12), relatório em
    `docs/aproveitar-o-que-tenho.md`. A VPS está a <25 % (CPU média 1,3 %, memória máx.
    1,4/4 GB, disco ~9/50 GB). Fazer primeiro: (1) ~~ativar o domínio grátis do plano da VPS~~
@@ -1285,11 +1286,11 @@ uma fez fica nos commits e neste ficheiro. Conversas abertas a trabalhar em tare
 - «Aproveitar ao máximo o que já tenho» — session_01TqhyUqxYE6aabzbhdJiWDG (aberta a 17/12, pesquisa).
 - «Base CNPJ: extras» — session_01TqhyUuCD5w9MKLMPeE775x (aberta a 17/12; TERMINADA a 17/12).
 - «Fluxo de mensagens» — session_01TqhyUtKPQourffUpLULrYn — TERMINADA do
-  nosso lado (17/12); falta o Bruno aprovar o funil novo no painel.
+  nosso lado (17/12); funil novo aprovado e LIGADO a 17/12.
 - «Modelos de site melhores por segmento» — session_01TqhyUu6cUeHbYTFbfgVPh3 — TERMINADA do
-  nosso lado (17/12); PR aberto, falta merge + migração 0074 e o Bruno aprovar «modelo primeiro».
+  nosso lado (17/12); PR #11 junto a 18/12, migrações aplicadas, «modelo primeiro» ligado.
 - «Modelos novos em todo o sistema» (18/12) — TERMINADA do nosso lado: branch
-  `claude/modelos-novos-no-sistema`, PR aberto; sem migração. Falta o merge.
+  `claude/modelos-novos-no-sistema`, PR #13 junto a 18/12; sem migração.
 
 ### TAREFAS PENDENTES DO BRUNO (o que só ele pode fazer)
 

@@ -2794,6 +2794,18 @@ export type Database = {
           site_conteudo: Json | null;
         }[];
       };
+      exemplo_publico_v2: {
+        Args: { p_codigo: string; p_contar?: boolean };
+        Returns: {
+          segmento: string;
+          nome: string;
+          cidade: string | null;
+          pais: string;
+          site_codigo: string | null;
+          site_montado: boolean;
+          site_conteudo: Json | null;
+        }[];
+      };
       whatsapp_robo_fotos: {
         Args: { p_token: string; p_exemplo: string };
         Returns: {
