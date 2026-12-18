@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mesmaPaginaNoutraRegiao, regionalizar } from './regiao';
 import { paginaDaVaiDesign, PAGINAS } from './desenho/pagina';
+import { modelos } from './desenho/dados';
 import { WHATSAPP_DA_AGENCIA } from './agencia';
 
 /**
@@ -49,6 +50,9 @@ describe('as páginas do Brasil', () => {
           // `/wa` é a porta do WhatsApp e é uma só para os dois países: o
           // número é o mesmo e não há nada ali para traduzir.
           if (r === '/wa') continue;
+          // Os exemplos dos modelos (`/exemplos/<ramo>`) também são um só para
+          // os dois países: é o mesmo link que o robô manda no Brasil.
+          if (r.startsWith('/exemplos/')) continue;
           expect(r.startsWith('/br'), `${r} em ${pagina}/${largura}`).toBe(true);
         }
       });
@@ -70,13 +74,11 @@ describe('as páginas do Brasil', () => {
     }
   }
 
-  it('as maquetes deixam de ser todas portuguesas', () => {
+  it('a página de modelos do Brasil mostra os modelos novos, um por ramo', () => {
+    // As maquetes antigas (com cidades portuguesas) foram substituídas pelas
+    // capas dos exemplos de cada ramo (18/12/2026).
     const br = paginaDaVaiDesign('modelos', 1440, destinos, undefined, 'br');
-    const texto = br.replace(/<[^>]+>/g, ' ');
-    // Sete exemplos todos de Portugal dizem, sem dizer, «não trabalhamos aí».
-    expect(texto).not.toContain('Braga');
-    expect(texto).not.toContain('Setúbal');
-    expect(texto).toMatch(/Curitiba|Santos|São.Paulo/);
+    for (const m of modelos) expect(br).toContain(`href="/exemplos/${m.id}"`);
   });
 });
 

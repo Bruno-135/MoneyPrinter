@@ -8,8 +8,8 @@ import { saveAiGeneration, discardCustomHtml } from '@/lib/sites/repository';
 import { socialFrom, type SiteContent } from '@/lib/sites/content';
 import { DEFAULT_MODEL, isGenerationMode, isModelId } from '@/lib/ai/models';
 import { editHtml, generateFields, generateHtml } from '@/lib/ai/generate';
-import { findTemplate } from '@/lib/sites/templates';
-import { briefDoModelo } from '@/lib/sites/templates/brief';
+import { briefDoRamo } from '@/lib/sites/ramos/brief';
+import { ehSegmento } from '@/lib/whatsapp/segmentos';
 import { describeAiError } from '@/lib/ai/client';
 import type { AiActionState } from '@/lib/ai/action-state';
 import { getServerEnv } from '@/lib/env';
@@ -137,8 +137,9 @@ export async function generateWithAi(
 
       // O modelo escolhido entra ANTES do que foi escrito à mão: são as regras
       // do desenho, e o que a pessoa escreve por cima são ajustes a elas.
-      const escolhido = findTemplate(String(formData.get('modelo') ?? ''));
-      const pedido = escolhido ? `${briefDoModelo(escolhido)}\n\n---\n\n${brief}` : brief;
+      const ramoEscolhido = String(formData.get('modelo') ?? '');
+      const escolhido = ehSegmento(ramoEscolhido) ? ramoEscolhido : null;
+      const pedido = escolhido ? `${briefDoRamo(escolhido)}\n\n---\n\n${brief}` : brief;
 
       // A inicial leva o mesmo menu que as outras. Sem isto o site tinha
       // páginas interiores sem nada que lá levasse — existiam no endereço e
@@ -158,19 +159,9 @@ export async function generateWithAi(
         // O conteúdo em campos fica como está: se mais tarde se deitar fora o
         // HTML, a página volta ao que era em vez de ficar vazia.
         content: loaded.content,
-        // O TEMA passa a ser o do modelo escolhido. Antes não passava, e isso
-        // dava um site que dizia ser "Loja · Neon" e se desenhava com a paleta
-        // pálida que tinha antes — a loja saía branca onde o desenho é quase
-        // preto. O tema não é decoração: é o que a página da loja lê para se
-        // pintar, e é o que fica no PDF e na exportação.
-        theme: escolhido
-          ? {
-              ...loaded.theme,
-              palette: escolhido.palette,
-              font: escolhido.font,
-              imagem: escolhido.imagem ?? loaded.theme.imagem,
-            }
-          : loaded.theme,
+        // O desenho do ramo vai no pedido (cores e letras em hexadecimal); o
+        // tema gravado fica como estava.
+        theme: loaded.theme,
         customHtml: result.value,
         model: result.model,
         brief,

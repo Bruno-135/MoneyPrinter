@@ -12,7 +12,10 @@ import {
   addMenuItem,
   deleteMenuItem,
   parsePrice,
+  mudarDesenho,
+  getSiteById,
 } from '@/lib/sites/repository';
+import { desenhoPara } from '@/lib/sites/content';
 import { exigirAcesso } from '@/lib/equipa/quem-sou';
 
 async function requireSession() {
@@ -94,4 +97,45 @@ export async function removeItem(formData: FormData): Promise<void> {
 
   await deleteMenuItem(supabase, itemId);
   revalidatePath(`/painel/site/${siteId}/cardapio`);
+}
+
+/**
+ * Passa uma página feita com o desenho antigo ao modelo novo do ramo. Chega-se
+ * aqui depois de a ver na pré-visualização (`/previa?modelo=novo`): um site no
+ * ar só muda de cara quando o Bruno carrega neste botão.
+ */
+export async function passarAoModeloNovo(formData: FormData): Promise<void> {
+  await exigirAcesso('paginas');
+  const supabase = await requireSession();
+  const siteId = String(formData.get('siteId') ?? '');
+  if (!siteId) return;
+
+  const site = await getSiteById(supabase, siteId);
+  if (!site) return;
+  const { data: negocio } = await supabase
+    .from('businesses')
+    .select('business_category, is_food_service')
+    .eq('id', site.business_id)
+    .maybeSingle();
+  if (!negocio) return;
+
+  await mudarDesenho(supabase, siteId, desenhoPara(negocio));
+  revalidatePath(`/painel/comercio/${site.business_id}`);
+  revalidatePath(`/s/${site.public_code}`);
+  redirect(`/painel/site/${siteId}/previa`);
+}
+
+/** Desfaz a passagem: a página volta ao desenho antigo, com o mesmo conteúdo. */
+export async function voltarAoDesenhoAntigo(formData: FormData): Promise<void> {
+  await exigirAcesso('paginas');
+  const supabase = await requireSession();
+  const siteId = String(formData.get('siteId') ?? '');
+  if (!siteId) return;
+
+  const site = await getSiteById(supabase, siteId);
+  if (!site) return;
+  await mudarDesenho(supabase, siteId, null);
+  revalidatePath(`/painel/comercio/${site.business_id}`);
+  revalidatePath(`/s/${site.public_code}`);
+  redirect(`/painel/site/${siteId}/previa`);
 }

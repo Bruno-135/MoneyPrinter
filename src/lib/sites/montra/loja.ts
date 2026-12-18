@@ -1,5 +1,6 @@
 import { unsplash } from './fotos';
 import type { Montra } from './tipos';
+import { VISUAIS } from '../ramos/visuais';
 
 /** Lojas (roupa, animais, materiais, agro): produtos com preço e encomenda. */
 
@@ -13,20 +14,7 @@ export const loja: Montra = {
   segmento: 'loja',
   nome: 'Armazém Nove',
   ramo: 'Loja',
-  visual: {
-    fundo: '#FFFFFF',
-    superficie: '#F4F1EC',
-    texto: '#171717',
-    suave: '#606060',
-    linha: '#E6E1D8',
-    destaque: '#A4472A',
-    sobreDestaque: '#FFFFFF',
-    letraTitulo: 'DM Serif Display',
-    letraTexto: 'DM Sans',
-    letrasUrl:
-      'https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;700&display=swap',
-    raio: 2,
-  },
+  visual: VISUAIS.loja,
   capa: {
     titulo: 'Peças escolhidas, à distância de uma mensagem',
     texto: 'Veja as novidades com preço, junte ao pedido e encomende pelo WhatsApp. Levante na loja ou receba em casa.',

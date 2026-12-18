@@ -6,7 +6,7 @@ import { loadSite } from '@/lib/sites/load';
 import { hasApiKey } from '@/lib/ai/client';
 import { MODELS, isModelId } from '@/lib/ai/models';
 import { GenerateForm } from './generate-form';
-import { TEMPLATES } from '@/lib/sites/templates';
+import { SEGMENTOS, NOME_DO_SEGMENTO } from '@/lib/whatsapp/segmentos';
 import { revertToTemplate } from '../../ai-actions';
 
 /**
@@ -122,11 +122,10 @@ export default async function GerarPage({ params }: Props) {
         previousBrief={site.ai_brief ?? ''}
         jaTemFotos={comercio?.photos_fetched_at != null}
         jaTemAvaliacoes={comercio?.reviews_fetched_at != null}
-        modelos={TEMPLATES.map((t) => ({
-          id: t.id,
-          nome: t.name,
-          descricao: t.description,
-          fonteImagens: t.fonteImagens,
+        modelos={SEGMENTOS.map((s) => ({
+          id: s,
+          nome: `Modelo de ${NOME_DO_SEGMENTO[s].PT}`,
+          descricao: `As cores, as letras e a ordem das secções do exemplo /exemplos/${s}.`,
         }))}
       />
     </div>

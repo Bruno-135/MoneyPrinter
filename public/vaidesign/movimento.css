@@ -99,7 +99,7 @@
     .vd-conta { counter-reset: vd var(--vd-n); animation: linear both; animation-timing-function: cubic-bezier(.16,1,.3,1); animation-timeline: view(); animation-range: entry 30% cover 40%; font-variant-numeric: tabular-nums; }
     .vd-conta::before { content: counter(vd); }
     .vd-conta > .vd-conta-txt { display: none; }
-    .vd-conta-7 { animation-name: vd-n7; }
+    .vd-conta-9 { animation-name: vd-n9; }
     .vd-conta-48 { animation-name: vd-n48; }
     .vd-conta-1 { animation-name: vd-n1; }
   }
@@ -113,7 +113,7 @@
 @keyframes vd-balanca { from { transform: rotate(-16deg); } to { transform: rotate(-4deg) scale(1.03); } }
 @keyframes vd-desliza { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes vd-desenha { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
-@keyframes vd-n7 { from { --vd-n: 0; } to { --vd-n: 7; } }
+@keyframes vd-n9 { from { --vd-n: 0; } to { --vd-n: 9; } }
 @keyframes vd-n48 { from { --vd-n: 0; } to { --vd-n: 48; } }
 @keyframes vd-n1 { from { --vd-n: 0; } to { --vd-n: 1; } }
 

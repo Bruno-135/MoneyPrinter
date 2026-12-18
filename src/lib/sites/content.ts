@@ -1,6 +1,8 @@
 import type { Database } from '@/types/database.types';
 import { googleMapsUrl } from '@/lib/places/links';
 import { findCategory } from '@/lib/places/categories';
+import { ehSegmento, type Segmento } from '@/lib/whatsapp/segmentos';
+import { segmentoDoComercio } from './ramos';
 
 /**
  * Conteúdo de uma landing page, gerado a partir dos dados do comércio.
@@ -135,6 +137,46 @@ export interface SiteContent {
   } | null;
   /** Marca a página como proposta, para o comerciante saber o que está a ver. */
   isDraftProposal: boolean;
+  /**
+   * Que desenho a página usa. Com isto, o modelo novo do ramo
+   * (`components/site/pagina-do-ramo.tsx`); sem isto (as páginas feitas antes
+   * de 18/12/2026), o desenho antigo, tal e qual — um site no ar não muda de
+   * cara sem o Bruno o pedir (botão na ficha do comércio).
+   */
+  desenho?: DesenhoDoSite | null;
+}
+
+/** O modelo novo do ramo, gravado no conteúdo da página. */
+export interface DesenhoDoSite {
+  versao: 'ramo';
+  /** O ramo do modelo (as cores, as letras, o botão principal). */
+  segmento: Segmento;
+  /** O ramo do comércio por extenso, por cima do nome: «Cabeleireiro». */
+  ramo: string;
+  /** `ramo`: as cores do modelo; `tema`: as do tema escolhido no editor. */
+  cores: 'ramo' | 'tema';
+}
+
+/** O desenho novo para um comércio. */
+export function desenhoPara(business: Pick<Business, 'business_category' | 'is_food_service'>): DesenhoDoSite {
+  return {
+    versao: 'ramo',
+    segmento: segmentoDoComercio(business),
+    ramo: findCategory(business.business_category)?.label ?? business.business_category,
+    cores: 'ramo',
+  };
+}
+
+function parseDesenho(raw: unknown): DesenhoDoSite | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const d = raw as Partial<DesenhoDoSite>;
+  if (d.versao !== 'ramo' || typeof d.segmento !== 'string' || !ehSegmento(d.segmento)) return null;
+  return {
+    versao: 'ramo',
+    segmento: d.segmento,
+    ramo: typeof d.ramo === 'string' ? d.ramo.slice(0, 80) : '',
+    cores: d.cores === 'tema' ? 'tema' : 'ramo',
+  };
 }
 
 export type SiteTemplate = Database['public']['Enums']['site_template'];
@@ -256,6 +298,8 @@ export function buildContent(business: Business, template: SiteTemplate): SiteCo
         }
       : null,
     isDraftProposal: true,
+    // As páginas novas nascem com o modelo novo do ramo.
+    desenho: desenhoPara(business),
   };
 }
 
@@ -424,5 +468,6 @@ export function parseContent(raw: unknown): SiteContent | null {
     },
     ordering: content.ordering ?? null,
     isDraftProposal: content.isDraftProposal ?? false,
+    desenho: parseDesenho(content.desenho),
   };
 }

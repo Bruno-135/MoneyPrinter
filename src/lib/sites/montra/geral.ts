@@ -1,5 +1,6 @@
 import { unsplash } from './fotos';
 import type { Montra } from './tipos';
+import { VISUAIS } from '../ramos/visuais';
 
 /** Qualquer outro negócio: serviços, contacto e pedido pelo WhatsApp. */
 
@@ -10,19 +11,7 @@ export const geral: Montra = {
   segmento: 'geral',
   nome: 'Casa Aurora',
   ramo: 'Serviços',
-  visual: {
-    fundo: '#FAF9F7',
-    superficie: '#EFECE6',
-    texto: '#1B1A17',
-    suave: '#5F5B53',
-    linha: '#DFDAD0',
-    destaque: '#E05A2B',
-    sobreDestaque: '#FFFFFF',
-    letraTitulo: 'Manrope',
-    letraTexto: 'Manrope',
-    letrasUrl: 'https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;800&display=swap',
-    raio: 12,
-  },
+  visual: VISUAIS.geral,
   capa: {
     titulo: 'Um negócio de confiança, perto de si',
     texto: 'Os nossos serviços, o horário e o contacto num só sítio. Fale connosco pelo WhatsApp e responda-nos quando lhe der jeito.',

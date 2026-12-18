@@ -277,6 +277,22 @@ export default async function EditarSitePage({ params }: Props) {
             <p className="mt-1 text-sm opacity-60">Guarda e vê o resultado na pré-visualização.</p>
           </div>
 
+          {content.desenho && (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 text-sm font-medium">Modelo do ramo</legend>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="radio" name="cores" value="ramo" defaultChecked={content.desenho.cores !== 'tema'} />
+                <span>
+                  Cores e letras do modelo do ramo <span className="opacity-60">(recomendado: as das escolhas abaixo não se usam)</span>
+                </span>
+              </label>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="radio" name="cores" value="tema" defaultChecked={content.desenho.cores === 'tema'} />
+                <span>Usar as cores e a letra escolhidas abaixo</span>
+              </label>
+            </fieldset>
+          )}
+
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-2 text-sm font-medium">Cores</legend>
             <div className="grid gap-2.5 sm:grid-cols-2">

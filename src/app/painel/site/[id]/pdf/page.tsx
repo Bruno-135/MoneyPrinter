@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { exigirAcesso } from '@/lib/equipa/quem-sou';
 import { loadSite } from '@/lib/sites/load';
-import { SiteRender } from '@/components/site/site-render';
+import { PaginaDoSite } from '@/components/site/pagina-do-site';
 import { CustomHtmlSite } from '@/components/site/custom-html';
 import { BotaoImprimir } from '@/components/botao-imprimir';
 
@@ -182,7 +182,7 @@ export default async function SitePdfPage({ params, searchParams }: Props) {
         {site.custom_html ? (
           <CustomHtmlSite html={site.custom_html} forPrint={escolhido.largura === null} />
         ) : (
-          <SiteRender
+          <PaginaDoSite
             /* Nos formatos de largura fixa mostra-se a página como ela É, com
                a fotografia em fundo e os botões — que é justamente o que se
                quer mostrar ao comerciante. A quebra por secção só faz sentido

@@ -1,5 +1,6 @@
 import { unsplash } from './fotos';
 import type { Montra } from './tipos';
+import { VISUAIS } from '../ramos/visuais';
 
 /** Salões, barbearias, estética e unhas: serviços com preço e marcação. */
 
@@ -11,20 +12,7 @@ export const beleza: Montra = {
   segmento: 'beleza',
   nome: 'Studio Lume',
   ramo: 'Cabeleireiro e estética',
-  visual: {
-    fundo: '#FAF7F4',
-    superficie: '#F1E9E3',
-    texto: '#231C1A',
-    suave: '#76665F',
-    linha: '#E6DAD2',
-    destaque: '#9C5B4B',
-    sobreDestaque: '#FFFFFF',
-    letraTitulo: 'Cormorant Garamond',
-    letraTexto: 'Jost',
-    letrasUrl:
-      'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500&display=swap',
-    raio: 999,
-  },
+  visual: VISUAIS.beleza,
   capa: {
     titulo: 'O seu tempo, bem cuidado',
     texto: 'Cabelo, unhas e estética num espaço calmo. Escolha o serviço, veja o preço e marque pelo WhatsApp em segundos.',

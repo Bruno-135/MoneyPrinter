@@ -1,6 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database.types';
-import { buildContent, templateFor, type SiteContent, type SiteTemplate } from './content';
+import {
+  buildContent,
+  parseContent,
+  templateFor,
+  type DesenhoDoSite,
+  type SiteContent,
+  type SiteTemplate,
+} from './content';
 import { themeForBusiness, type SiteTheme } from './theme';
 
 /**
@@ -25,6 +32,10 @@ export interface SiteSummary {
   expiresAt: string | null;
   isLive: boolean;
   menuItemCount: number;
+  /** Usa o modelo novo do ramo (`content.desenho`). As antigas ficam com o desenho antigo. */
+  modeloNovo: boolean;
+  /** Desenhada de raiz pela IA (HTML): o desenho do ramo não se lhe aplica. */
+  desenhadaDeRaiz: boolean;
 }
 
 /** Cria a página a partir dos dados do comércio, em rascunho. */
@@ -189,7 +200,27 @@ function toSummary(site: Site, menuItemCount: number): SiteSummary {
     expiresAt: site.expires_at,
     isLive: site.status === 'published' && new Date(site.expires_at) > new Date(),
     menuItemCount,
+    modeloNovo: Boolean(parseContent(site.content)?.desenho),
+    desenhadaDeRaiz: site.custom_html !== null,
   };
+}
+
+/**
+ * Passa uma página ao modelo novo do ramo (`desenho`), ou devolve-a ao desenho
+ * antigo (`null`). Só muda essa marca: os textos, as fotos e o cardápio ficam.
+ * Lê o conteúdo antes de escrever para não pisar o resto do documento.
+ */
+export async function mudarDesenho(db: Db, siteId: string, desenho: DesenhoDoSite | null): Promise<void> {
+  const site = await getSiteById(db, siteId);
+  const content = site ? parseContent(site.content) : null;
+  if (!site || !content) throw new Error('Página não encontrada.');
+
+  const { error } = await db
+    .from('generated_sites')
+    .update({ content: { ...content, desenho } as never })
+    .eq('id', siteId);
+
+  if (error) throw new Error(`Não foi possível mudar o desenho: ${error.message}`);
 }
 
 export async function listSites(db: Db, businessId: string): Promise<SiteSummary[]> {

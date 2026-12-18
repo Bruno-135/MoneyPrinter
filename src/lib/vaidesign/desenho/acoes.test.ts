@@ -8,7 +8,7 @@ import {
   PORTA_DO_WHATSAPP,
   WHATSAPP_DA_AGENCIA,
 } from '../agencia';
-import { RAMOS_DO_FORMULARIO } from './dados';
+import { RAMOS_DO_FORMULARIO, modelos } from './dados';
 
 /**
  * Nenhum botão do site pode ficar a olhar para quem lhe carrega.
@@ -34,6 +34,8 @@ const DESTINOS_BONS = [
   `https://instagram.com/${INSTAGRAM_DA_AGENCIA}`,
   FACEBOOK_DA_AGENCIA,
   '#',
+  // As fichas dos modelos abrem o exemplo do ramo ao vivo.
+  ...modelos.map((m) => `/exemplos/${m.id}`),
 ];
 
 function texto(html: string): string {

@@ -36,68 +36,7 @@ export const ARTBOARDS = {
   'comp-ficha-modelo': `<div style="width:100%;container-type:inline-size;font-family:'Hanken Grotesk',sans-serif">
 <div style="background:#FFFBF5;border:1.5px solid {{ borda }};outline:{{ contorno }};outline-offset:3px;border-radius:12px;padding:3cqw;box-sizing:border-box;cursor:pointer">
 <div style="position:relative;aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:#EEE">
-<sc-if value="{{ is_forno }}"><div style="position:absolute;inset:0;background:#2B1B13;color:#F3E6D3">
-<div style="display:flex;justify-content:space-between;align-items:center;padding:5cqw 6cqw"><span style="font:400 6cqw/1 'Instrument Serif'">Forno &amp; Brasa</span><span style="font:500 2.8cqw/1 'Hanken Grotesk';opacity:.8">Menu · Horário · Contacto</span></div>
-<div style="padding:4cqw 6cqw 0;font:400 14cqw/.92 'Instrument Serif'">Pão quente<br>às 7h.</div>
-<div style="padding:3cqw 6cqw 0;font:400 3.2cqw/1.4 'Hanken Grotesk';opacity:.75">Padaria e grelhados · aberto todos os dias</div>
-<div style="margin:4cqw 6cqw 0;width:fit-content;padding:2.4cqw 4cqw;background:#E0A33A;color:#2B1B13;border-radius:999px;font:600 3.2cqw/1 'Hanken Grotesk'">Ver o menu</div>
-<div style="position:absolute;left:6cqw;right:6cqw;bottom:0;height:40%;border-radius:3cqw 3cqw 0 0;background:repeating-linear-gradient(135deg,#4A3022 0 8px,#3D271B 8px 16px);display:flex;align-items:flex-end;padding:3cqw;box-sizing:border-box"><span style="font:400 2.6cqw 'JetBrains Mono';color:#E9D6BE">foto · pão e brasa</span></div>
-</div></sc-if>
-<sc-if value="{{ is_clinica }}"><div style="position:absolute;inset:0;background:#EEF2EE;color:#1F3A33;display:flex;flex-direction:column;align-items:center">
-<div style="align-self:stretch;display:flex;justify-content:space-between;align-items:center;padding:5cqw 6cqw"><span style="font:600 4.2cqw/1 'Hanken Grotesk'">Clínica Vale</span><span style="font:600 2.6cqw/1 'Hanken Grotesk';border:1px solid #1F3A33;border-radius:999px;padding:1.6cqw 3cqw">Marcar</span></div>
-<div style="width:46cqw;aspect-ratio:1;border-radius:50%;background:repeating-linear-gradient(135deg,#CFDDD5 0 8px,#DCE6E0 8px 16px);display:grid;place-items:center;margin-top:1cqw"><span style="font:400 2.6cqw 'JetBrains Mono';color:#1F3A33">foto · sala</span></div>
-<div style="margin-top:5cqw;text-align:center;font:400 11cqw/.95 'Instrument Serif'">Cuidar<br>sem pressa.</div>
-<div style="margin-top:4cqw;padding:2.4cqw 4.4cqw;background:#1F3A33;color:#EEF2EE;border-radius:999px;font:600 3.2cqw/1 'Hanken Grotesk'">Marcar consulta</div>
-<div style="margin-top:4cqw;display:flex;gap:1.6cqw;font:500 2.6cqw/1 'Hanken Grotesk'"><span style="background:#DCE6E0;padding:1.6cqw 2.6cqw;border-radius:999px">Estética</span><span style="background:#DCE6E0;padding:1.6cqw 2.6cqw;border-radius:999px">Fisioterapia</span><span style="background:#DCE6E0;padding:1.6cqw 2.6cqw;border-radius:999px">Nutrição</span></div>
-</div></sc-if>
-<sc-if value="{{ is_predial }}"><div style="position:absolute;inset:0;background:#F7F5F1;color:#1B2433">
-<div style="background:#1B2433;display:flex;justify-content:space-between;align-items:center;padding:4cqw 6cqw"><span style="font:600 3.4cqw/1 'Hanken Grotesk';letter-spacing:.3em;color:#FFFFFF">PREDIAL</span><span style="font:400 2.6cqw/1 'Hanken Grotesk';color:#C9D1DE">Comprar · Arrendar · Contacto</span></div>
-<div style="padding:6cqw 6cqw 0;font:400 11cqw/.95 'Instrument Serif'">Casas em Braga,<br>sem rodeios.</div>
-<div style="margin:4cqw 6cqw;display:flex;align-items:center;justify-content:space-between;background:#FFFFFF;border:1px solid #D5D9E0;padding:2.4cqw 2.4cqw 2.4cqw 3cqw;font:400 2.8cqw/1 'Hanken Grotesk';color:#5B6475">Tipologia · Zona · Preço<span style="width:6cqw;height:6cqw;background:#1B2433"></span></div>
-<div style="margin:0 6cqw;display:grid;grid-template-columns:1fr 1fr;gap:2.4cqw">
-<div style="aspect-ratio:4/3;background:repeating-linear-gradient(135deg,#D9DDE4 0 8px,#E4E7EC 8px 16px);display:flex;align-items:flex-end"><span style="font:600 2.4cqw/1 'Hanken Grotesk';background:#FFFFFF;padding:1.4cqw 2cqw">T2 · 245 000 €</span></div>
-<div style="aspect-ratio:4/3;background:repeating-linear-gradient(135deg,#D9DDE4 0 8px,#E4E7EC 8px 16px);display:flex;align-items:flex-end"><span style="font:600 2.4cqw/1 'Hanken Grotesk';background:#FFFFFF;padding:1.4cqw 2cqw">T3 · 310 000 €</span></div>
-<div style="aspect-ratio:4/3;background:repeating-linear-gradient(135deg,#D9DDE4 0 8px,#E4E7EC 8px 16px)"></div>
-<div style="aspect-ratio:4/3;background:repeating-linear-gradient(135deg,#D9DDE4 0 8px,#E4E7EC 8px 16px)"></div>
-</div>
-</div></sc-if>
-<sc-if value="{{ is_retrato }}"><div style="position:absolute;inset:0;background:#E9DFD2;color:#2A2522">
-<div style="height:60%;background:repeating-linear-gradient(135deg,#D8C9B6 0 8px,#E1D4C3 8px 16px);position:relative;display:flex;align-items:flex-end;padding:3cqw 6cqw;box-sizing:border-box">
-<div style="position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:5cqw 6cqw;font:600 3cqw/1 'Hanken Grotesk'"><span>AM</span><span>Contacto</span></div>
-<span style="font:400 2.6cqw 'JetBrains Mono';color:#6B5A4E">foto · retrato grande</span></div>
-<div style="padding:5cqw 6cqw 0;font:400 11cqw/1 'Instrument Serif'">Ana Martins</div>
-<div style="padding:1.6cqw 6cqw 0;font:400 3.2cqw/1.3 'Hanken Grotesk';color:#6B5A4E">Nutricionista · Porto</div>
-<div style="margin:4cqw 6cqw 0;width:fit-content;padding:2.4cqw 4cqw;background:#2A2522;color:#E9DFD2;border-radius:999px;font:600 3cqw/1 'Hanken Grotesk'">Marcar primeira consulta</div>
-</div></sc-if>
-<sc-if value="{{ is_oficina }}"><div style="position:absolute;inset:0;background:#D8DBDE;color:#15181B">
-<div style="background:#15181B;display:flex;justify-content:space-between;align-items:center;padding:4cqw 6cqw"><span style="font:800 6cqw/1 'Barlow Condensed';color:#F2C200;letter-spacing:.04em">OFICINA</span><span style="font:500 2.6cqw/1 'Hanken Grotesk';color:#9AA1A8">Produtos · Orçamento · PT/EN</span></div>
-<div style="padding:6cqw 6cqw 4cqw;font:800 15cqw/.88 'Barlow Condensed';text-transform:uppercase">Peças em<br>aço à<br>medida.</div>
-<div style="margin:0 6cqw;font:500 3cqw/1 'Hanken Grotesk'">
-<div style="display:flex;justify-content:space-between;border-top:1px solid #15181B;padding:2.4cqw 0"><span>Corte laser</span><span>até 25 mm</span></div>
-<div style="display:flex;justify-content:space-between;border-top:1px solid #15181B;padding:2.4cqw 0"><span>Quinagem</span><span>até 4 m</span></div>
-<div style="display:flex;justify-content:space-between;border-top:1px solid #15181B;border-bottom:1px solid #15181B;padding:2.4cqw 0"><span>Ficha técnica</span><span>PDF</span></div>
-</div>
-<div style="margin:4cqw 6cqw 0;width:fit-content;padding:2.6cqw 4cqw;background:#F2C200;font:700 3.2cqw/1 'Hanken Grotesk'">Pedir orçamento</div>
-</div></sc-if>
-<sc-if value="{{ is_estrada }}"><div style="position:absolute;inset:0;background:#FFFFFF;color:#0E1A3A">
-<div style="height:58%;background:#1747D6;color:#FFFFFF;padding:5cqw 6cqw;box-sizing:border-box">
-<div style="display:flex;justify-content:space-between;align-items:center"><span style="font:800 5.4cqw/1 'Barlow Condensed';letter-spacing:.04em">ESTRADA</span><span style="font:600 2.6cqw/1 'Hanken Grotesk';background:#25D366;color:#0E1A3A;padding:1.6cqw 3cqw;border-radius:999px">WhatsApp</span></div>
-<div style="margin-top:7cqw;font:800 14cqw/.9 'Barlow Condensed';text-transform:uppercase">Entregamos<br>hoje.</div>
-<div style="margin-top:2.4cqw;font:400 3.2cqw/1.3 'Hanken Grotesk';color:#D6E0FF">Norte a Sul, porta a porta.</div>
-</div>
-<div style="position:absolute;right:6cqw;top:44%;width:50cqw;aspect-ratio:4/3;background:repeating-linear-gradient(135deg,#DADFE8 0 8px,#E6EAF0 8px 16px);border:1.5cqw solid #FFFFFF;display:flex;align-items:flex-end;padding:2cqw;box-sizing:border-box"><span style="font:400 2.4cqw 'JetBrains Mono';color:#0E1A3A">foto · carrinha</span></div>
-<div style="position:absolute;left:6cqw;bottom:6cqw;display:flex;flex-direction:column;gap:2cqw"><span style="font:600 2.8cqw/1 'Hanken Grotesk'">Zonas servidas</span><div style="display:flex;flex-wrap:wrap;gap:1.6cqw;width:34cqw;font:600 2.6cqw/1 'Hanken Grotesk';color:#1747D6"><span style="border:1px solid #1747D6;border-radius:999px;padding:1.4cqw 2.4cqw">Porto</span><span style="border:1px solid #1747D6;border-radius:999px;padding:1.4cqw 2.4cqw">Coimbra</span><span style="border:1px solid #1747D6;border-radius:999px;padding:1.4cqw 2.4cqw">Lisboa</span><span style="border:1px solid #1747D6;border-radius:999px;padding:1.4cqw 2.4cqw">Faro</span></div></div>
-</div></sc-if>
-<sc-if value="{{ is_neon }}"><div style="position:absolute;inset:0;background:#0D0D0D;color:#FFFFFF">
-<div style="display:flex;justify-content:space-between;align-items:center;padding:5cqw 6cqw"><span style="font:800 7cqw/1 'Barlow Condensed';color:#D7FF3A;letter-spacing:.04em">NEON</span><span style="font:500 2.8cqw/1 'Hanken Grotesk'">Saco (0)</span></div>
-<div style="padding:1cqw 6cqw 5cqw;font:800 16cqw/.86 'Barlow Condensed';text-transform:uppercase">Nova<br><span style="color:#D7FF3A">coleção</span></div>
-<div style="margin:0 6cqw;display:grid;grid-template-columns:1fr 1fr;gap:3cqw">
-<div><div style="aspect-ratio:1;background:repeating-linear-gradient(135deg,#1E1E1E 0 8px,#272727 8px 16px)"></div><div style="display:flex;justify-content:space-between;margin-top:1.6cqw;font:500 2.8cqw/1 'Hanken Grotesk'"><span>Casaco</span><span style="color:#D7FF3A">49 €</span></div><div style="margin-top:1cqw;font:400 2.4cqw/1 'Hanken Grotesk';color:#9A9A9A">S · M · L · XL</div></div>
-<div><div style="aspect-ratio:1;background:repeating-linear-gradient(135deg,#1E1E1E 0 8px,#272727 8px 16px)"></div><div style="display:flex;justify-content:space-between;margin-top:1.6cqw;font:500 2.8cqw/1 'Hanken Grotesk'"><span>T-shirt</span><span style="color:#D7FF3A">19 €</span></div><div style="margin-top:1cqw;font:400 2.4cqw/1 'Hanken Grotesk';color:#9A9A9A">S · M · L</div></div>
-<div style="aspect-ratio:1;background:repeating-linear-gradient(135deg,#1E1E1E 0 8px,#272727 8px 16px)"></div>
-<div style="aspect-ratio:1;background:repeating-linear-gradient(135deg,#1E1E1E 0 8px,#272727 8px 16px)"></div>
-</div>
-</div></sc-if>
+<img src="{{ img }}" alt="{{ alt }}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:left top;display:block">
 <sc-if value="{{ hover }}"><div style="position:absolute;left:0;right:0;bottom:0;padding:4cqw 5cqw;background:#141210;color:#F6EFE4;display:flex;align-items:center;justify-content:space-between;font:600 clamp(12px,4.6cqw,15px)/1.2 'Hanken Grotesk'">Ver o modelo ao vivo<span style="font-family:'Material Symbols Outlined';font-weight:400;font-size:clamp(16px,6cqw,20px);line-height:1;text-transform:none;letter-spacing:0;color:#EC5B13">arrow_outward</span></div></sc-if>
 </div>
 <div style="padding:5cqw 2cqw 2cqw;display:flex;flex-direction:column;gap:clamp(6px,2.6cqw,10px)">
@@ -327,7 +266,7 @@ export const ARTBOARDS = {
 </div>
 <div class="vd-car" style="padding-left:80px;padding-bottom:8px;scroll-padding-left:80px">
 <div class="vd-track vd-track--modelos">
-<sc-for list="{{ modelos }}" as="m" hint-placeholder-count="7"><div class="vd-slide" style="width:324px;padding-right:24px;box-sizing:border-box"><a href="Modelos.dc.html" class="vd-slide-card" style="display:block;background:#FFFBF5;border:1.5px solid #DDD2C0;border-radius:12px;padding:8px;text-decoration:none;color:#141210"><div style="aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:#ECE2D3"><img src="{{ m.img }}" alt="{{ m.alt }}" style="width:100%;height:100%;object-fit:cover;object-position:top;display:block"></div><div style="padding:14px 6px 8px;display:flex;flex-direction:column;gap:6px"><span style="font:700 28px/1 'Barlow Condensed';text-transform:uppercase">{{ m.nome }}</span><span style="font:400 14px/1.35 'Hanken Grotesk';color:#5A5249">{{ m.ramo }}</span></div></a></div></sc-for>
+<sc-for list="{{ modelos }}" as="m" hint-placeholder-count="9"><div class="vd-slide" style="width:324px;padding-right:24px;box-sizing:border-box"><a href="Modelos.dc.html" class="vd-slide-card" style="display:block;background:#FFFBF5;border:1.5px solid #DDD2C0;border-radius:12px;padding:8px;text-decoration:none;color:#141210"><div style="aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:#ECE2D3"><img src="{{ m.img }}" alt="{{ m.alt }}" style="width:100%;height:100%;object-fit:cover;object-position:top;display:block"></div><div style="padding:14px 6px 8px;display:flex;flex-direction:column;gap:6px"><span style="font:700 28px/1 'Barlow Condensed';text-transform:uppercase">{{ m.nome }}</span><span style="font:400 14px/1.35 'Hanken Grotesk';color:#5A5249">{{ m.ramo }}</span></div></a></div></sc-for>
 <sc-for list="{{ modelos }}" as="m" hint-placeholder-count="0"><div class="vd-slide vd-dup" aria-hidden="true" style="width:324px;padding-right:24px;box-sizing:border-box"><a href="Modelos.dc.html" tabindex="-1" class="vd-slide-card" style="display:block;background:#FFFBF5;border:1.5px solid #DDD2C0;border-radius:12px;padding:8px;text-decoration:none;color:#141210"><div style="aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:#ECE2D3"><img src="{{ m.img }}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:top;display:block"></div><div style="padding:14px 6px 8px;display:flex;flex-direction:column;gap:6px"><span style="font:700 28px/1 'Barlow Condensed';text-transform:uppercase">{{ m.nome }}</span><span style="font:400 14px/1.35 'Hanken Grotesk';color:#5A5249">{{ m.ramo }}</span></div></a></div></sc-for>
 </div>
 </div>
@@ -356,7 +295,7 @@ export const ARTBOARDS = {
 <svg viewBox="0 0 200 200" width="176" height="176" style="position:absolute;top:56px;right:64px"><defs><path id="selo-d" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"></path></defs><circle cx="100" cy="100" r="97" fill="#F6EFE4" stroke="#141210" style="stroke-width:1.5"></circle><g class="vd-gira"><text fill="#141210" style="font:600 14px 'Hanken Grotesk';letter-spacing:3.6px"><textPath href="#selo-d" textLength="462" lengthAdjust="spacing">VAIDESIGN · FEITO À SUA MEDIDA ·</textPath></text></g><text x="100" y="116" text-anchor="middle" fill="#BA4100" style="font:800 46px 'Barlow Condensed'">VD</text></svg>
 <div style="font:600 14px/1.2 'Hanken Grotesk';letter-spacing:.14em;text-transform:uppercase;color:#BA4100">A nossa história</div>
 <h2 style="margin:0;font:800 64px/.95 'Barlow Condensed';text-transform:uppercase;max-width:440px">Começámos agora.<br>Por isso atendemos nós.</h2>
-<p style="margin:0;font:400 18px/1.6 'Hanken Grotesk';color:#5A5249;max-width:520px;text-wrap:pretty">A VaiDesign é recente, e não o escondemos. Não temos centenas de clientes para mostrar. Temos sete modelos prontos, um processo em quatro passos e tempo para cada pessoa que nos escreve.</p>
+<p style="margin:0;font:400 18px/1.6 'Hanken Grotesk';color:#5A5249;max-width:520px;text-wrap:pretty">A VaiDesign é recente, e não o escondemos. Não temos centenas de clientes para mostrar. Temos nove modelos prontos, um processo em quatro passos e tempo para cada pessoa que nos escreve.</p>
 <a href="Sobre.dc.html" class="vd-btn vd-btn--tijolo" style="align-self:flex-start;height:52px;padding:0 24px;display:flex;align-items:center;gap:10px;border:1.5px solid #BA4100;color:#BA4100;border-radius:4px;font:600 14px/1 'Hanken Grotesk';letter-spacing:.06em;text-transform:uppercase;text-decoration:none;box-sizing:border-box">Conhecer a VaiDesign<span class="vd-seta" style="font-family:'Material Symbols Outlined';font-weight:300;font-size:20px;line-height:1;text-transform:none;letter-spacing:0">arrow_forward</span></a>
 </div>
 </div>
@@ -368,7 +307,7 @@ export const ARTBOARDS = {
 </div>
 
 <div style="background:#EC5B13;padding:64px 80px;display:grid;grid-template-columns:repeat(4,1fr);color:#141210">
-<div style="padding:0 32px;border-left:1.5px solid #141210;display:flex;flex-direction:column;gap:10px"><span style="font:800 104px/.85 'Barlow Condensed';letter-spacing:-.01em"><span class="vd-conta vd-conta-7"><span class="vd-conta-txt">7</span></span></span><span style="font:600 15px/1.25 'Hanken Grotesk';letter-spacing:.08em;text-transform:uppercase">modelos de site prontos</span><span style="font:400 15px/1.45 'Hanken Grotesk'">Veja-os todos antes de decidir.</span></div>
+<div style="padding:0 32px;border-left:1.5px solid #141210;display:flex;flex-direction:column;gap:10px"><span style="font:800 104px/.85 'Barlow Condensed';letter-spacing:-.01em"><span class="vd-conta vd-conta-9"><span class="vd-conta-txt">9</span></span></span><span style="font:600 15px/1.25 'Hanken Grotesk';letter-spacing:.08em;text-transform:uppercase">modelos de site prontos</span><span style="font:400 15px/1.45 'Hanken Grotesk'">Veja-os todos antes de decidir.</span></div>
 <div style="padding:0 32px;border-left:1.5px solid #141210;display:flex;flex-direction:column;gap:10px"><span style="font:800 104px/.85 'Barlow Condensed';letter-spacing:-.01em"><span class="vd-conta vd-conta-48" style="display:inline-block;min-width:1.1em"><span class="vd-conta-txt">48</span></span> h</span><span style="font:600 15px/1.25 'Hanken Grotesk';letter-spacing:.08em;text-transform:uppercase">do sim ao site no ar</span><span style="font:400 15px/1.45 'Hanken Grotesk'">Com os textos e as fotografias entregues.</span></div>
 <div style="padding:0 32px;border-left:1.5px solid #141210;display:flex;flex-direction:column;gap:10px"><span style="font:800 104px/.85 'Barlow Condensed';letter-spacing:-.01em"><span class="vd-conta vd-conta-1"><span class="vd-conta-txt">1</span></span></span><span style="font:600 15px/1.25 'Hanken Grotesk';letter-spacing:.08em;text-transform:uppercase">pessoa a responder</span><span style="font:400 15px/1.45 'Hanken Grotesk'">Sempre a mesma, do primeiro olá à entrega.</span></div>
 <div style="padding:0 32px;border-left:1.5px solid #141210;display:flex;flex-direction:column;gap:10px"><span style="font:800 104px/.85 'Barlow Condensed';letter-spacing:-.01em">0 €</span><span style="font:600 15px/1.25 'Hanken Grotesk';letter-spacing:.08em;text-transform:uppercase">até ver a proposta</span><span style="font:400 15px/1.45 'Hanken Grotesk'">Por escrito, com o preço fechado.</span></div>
@@ -416,7 +355,7 @@ export const ARTBOARDS = {
 </div>
 <div class="vd-car" style="padding-left:20px;padding-bottom:8px;scroll-padding-left:20px">
 <div class="vd-track vd-track--modelos">
-<sc-for list="{{ modelos }}" as="m" hint-placeholder-count="7"><div class="vd-slide" style="width:232px;padding-right:12px;box-sizing:border-box"><a href="Modelos.dc.html" class="vd-slide-card" style="display:block;background:#FFFBF5;border:1.5px solid #DDD2C0;border-radius:12px;padding:6px;text-decoration:none;color:#141210"><div style="aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:#ECE2D3"><img src="{{ m.img }}" alt="{{ m.alt }}" style="width:100%;height:100%;object-fit:cover;object-position:top;display:block"></div><div style="padding:12px 4px 6px;display:flex;flex-direction:column;gap:4px"><span style="font:700 22px/1 'Barlow Condensed';text-transform:uppercase">{{ m.nome }}</span><span style="font:400 13px/1.35 'Hanken Grotesk';color:#5A5249">{{ m.ramo }}</span></div></a></div></sc-for>
+<sc-for list="{{ modelos }}" as="m" hint-placeholder-count="9"><div class="vd-slide" style="width:232px;padding-right:12px;box-sizing:border-box"><a href="Modelos.dc.html" class="vd-slide-card" style="display:block;background:#FFFBF5;border:1.5px solid #DDD2C0;border-radius:12px;padding:6px;text-decoration:none;color:#141210"><div style="aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:#ECE2D3"><img src="{{ m.img }}" alt="{{ m.alt }}" style="width:100%;height:100%;object-fit:cover;object-position:top;display:block"></div><div style="padding:12px 4px 6px;display:flex;flex-direction:column;gap:4px"><span style="font:700 22px/1 'Barlow Condensed';text-transform:uppercase">{{ m.nome }}</span><span style="font:400 13px/1.35 'Hanken Grotesk';color:#5A5249">{{ m.ramo }}</span></div></a></div></sc-for>
 <sc-for list="{{ modelos }}" as="m" hint-placeholder-count="0"><div class="vd-slide vd-dup" aria-hidden="true" style="width:232px;padding-right:12px;box-sizing:border-box"><a href="Modelos.dc.html" tabindex="-1" class="vd-slide-card" style="display:block;background:#FFFBF5;border:1.5px solid #DDD2C0;border-radius:12px;padding:6px;text-decoration:none;color:#141210"><div style="aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:#ECE2D3"><img src="{{ m.img }}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:top;display:block"></div><div style="padding:12px 4px 6px;display:flex;flex-direction:column;gap:4px"><span style="font:700 22px/1 'Barlow Condensed';text-transform:uppercase">{{ m.nome }}</span><span style="font:400 13px/1.35 'Hanken Grotesk';color:#5A5249">{{ m.ramo }}</span></div></a></div></sc-for>
 </div>
 </div>
@@ -438,7 +377,7 @@ export const ARTBOARDS = {
 <div style="padding:56px 20px 64px;display:flex;flex-direction:column;gap:18px">
 <div style="font:600 12px/1.2 'Hanken Grotesk';letter-spacing:.14em;text-transform:uppercase;color:#BA4100">A nossa história</div>
 <h2 style="margin:0;font:800 44px/.95 'Barlow Condensed';text-transform:uppercase">Começámos agora. Por isso atendemos nós.</h2>
-<p style="margin:0;font:400 16px/1.6 'Hanken Grotesk';color:#5A5249">A VaiDesign é recente, e não o escondemos. Temos sete modelos prontos, um processo em quatro passos e tempo para cada pessoa que nos escreve.</p>
+<p style="margin:0;font:400 16px/1.6 'Hanken Grotesk';color:#5A5249">A VaiDesign é recente, e não o escondemos. Temos nove modelos prontos, um processo em quatro passos e tempo para cada pessoa que nos escreve.</p>
 <a href="Sobre.dc.html" class="vd-btn vd-btn--tijolo" style="height:52px;display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid #BA4100;box-sizing:border-box;color:#BA4100;border-radius:4px;font:600 14px/1 'Hanken Grotesk';letter-spacing:.06em;text-transform:uppercase;text-decoration:none">Conhecer a VaiDesign<span class="vd-seta" style="font-family:'Material Symbols Outlined';font-weight:300;font-size:20px;line-height:1;text-transform:none;letter-spacing:0">arrow_forward</span></a>
 </div>
 </div>
@@ -448,7 +387,7 @@ export const ARTBOARDS = {
 </div>
 </div>
 <div style="background:#EC5B13;padding:40px 20px;display:grid;grid-template-columns:1fr 1fr;gap:32px 16px;color:#141210">
-<div style="padding-left:14px;border-left:1.5px solid #141210;display:flex;flex-direction:column;gap:6px"><span style="font:800 64px/.85 'Barlow Condensed'"><span class="vd-conta vd-conta-7"><span class="vd-conta-txt">7</span></span></span><span style="font:600 13px/1.25 'Hanken Grotesk';letter-spacing:.06em;text-transform:uppercase">modelos de site</span><span style="font:400 14px/1.4 'Hanken Grotesk'">Veja-os antes de decidir.</span></div>
+<div style="padding-left:14px;border-left:1.5px solid #141210;display:flex;flex-direction:column;gap:6px"><span style="font:800 64px/.85 'Barlow Condensed'"><span class="vd-conta vd-conta-9"><span class="vd-conta-txt">9</span></span></span><span style="font:600 13px/1.25 'Hanken Grotesk';letter-spacing:.06em;text-transform:uppercase">modelos de site</span><span style="font:400 14px/1.4 'Hanken Grotesk'">Veja-os antes de decidir.</span></div>
 <div style="padding-left:14px;border-left:1.5px solid #141210;display:flex;flex-direction:column;gap:6px"><span style="font:800 64px/.85 'Barlow Condensed'"><span class="vd-conta vd-conta-48" style="display:inline-block;min-width:1.1em"><span class="vd-conta-txt">48</span></span> h</span><span style="font:600 13px/1.25 'Hanken Grotesk';letter-spacing:.06em;text-transform:uppercase">do sim ao site no ar</span><span style="font:400 14px/1.4 'Hanken Grotesk'">Com o material entregue.</span></div>
 <div style="padding-left:14px;border-left:1.5px solid #141210;display:flex;flex-direction:column;gap:6px"><span style="font:800 64px/.85 'Barlow Condensed'"><span class="vd-conta vd-conta-1"><span class="vd-conta-txt">1</span></span></span><span style="font:600 13px/1.25 'Hanken Grotesk';letter-spacing:.06em;text-transform:uppercase">pessoa a responder</span><span style="font:400 14px/1.4 'Hanken Grotesk'">Sempre a mesma.</span></div>
 <div style="padding-left:14px;border-left:1.5px solid #141210;display:flex;flex-direction:column;gap:6px"><span style="font:800 64px/.85 'Barlow Condensed'">0 €</span><span style="font:600 13px/1.25 'Hanken Grotesk';letter-spacing:.06em;text-transform:uppercase">até ver a proposta</span><span style="font:400 14px/1.4 'Hanken Grotesk'">Por escrito.</span></div>
@@ -472,7 +411,7 @@ export const ARTBOARDS = {
 <span style="font:500 14px/1 'Hanken Grotesk';color:#5A5249">{{ contaD }}</span>
 </div>
 <div style="padding:40px 80px 120px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px">
-<sc-for list="{{ itemsD }}" as="m" hint-placeholder-count="7"><dc-import name="FichaModelo" modelo="{{ m.id }}" estado="{{ m.estado }}" hint-size="100%,490px" style="width:100%"></dc-import></sc-for>
+<sc-for list="{{ itemsD }}" as="m" hint-placeholder-count="9"><dc-import name="FichaModelo" modelo="{{ m.id }}" estado="{{ m.estado }}" hint-size="100%,490px" style="width:100%"></dc-import></sc-for>
 </div>
 <div style="margin:0 80px 120px;padding:40px;border:1.5px solid #141210;border-radius:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:40px">
 <div style="display:flex;flex-direction:column;gap:10px"><span style="font:600 13px/1 'Hanken Grotesk';letter-spacing:.12em;text-transform:uppercase;color:#BA4100">Muda</span><span style="font:400 17px/1.5 'Hanken Grotesk'">Textos, cores, fotografias, logótipo e as secções que não lhe fazem falta.</span></div>
@@ -494,7 +433,7 @@ export const ARTBOARDS = {
 <div style="display:flex;gap:8px;overflow-x:auto;padding:0 20px 20px"><sc-for list="{{ chipsM }}" as="c" hint-placeholder-count="6"><sc-if value="{{ c.on }}"><button style="flex:none;height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #141210;background:#141210;color:#F6EFE4;font:600 14px/1 'Hanken Grotesk'">{{ c.l }}</button></sc-if><sc-if value="{{ c.off }}"><button style="flex:none;height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #C9BCA8;background:transparent;color:#141210;font:500 14px/1 'Hanken Grotesk'">{{ c.l }}</button></sc-if></sc-for></div>
 <div style="padding:0 20px 8px;font:500 13px/1 'Hanken Grotesk';color:#5A5249">{{ contaM }}</div>
 <div style="padding:12px 20px 72px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
-<sc-for list="{{ itemsM }}" as="m" hint-placeholder-count="7"><dc-import name="FichaModelo" modelo="{{ m.id }}" hint-size="100%,310px" style="width:100%"></dc-import></sc-for>
+<sc-for list="{{ itemsM }}" as="m" hint-placeholder-count="9"><dc-import name="FichaModelo" modelo="{{ m.id }}" hint-size="100%,310px" style="width:100%"></dc-import></sc-for>
 </div>
 <dc-import name="Rodape" largura="telemovel" hint-size="100%,760px"></dc-import>
 </div>`,

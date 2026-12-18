@@ -17,84 +17,46 @@ export interface Modelo {
   alt: string;
 }
 
-const MODELOS: readonly [string, string, string][] = [
-  ['forno', 'Forno & Brasa', 'Padarias e restaurantes'],
-  ['clinica', 'Clínica Vale', 'Clínicas e estética'],
-  ['predial', 'Predial', 'Imobiliárias e advogados'],
-  ['retrato', 'Retrato', 'Quem trabalha sozinho'],
-  ['oficina', 'Oficina', 'Fábricas e empresas B2B'],
-  ['estrada', 'Estrada', 'Transportes e entregas'],
-  ['neon', 'Neon', 'Lojas de roupa e catálogos'],
+/**
+ * Os modelos novos, um por ramo (os de `/exemplos/<ramo>`, PR #11). A imagem
+ * de cada um é a capa do exemplo no telemóvel (400×500, `public/vaidesign/
+ * modelos/<ramo>.jpg`); ao mudar um modelo, refaz-se (ver o PROJETO.md).
+ */
+const MODELOS: readonly [string, string, string, string, string[]][] = [
+  ['restauracao', 'Restaurante', 'Restaurantes, padarias e cafés', 'Restauração', ['menu com preços', 'pedido com total']],
+  ['beleza', 'Salão', 'Cabeleireiros, barbearias e estética', 'Beleza e saúde', ['serviços e preços', 'marcações']],
+  ['saude', 'Clínica', 'Clínicas, consultórios e terapias', 'Beleza e saúde', ['especialidades', 'marcar consulta']],
+  ['fitness', 'Estúdio', 'Ginásios, pilates e treino', 'Beleza e saúde', ['modalidades', 'aula experimental']],
+  ['ensino', 'Escola', 'Escolas, cursos e explicações', 'Serviços', ['cursos', 'pedir informações']],
+  ['orcamento', 'Oficina', 'Oficinas, obras e reparações', 'Serviços', ['serviços', 'pedir orçamento']],
+  ['escritorio', 'Escritório', 'Contabilistas, advogados e consultores', 'Serviços', ['áreas', 'marcar reunião']],
+  ['loja', 'Loja', 'Lojas e catálogos', 'Comércio', ['produtos com preço', 'encomenda rápida']],
+  ['geral', 'Negócio local', 'Qualquer outro negócio', 'Serviços', ['serviços', 'contacto rápido']],
 ];
 
 export const modelos: Modelo[] = MODELOS.map(([id, nome, ramo]) => ({
   id,
   nome,
   ramo,
-  // No desenho isto era `assets/modelos/<id>.jpeg`. Aqui as fotografias vivem
-  // em `public/`, servidas pela raiz.
-  img: `/vaidesign/modelos/${id}.jpeg`,
-  alt: `Captura da abertura do modelo ${nome}`,
+  img: `/vaidesign/modelos/${id}.jpg`,
+  alt: `Capa do modelo ${nome}, no telemóvel`,
 }));
 
 /** O ramo de cada modelo, para os filtros da página Modelos. */
-export const RAMOS = [
-  'Todos',
-  'Restauração',
-  'Saúde e estética',
-  'Serviços profissionais',
-  'Indústria e logística',
-  'Comércio',
-] as const;
+export const RAMOS = ['Todos', 'Restauração', 'Beleza e saúde', 'Serviços', 'Comércio'] as const;
 
-export const RAMO_DO_MODELO: Record<string, string> = {
-  forno: 'Restauração',
-  clinica: 'Saúde e estética',
-  predial: 'Serviços profissionais',
-  retrato: 'Serviços profissionais',
-  oficina: 'Indústria e logística',
-  estrada: 'Indústria e logística',
-  neon: 'Comércio',
-};
+export const RAMO_DO_MODELO: Record<string, string> = Object.fromEntries(
+  MODELOS.map(([id, , , filtro]) => [id, filtro]),
+);
 
-/** Nome, ramo e etiquetas de cada modelo, como a ficha os mostra. */
-export const FICHA_DO_MODELO: Record<string, { nome: string; ramo: string; tags: string[] }> = {
-  forno: {
-    nome: 'Forno & Brasa',
-    ramo: 'Padarias e restaurantes',
-    tags: ['menu com preços', 'WhatsApp', 'escuro'],
-  },
-  clinica: {
-    nome: 'Clínica Vale',
-    ramo: 'Clínicas e estética',
-    tags: ['marcações', 'equipa', 'claro'],
-  },
-  predial: {
-    nome: 'Predial',
-    ramo: 'Imobiliárias e advogados',
-    tags: ['pesquisa', 'fichas de imóvel', 'sóbrio'],
-  },
-  retrato: {
-    nome: 'Retrato',
-    ramo: 'Quem trabalha sozinho',
-    tags: ['uma página', 'testemunhos', 'foto grande'],
-  },
-  oficina: {
-    nome: 'Oficina',
-    ramo: 'Fábricas e empresas B2B',
-    tags: ['ficha técnica', 'orçamento', 'industrial'],
-  },
-  estrada: {
-    nome: 'Estrada',
-    ramo: 'Transportes e entregas',
-    tags: ['zonas servidas', 'WhatsApp', 'azul forte'],
-  },
-  neon: {
-    nome: 'Neon',
-    ramo: 'Lojas de roupa e catálogos',
-    tags: ['preços à vista', 'tamanhos', 'escuro'],
-  },
-};
+/** Nome, ramo, etiquetas e imagem de cada modelo, como a ficha os mostra. */
+export const FICHA_DO_MODELO: Record<string, { nome: string; ramo: string; tags: string[]; img: string; alt: string }> =
+  Object.fromEntries(
+    MODELOS.map(([id, nome, ramo, , tags]) => [
+      id,
+      { nome, ramo, tags, img: `/vaidesign/modelos/${id}.jpg`, alt: `Capa do modelo ${nome}, no telemóvel` },
+    ]),
+  );
 
 /**
  * Os nove serviços, como aparecem na página de início.

@@ -1,4 +1,5 @@
 import type { Segmento } from '@/lib/whatsapp/segmentos';
+import type { VisualDoRamo } from '../ramos/tipos';
 
 /**
  * A «montra» de um ramo: o modelo de site que o robô e os e-mails mostram em
@@ -49,26 +50,8 @@ export interface CategoriaDoCatalogo {
   itens: ItemDoCatalogo[];
 }
 
-/** As cores e as letras. Tudo em hexadecimal, para caber numa variável CSS. */
-export interface VisualDaMontra {
-  fundo: string;
-  superficie: string;
-  texto: string;
-  suave: string;
-  linha: string;
-  destaque: string;
-  /** Cor do texto em cima do destaque (tem de se ler bem). */
-  sobreDestaque: string;
-  /** Família das letras dos títulos e do texto, tal como no Google Fonts. */
-  letraTitulo: string;
-  letraTexto: string;
-  /** Endereço do Google Fonts com as duas famílias. */
-  letrasUrl: string;
-  /** Raio dos cantos, em px: 0 é seco, 24 é redondo. */
-  raio: number;
-  /** Títulos em maiúsculas (ginásios, oficinas). */
-  titulosMaiusculos?: boolean;
-}
+/** As cores e as letras: vivem em `../ramos/` porque os sites publicados também as usam. */
+export type VisualDaMontra = VisualDoRamo;
 
 export interface Montra {
   segmento: Segmento;

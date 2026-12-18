@@ -1,5 +1,6 @@
 import { unsplash } from './fotos';
 import type { Montra } from './tipos';
+import { VISUAIS } from '../ramos/visuais';
 
 /** Escolas de música, dança, línguas e condução: cursos e pedido de informações. */
 
@@ -11,20 +12,7 @@ export const ensino: Montra = {
   segmento: 'ensino',
   nome: 'Escola Compasso',
   ramo: 'Escola de música',
-  visual: {
-    fundo: '#FBF8F2',
-    superficie: '#F1EADB',
-    texto: '#1E1B2E',
-    suave: '#5D5870',
-    linha: '#E2D9C6',
-    destaque: '#3D3A8C',
-    sobreDestaque: '#FFFFFF',
-    letraTitulo: 'DM Serif Display',
-    letraTexto: 'Nunito Sans',
-    letrasUrl:
-      'https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Nunito+Sans:wght@400;600;700&display=swap',
-    raio: 18,
-  },
+  visual: VISUAIS.ensino,
   capa: {
     titulo: 'Aprenda a tocar o que gosta de ouvir',
     texto: 'Piano, guitarra e canto para crianças e adultos, em aulas individuais ou em grupo. Peça informações e marque uma aula experimental.',
