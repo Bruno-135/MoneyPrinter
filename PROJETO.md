@@ -1192,7 +1192,8 @@ mais abaixo («TAREFAS PENDENTES DO BRUNO» e «PLANEAMENTO DO DONO»). Quando o
 perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-o AQUI e lá.
 
 **Do Bruno (só ele pode fazer)**
-1. Modelos de site novos, um por ramo — ele faz; depois ligam-se às propostas e ao robô.
+1. ~~Modelos de site novos, um por ramo~~ — DECISÃO DO DONO (18/12): o Bruno NÃO os vai fazer;
+   ficam os modelos novos do PR #11 («montras»), já em todo o sistema (PR #13).
 2. Quando chegarmos ao LinkedIn: testar a porta 25 da VPS, escolher o domínio e a caixa de
    e-mail para prospeção, decidir se ativa o mês grátis do Sales Navigator.
 
@@ -1221,7 +1222,8 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    `docs/fluxo-de-mensagens.md`.~~ FEITO (17/12, migração 0073): o Bruno APROVOU e o funil novo
    foi LIGADO a 17/12/2026 (`whatsapp_robo.funil = 'novo'`). Falta só ver as primeiras conversas
    reais e afinar.
-6. Refazer todos os modelos de site, um por ramo (o Bruno faz; nós ligamos ao robô).
+6. ~~Refazer todos os modelos de site, um por ramo (o Bruno faz)~~ — CANCELADO pelo dono (18/12):
+   ficam os modelos novos («montras»), usados nos exemplos, no robô e nas páginas do painel.
 7. ~~Base CNPJ, extras: selo «fechou» nos leads cujo CNPJ desaparece; ficha com sócios pela
    BrasilAPI; confirmar se o número tem WhatsApp (Evolution, em lotes pequenos); cruzar com
    o Google Maps dentro do grátis.~~ FEITO (17/12) — ver «Base CNPJ do Brasil» no planeamento.
@@ -1467,7 +1469,8 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
         50–100, 100–500 mil, acima de 500 mil; o valor redondo fica no «até»). O ecrã diz que o
         faturamento é uma estimativa pelo enquadramento (a Receita não o publica) e a lista
         mostra MEI/ME/EPP, Simples e o capital de cada empresa.
-- [ ] **Modelos de site novos por ramo** — feitos pelo Bruno; depois ligam-se às propostas e
+- [x] **Modelos de site novos por ramo** — CANCELADO (18/12): o Bruno não os vai fazer, ficam
+      os modelos novos do PR #11 em todo o sistema. (era:) feitos pelo Bruno; depois ligam-se às propostas e
       ao robô. Como se trocam: PROJETO.md, «Como acrescentar ou trocar o modelo de um ramo».
 - [ ] **Aprovar «Modelo do ramo primeiro» no robô** (17/12) — ver os modelos novos em
       vaidesign.net/exemplos/restauracao (e /beleza, /saude, /fitness, /ensino, /orcamento,
@@ -1819,7 +1822,8 @@ anteriores; ir marcando [x] à medida que se faz.
       «Funil: atual / novo», a agenda (se ligada) e o {site} como no motor.
       NÃO TESTADO com a IA a sério nesta conversa (sem chave aqui): só os testes automáticos e o
       build. Nada foi enviado a clientes nem a números reais.
-- [ ] **Refazer todos os modelos de site, um por ramo (o Bruno faz)** — com inspirações,
+- [x] **Refazer todos os modelos de site, um por ramo (o Bruno faz)** — CANCELADO pelo dono a
+      18/12 («eu não vou fazer isso»): os modelos novos (montras) são os definitivos. (era:) com inspirações,
       prontos para o cliente ver, com fotos grátis da web para ficar visual; modelos
       interativos também (ex.: restaurantes). Substituem os exemplos atuais
       (vaidesign.net/exemplos/…). O robô passa a mandar o modelo do ramo da pessoa.
