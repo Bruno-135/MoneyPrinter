@@ -1195,7 +1195,7 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
 1. ~~Modelos de site novos, um por ramo~~ — DECISÃO DO DONO (18/12): o Bruno NÃO os vai fazer;
    ficam os modelos novos do PR #11 («montras»), já em todo o sistema (PR #13).
 2. Quando chegarmos ao LinkedIn: testar a porta 25 da VPS, escolher o domínio e a caixa de
-   e-mail para prospeção, decidir se ativa o mês grátis do Sales Navigator.
+   e-mail para prospeção. (Sales Navigator: RECUSADO pelo dono a 18/12 — não entra no plano.)
 
 **Do planeamento (por esta ordem)**
 1. ~~Orçamento automático pela IA~~ FEITO (17/12) — rascunho por conversa para o Bruno
@@ -1480,7 +1480,7 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
       do sim. Enquanto não aprovar, fica como hoje.
 - [ ] **(Para a busca de e-mails no LinkedIn — último item do planeamento)** quando lá
       chegarmos: testar a porta 25 da VPS (comando dado por mim), escolher o domínio e a caixa
-      de e-mail para prospeção, e ver se vale ativar o mês grátis do Sales Navigator.
+      de e-mail para prospeção. Sales Navigator RECUSADO pelo dono (18/12): não se usa.
 
 ### PLANEAMENTO DO DONO (lista de trabalho)
 
@@ -2009,8 +2009,8 @@ anteriores; ir marcando [x] à medida que se faz.
         Hostinger (precisa da porta 25 aberta — TESTAR; ir devagar, centenas/hora, para o
         IP não ir a listas negras). Esperado: 50–70% confirmáveis (Microsoft 365 e
         «catch-all» ficam «arriscado/desconhecido»). Planos grátis Hunter/Snov (~25–50/mês)
-        para tapar falhas. Sales Navigator (≈80–100 US$/mês, 1 mês grátis) dá muito mais
-        nomes e filtros — opcional, quando houver volume.
+        para tapar falhas. Sales Navigator: RECUSADO pelo dono a 18/12
+        («tira esse»), não entra no plano nem nas sugestões.
       · QUALIFICAR: (1) o e-mail — sintaxe, MX, genérico (contato@, rh@) à parte,
         descartável, SMTP → válido / arriscado / inválido / desconhecido; só se envia a
         válidos (arriscados em pouco volume). (2) o lead — nota pelo cargo (IA classifica
