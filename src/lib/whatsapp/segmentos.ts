@@ -92,8 +92,10 @@ export const SEGMENTO_DO_RAMO: Record<string, Segmento> = {
   'pet-shop': 'loja',
   'materiais-construcao': 'loja',
   'aluguer-viaturas': 'loja',
-  // Agro: a loja agropecuária vende produtos; o produtor rural cai aqui também.
-  agro: 'loja',
+  // Agro (dividido a 17/12/2026): a loja agropecuária vende produtos.
+  'agro-lojas': 'loja',
+  // O produtor rural não tem loja aonde se vá: a frase de «loja» não lhe serve.
+  'agro-produtor': 'geral',
 };
 
 /** O segmento de um ramo, aceite como slug ou como nome. */

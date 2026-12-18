@@ -69,6 +69,28 @@ NATUREZAS_FORA = ('2011', '2038', '2046', '2054', '2143')
 REPETIDO = 3
 EMAIL_DE_CONTABILISTA = r'(contab|contador|assessor|fiscal|escritorio|consultori)'
 
+# O ramo «agro» foi dividido em dois a 17/12/2026 (pedido do dono): a divisão 01
+# da CNAE é o produtor rural, o resto do Agro são lojas e serviços.
+AGRO_ANTIGO = 'agro'
+AGRO_PRODUTOR = 'agro-produtor'
+AGRO_LOJAS = 'agro-lojas'
+
+
+def ramo_do_agro(cnae: str) -> str:
+    return AGRO_PRODUTOR if cnae.startswith('01') else AGRO_LOJAS
+
+
+def sem_agro_antigo(mapa: dict[str, str],
+                    ufs_por_segmento: dict[str, list[str]]) -> tuple[dict[str, str], dict[str, list[str]]]:
+    """Traduz o «agro» antigo, se a configuração ainda o tiver, para os dois ramos novos."""
+    mapa = {cnae: ramo_do_agro(cnae) if seg == AGRO_ANTIGO else seg for cnae, seg in mapa.items()}
+    ufs = dict(ufs_por_segmento)
+    antigos = ufs.pop(AGRO_ANTIGO, None)
+    if antigos:
+        ufs.setdefault(AGRO_PRODUTOR, antigos)
+        ufs.setdefault(AGRO_LOJAS, antigos)
+    return mapa, ufs
+
 EST_COLUNAS = [
     'cnpj_basico', 'ordem', 'dv', 'matriz_filial', 'nome_fantasia', 'situacao', 'data_situacao',
     'motivo', 'cidade_exterior', 'pais', 'data_inicio', 'cnae_principal', 'cnae_secundaria',
@@ -295,11 +317,82 @@ def preparar_pg() -> None:
           ON api.cnpj_empresas (importacao_id, segmento, aberta_em DESC);
         CREATE INDEX IF NOT EXISTS cnpj_empresas_recentes_idx
           ON api.cnpj_empresas (importacao_id, aberta_em DESC NULLS LAST);
+        -- Filtros de enquadramento / faturamento estimado e de capital social (17/12/2026).
+        -- Só na primeira vez demora (segundos); bloqueia escritas, não leituras.
+        CREATE INDEX IF NOT EXISTS cnpj_empresas_porte_idx
+          ON api.cnpj_empresas (importacao_id, porte, mei, aberta_em DESC NULLS LAST);
+        CREATE INDEX IF NOT EXISTS cnpj_empresas_capital_idx
+          ON api.cnpj_empresas (importacao_id, capital_cents);
         GRANT USAGE ON SCHEMA api TO cnpj_leitor;
         GRANT SELECT ON api.cnpj_empresas TO cnpj_leitor;
         NOTIFY pgrst, 'reload schema';
     """)
     con.close()
+
+
+def contar_por_segmento(con: duckdb.DuckDBPyConnection) -> dict[str, int]:
+    """Empresas por ramo (todas as importações), contadas no próprio Postgres."""
+    linhas = con.execute(
+        "SELECT * FROM postgres_query('pg', 'SELECT coalesce(segmento, ''(sem ramo)''), "
+        "count(*)::bigint FROM api.cnpj_empresas GROUP BY 1')"
+    ).fetchall()
+    return {seg: int(n) for seg, n in linhas}
+
+
+def dividir_agro_na_base() -> None:
+    """Divide o «agro» antigo das empresas que já estão na base, sem nova importação.
+
+    Conta antes, muda tudo numa só transação (o bloco DO) e confere lá dentro que
+    o total não mudou e que não ficou nenhum «agro»; se não bater, desfaz tudo.
+    Depois da primeira vez não há «agro» e não faz nada.
+    """
+    con = duckdb.connect()
+    ligar_pg(con)
+    antes = contar_por_segmento(con)
+    if AGRO_ANTIGO not in antes:
+        con.close()
+        return
+    total = sum(antes.values())
+    lados = dict(con.execute(
+        "SELECT * FROM postgres_query('pg', 'SELECT CASE WHEN left(cnae, 2) = ''01'' "
+        f"THEN ''{AGRO_PRODUTOR}'' ELSE ''{AGRO_LOJAS}'' END, count(*)::bigint "
+        f"FROM api.cnpj_empresas WHERE segmento = ''{AGRO_ANTIGO}'' GROUP BY 1')"
+    ).fetchall())
+    agro = antes[AGRO_ANTIGO]
+    log(f'Agro: a dividir {agro} empresas (de {total} na base): '
+        f'{lados.get(AGRO_PRODUTOR, 0)} produtor rural, {lados.get(AGRO_LOJAS, 0)} lojas e serviços.')
+    pg(con, f"""
+        DO $$
+        DECLARE mudadas bigint;
+        BEGIN
+          UPDATE api.cnpj_empresas
+             SET segmento = CASE WHEN left(cnae, 2) = '01' THEN '{AGRO_PRODUTOR}' ELSE '{AGRO_LOJAS}' END
+           WHERE segmento = '{AGRO_ANTIGO}';
+          GET DIAGNOSTICS mudadas = ROW_COUNT;
+          IF mudadas <> {agro} THEN
+            RAISE EXCEPTION 'Agro: mudei % e esperava {agro}', mudadas;
+          END IF;
+          IF (SELECT count(*) FROM api.cnpj_empresas) <> {total} THEN
+            RAISE EXCEPTION 'Agro: o total da base mudou';
+          END IF;
+          IF EXISTS (SELECT 1 FROM api.cnpj_empresas WHERE segmento = '{AGRO_ANTIGO}') THEN
+            RAISE EXCEPTION 'Agro: ainda há empresas no ramo antigo';
+          END IF;
+        END $$;
+        ANALYZE api.cnpj_empresas;
+    """)
+    con.close()
+    # Ligação nova para ler o que ficou gravado.
+    con = duckdb.connect()
+    ligar_pg(con)
+    depois = contar_por_segmento(con)
+    con.close()
+    produtor, lojas = depois.get(AGRO_PRODUTOR, 0), depois.get(AGRO_LOJAS, 0)
+    soma_ok = (produtor + lojas == agro + antes.get(AGRO_PRODUTOR, 0) + antes.get(AGRO_LOJAS, 0)
+               and sum(depois.values()) == total)
+    log(f'Agro dividido: {produtor} produtor rural + {lojas} lojas e serviços = {produtor + lojas} '
+        f'(antes {agro} no agro); base com {sum(depois.values())} empresas (antes {total}). '
+        + ('A soma bate.' if soma_ok else 'ATENÇÃO: a soma NÃO bate.'))
 
 
 def enviar_para_pg(con: duckdb.DuckDBPyConnection, importacao: str) -> None:
@@ -334,6 +427,7 @@ def importar(cfg: dict, pasta: str, tamanhos: dict[str, int], importacao: str) -
     ufs: list[str] = cfg['ufs'] or []
     # Estados próprios de um ramo (ex.: Agro nos estados do agronegócio); os outros usam `ufs`.
     ufs_por_segmento: dict[str, list[str]] = cfg.get('ufs_por_segmento') or {}
+    mapa, ufs_por_segmento = sem_agro_antigo(mapa, ufs_por_segmento)
     portes: list[str] = cfg['portes'] or ['00', '01', '03']
     total_passos = 3 + 20
     passo = 0
@@ -631,6 +725,10 @@ def main() -> int:
         return 2
     if PG_URL:
         preparar_pg()
+        try:
+            dividir_agro_na_base()
+        except Exception as erro:  # noqa: BLE001 — não pode travar a importação
+            log('A divisão do Agro falhou (nada foi mudado):', erro)
     cfg = rpc('cnpj_config_importador', p_token=TOKEN)
     if not cfg.get('cnae_segmento'):
         log('Ainda não há ramos escolhidos no painel (Base CNPJ). Nada a fazer.')

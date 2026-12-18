@@ -1,6 +1,14 @@
 import type { Metadata, Route } from 'next';
 import { empresasCnpj, empresasNaVps } from '@/lib/cnpj/dados';
-import { CAMPOS_DA_PROCURA, filtrarEmpresas, type Procura as ProcuraDaBase } from '@/lib/cnpj/procura';
+import {
+  CAMPOS_DA_PROCURA,
+  OPCOES_DE_CAPITAL,
+  OPCOES_DE_ENQUADRAMENTO,
+  OPCOES_DE_FATURAMENTO,
+  OPCOES_DO_SIMPLES,
+  filtrarEmpresas,
+  type Procura as ProcuraDaBase,
+} from '@/lib/cnpj/procura';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { exigirAcesso } from '@/lib/equipa/quem-sou';
@@ -115,6 +123,8 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
     email: string | null;
     porte: string | null;
     mei: boolean;
+    simples: boolean;
+    capital_cents: number | null;
     aberta_em: string | null;
   }[] = [];
   let total = 0;
@@ -124,7 +134,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
   if (cfg?.importacao_ativa) {
     let q = empresasCnpj(db)
       .select(
-        'cnpj, nome, segmento, uf, municipio, bairro, telefone, celular, email, porte, mei, aberta_em',
+        'cnpj, nome, segmento, uf, municipio, bairro, telefone, celular, email, porte, mei, simples, capital_cents, aberta_em',
         {
           count: 'estimated',
         },
@@ -297,9 +307,67 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
                 Com e-mail
               </label>
             </div>
+            <select
+              name="enquadramento"
+              defaultValue={procura.enquadramento ?? ''}
+              aria-label="Enquadramento"
+              className="rounded-lg border border-line bg-surf2 px-3 py-2 text-sm"
+            >
+              <option value="">Enquadramento: todos</option>
+              {OPCOES_DE_ENQUADRAMENTO.map((o) => (
+                <option key={o.valor} value={o.valor}>
+                  {o.rotulo}
+                </option>
+              ))}
+            </select>
+            <select
+              name="simples"
+              defaultValue={procura.simples ?? ''}
+              aria-label="Optante do Simples"
+              className="rounded-lg border border-line bg-surf2 px-3 py-2 text-sm"
+            >
+              <option value="">Simples: tanto faz</option>
+              {OPCOES_DO_SIMPLES.map((o) => (
+                <option key={o.valor} value={o.valor}>
+                  {o.rotulo}
+                </option>
+              ))}
+            </select>
+            <select
+              name="faturamento"
+              defaultValue={procura.faturamento ?? ''}
+              aria-label="Faturamento estimado por ano"
+              className="rounded-lg border border-line bg-surf2 px-3 py-2 text-sm"
+            >
+              <option value="">Faturamento estimado: todos</option>
+              {OPCOES_DE_FATURAMENTO.map((o) => (
+                <option key={o.valor} value={o.valor}>
+                  {o.rotulo}
+                </option>
+              ))}
+            </select>
+            <select
+              name="capital"
+              defaultValue={procura.capital ?? ''}
+              aria-label="Capital social"
+              className="rounded-lg border border-line bg-surf2 px-3 py-2 text-sm"
+            >
+              <option value="">Capital social: todos</option>
+              {OPCOES_DE_CAPITAL.map((o) => (
+                <option key={o.valor} value={o.valor}>
+                  {o.rotulo}
+                </option>
+              ))}
+            </select>
             <button className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white">
               Procurar
             </button>
+            <p className="text-[12px] text-ink3 sm:col-span-3 lg:col-span-6">
+              O faturamento é uma <b>estimativa pelo enquadramento</b>: a Receita não publica o
+              faturamento das empresas, só o porte que elas declaram (MEI até R$ 81 mil por ano,
+              ME até R$ 360 mil, EPP de R$ 360 mil a R$ 4,8 milhões), e esse porte pode estar
+              desatualizado. O capital social também é declarado e muitas vezes simbólico.
+            </p>
           </form>
 
           {erroDaLista && (
@@ -360,7 +428,13 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
                           <div className="font-semibold">{nomeLegivel(e.nome)}</div>
                           <div className="text-ink3">
                             {rotuloDoSegmento(e.segmento)} · {formatarCnpj(e.cnpj)}
-                            {e.mei ? ' · MEI' : ''}
+                          </div>
+                          <div className="text-ink3">
+                            {enquadramentoDe(e)}
+                            {e.simples ? ' · Simples' : ''}
+                            {e.capital_cents !== null
+                              ? ` · capital ${reais(e.capital_cents)}`
+                              : ''}
                           </div>
                           {ja && (
                             <span className="mt-1 inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
@@ -498,6 +572,23 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
       </details>
     </div>
   );
+}
+
+/** MEI à parte: na Receita um MEI vem com porte ME. */
+function enquadramentoDe(e: { porte: string | null; mei: boolean }): string {
+  if (e.mei) return 'MEI';
+  if (e.porte === '01') return 'ME';
+  if (e.porte === '03') return 'EPP';
+  if (e.porte === '05') return 'Demais';
+  return 'porte não informado';
+}
+
+function reais(cents: number): string {
+  return (cents / 100).toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    maximumFractionDigits: 0,
+  });
 }
 
 function Cartao({

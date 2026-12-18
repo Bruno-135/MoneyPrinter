@@ -4,7 +4,7 @@ import { filtrarEmpresas, inicioDosRecentes, procuraDoFormulario } from './procu
 /** Uma consulta de mentira que só regista os filtros aplicados. */
 class Consulta {
   feitos: string[] = [];
-  eq(c: string, v: string) {
+  eq(c: string, v: string | boolean) {
     this.feitos.push(`eq ${c} ${v}`);
     return this;
   }
@@ -16,8 +16,20 @@ class Consulta {
     this.feitos.push(`not ${c} ${op} ${v}`);
     return this;
   }
-  gte(c: string, v: string) {
+  gte(c: string, v: string | number) {
     this.feitos.push(`gte ${c} ${v}`);
+    return this;
+  }
+  gt(c: string, v: number) {
+    this.feitos.push(`gt ${c} ${v}`);
+    return this;
+  }
+  lte(c: string, v: number) {
+    this.feitos.push(`lte ${c} ${v}`);
+    return this;
+  }
+  in(c: string, v: readonly string[]) {
+    this.feitos.push(`in ${c} ${v.join(',')}`);
     return this;
   }
 }
@@ -39,9 +51,65 @@ describe('filtrarEmpresas', () => {
     ]);
   });
 
-  it('ignora estados e ramos que não existem', () => {
-    const q = filtrarEmpresas(new Consulta(), { uf: 'XX', ramo: 'nao-existe' });
+  it('ignora estados, ramos e faixas que não existem', () => {
+    const q = filtrarEmpresas(new Consulta(), {
+      uf: 'XX',
+      ramo: 'nao-existe',
+      enquadramento: 'grande',
+      simples: 'talvez',
+      faturamento: '1-2',
+      capital: 'muito',
+    });
     expect(q.feitos).toEqual([]);
+  });
+
+  it('procura pelos dois ramos do Agro, e já não pelo «agro» antigo', () => {
+    expect(filtrarEmpresas(new Consulta(), { ramo: 'agro-produtor' }).feitos).toEqual([
+      'eq segmento agro-produtor',
+    ]);
+    expect(filtrarEmpresas(new Consulta(), { ramo: 'agro-lojas' }).feitos).toEqual([
+      'eq segmento agro-lojas',
+    ]);
+    expect(filtrarEmpresas(new Consulta(), { ramo: 'agro' }).feitos).toEqual([]);
+  });
+
+  it('separa o MEI do ME, porque o MEI vem com porte ME na Receita', () => {
+    expect(filtrarEmpresas(new Consulta(), { enquadramento: 'mei' }).feitos).toEqual([
+      'eq mei true',
+    ]);
+    expect(filtrarEmpresas(new Consulta(), { enquadramento: 'me' }).feitos).toEqual([
+      'eq porte 01',
+      'eq mei false',
+    ]);
+    expect(filtrarEmpresas(new Consulta(), { enquadramento: 'epp' }).feitos).toEqual([
+      'eq porte 03',
+      'eq mei false',
+    ]);
+    expect(filtrarEmpresas(new Consulta(), { enquadramento: 'sem-porte' }).feitos).toEqual([
+      'eq porte 00',
+    ]);
+  });
+
+  it('filtra o Simples para os dois lados', () => {
+    expect(filtrarEmpresas(new Consulta(), { simples: 'sim' }).feitos).toEqual(['eq simples true']);
+    expect(filtrarEmpresas(new Consulta(), { simples: 'nao' }).feitos).toEqual([
+      'eq simples false',
+    ]);
+  });
+
+  it('estima o faturamento pelo enquadramento', () => {
+    const f = (faturamento: string) => filtrarEmpresas(new Consulta(), { faturamento }).feitos;
+    expect(f('ate-81')).toEqual(['eq mei true']);
+    expect(f('ate-360')).toEqual(['eq porte 01']);
+    expect(f('360-4800')).toEqual(['eq porte 03', 'eq mei false']);
+    expect(f('ate-4800')).toEqual(['in porte 01,03']);
+  });
+
+  it('põe o capital em cêntimos, com o valor redondo dentro do «até»', () => {
+    const f = (capital: string) => filtrarEmpresas(new Consulta(), { capital }).feitos;
+    expect(f('ate-10')).toEqual(['gte capital_cents 0', 'lte capital_cents 1000000']);
+    expect(f('10-50')).toEqual(['gt capital_cents 1000000', 'lte capital_cents 5000000']);
+    expect(f('acima-500')).toEqual(['gt capital_cents 50000000']);
   });
 });
 
@@ -51,7 +119,9 @@ describe('procuraDoFormulario', () => {
     form.set('uf', 'RJ');
     form.set('cidade', '  ');
     form.set('outro', 'x');
-    expect(procuraDoFormulario(form)).toEqual({ uf: 'RJ' });
+    form.set('enquadramento', 'mei');
+    form.set('capital', '10-50');
+    expect(procuraDoFormulario(form)).toEqual({ uf: 'RJ', enquadramento: 'mei', capital: '10-50' });
   });
 });
 
