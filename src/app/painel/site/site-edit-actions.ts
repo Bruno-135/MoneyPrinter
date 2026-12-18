@@ -88,6 +88,10 @@ export async function saveSiteContent(formData: FormData): Promise<void> {
       phoneLabel: optional(formData, 'phoneLabel') ?? optional(formData, 'phone'),
       address: optional(formData, 'address'),
     },
+    // No modelo novo do ramo, as cores podem ser as do modelo ou as do tema.
+    desenho: loaded.content.desenho
+      ? { ...loaded.content.desenho, cores: formData.get('cores') === 'tema' ? 'tema' : 'ramo' }
+      : loaded.content.desenho,
   };
 
   // Guardados em variáveis antes de testar: `formData.get()` devolve um valor

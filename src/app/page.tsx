@@ -15,7 +15,7 @@ import { WHATSAPP_DA_AGENCIA } from '@/lib/vaidesign/agencia';
 export const metadata: Metadata = {
   title: 'VaiDesign — sites para comércio local',
   description:
-    'Sete modelos prontos para adaptar ao seu negócio. Proposta por escrito, domínio em seu nome, sem fidelização.',
+    'Nove modelos prontos, um por ramo, para adaptar ao seu negócio. Proposta por escrito, domínio em seu nome, sem fidelização.',
   alternates: {
     canonical: "/",
     // Diz ao Google que as duas versões são a mesma página em duas línguas, e

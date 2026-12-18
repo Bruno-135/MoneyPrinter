@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getPublicSite } from '@/lib/sites/repository';
 import { parseContent } from '@/lib/sites/content';
 import { parseTheme } from '@/lib/sites/theme';
-import { SiteRender } from '@/components/site/site-render';
+import { PaginaDoSite } from '@/components/site/pagina-do-site';
 import { CustomHtmlSite } from '@/components/site/custom-html';
 import { VisitTracker, TrackedLink } from './tracking';
 import { catalogo } from '@/lib/loja/repository';
@@ -98,7 +98,7 @@ export default async function PaginaPublica({ params }: Props) {
   return (
     <>
       <VisitTracker publicCode={code} />
-      <SiteRender
+      <PaginaDoSite
         mode="public"
         semente={site.public_code}
         content={content}

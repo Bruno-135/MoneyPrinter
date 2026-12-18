@@ -1,5 +1,6 @@
 import { unsplash } from './fotos';
 import type { Montra } from './tipos';
+import { VISUAIS } from '../ramos/visuais';
 
 /** Advogados, contabilistas, seguros, imobiliárias: áreas e reunião. */
 
@@ -10,20 +11,7 @@ export const escritorio: Montra = {
   segmento: 'escritorio',
   nome: 'Mendes & Sá',
   ramo: 'Contabilidade e consultoria',
-  visual: {
-    fundo: '#F8F7F4',
-    superficie: '#ECEAE3',
-    texto: '#16202C',
-    suave: '#56606C',
-    linha: '#DAD6CC',
-    destaque: '#1F3A5F',
-    sobreDestaque: '#FFFFFF',
-    letraTitulo: 'Libre Baskerville',
-    letraTexto: 'Source Sans 3',
-    letrasUrl:
-      'https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Source+Sans+3:wght@400;600&display=swap',
-    raio: 8,
-  },
+  visual: VISUAIS.escritorio,
   capa: {
     titulo: 'As contas do seu negócio, em dia e sem stress',
     texto: 'Contabilidade, impostos e apoio a quem começa um negócio. Marque uma primeira reunião, no escritório ou por videochamada.',

@@ -1,5 +1,6 @@
 import { unsplash } from './fotos';
 import type { Montra } from './tipos';
+import { VISUAIS } from '../ramos/visuais';
 
 /** Oficinas, eletricistas, canalizadores, obras, mudanças: serviços e orçamento. */
 
@@ -11,21 +12,7 @@ export const orcamento: Montra = {
   segmento: 'orcamento',
   nome: 'Auto Ribeiro',
   ramo: 'Oficina',
-  visual: {
-    fundo: '#F4F5F6',
-    superficie: '#E6E9EC',
-    texto: '#14181C',
-    suave: '#56606A',
-    linha: '#D2D7DC',
-    destaque: '#F2A007',
-    sobreDestaque: '#14181C',
-    letraTitulo: 'Barlow Condensed',
-    letraTexto: 'Barlow',
-    letrasUrl:
-      'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap',
-    raio: 4,
-    titulosMaiusculos: true,
-  },
+  visual: VISUAIS.orcamento,
   capa: {
     titulo: 'O seu carro em boas mãos',
     texto: 'Revisões, travões, diagnóstico e pneus. Diga o que se passa e receba o orçamento pelo WhatsApp antes de deixar o carro.',

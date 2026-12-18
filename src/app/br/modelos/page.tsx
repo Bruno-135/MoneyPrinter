@@ -13,7 +13,7 @@ import { WHATSAPP_DA_AGENCIA } from '@/lib/vaidesign/agencia';
 
 export const metadata: Metadata = {
   title: "Modelos — VaiDesign",
-  description: "Sete modelos prontos a vestir, um para cada ramo. Escolha o que está mais perto do seu negócio.",
+  description: "Nove modelos prontos a vestir, um para cada ramo. Escolha o que está mais perto do seu negócio.",
   alternates: {
     canonical: "/br/modelos",
     languages: {

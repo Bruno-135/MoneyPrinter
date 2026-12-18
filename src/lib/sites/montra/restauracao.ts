@@ -1,5 +1,6 @@
 import { unsplash } from './fotos';
 import type { Montra } from './tipos';
+import { VISUAIS } from '../ramos/visuais';
 
 /** Restaurantes, padarias e cafés: o menu com preços e o pedido pelo WhatsApp. */
 
@@ -13,20 +14,7 @@ export const restauracao: Montra = {
   segmento: 'restauracao',
   nome: 'Tasca do Largo',
   ramo: 'Restaurante',
-  visual: {
-    fundo: '#FBF6EE',
-    superficie: '#F3EADC',
-    texto: '#2A1D14',
-    suave: '#6E5B4C',
-    linha: '#E3D5C1',
-    destaque: '#B5401F',
-    sobreDestaque: '#FFFFFF',
-    letraTitulo: 'Fraunces',
-    letraTexto: 'Inter',
-    letrasUrl:
-      'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap',
-    raio: 14,
-  },
+  visual: VISUAIS.restauracao,
   capa: {
     titulo: 'Comida caseira, feita todos os dias',
     texto: 'Pratos do dia, grelhados e sobremesas da casa. Veja o menu, escolha e faça o pedido pelo WhatsApp: levante no balcão ou receba em casa.',

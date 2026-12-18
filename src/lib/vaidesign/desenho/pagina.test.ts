@@ -60,7 +60,7 @@ describe('as páginas da VaiDesign', () => {
     }
   }
 
-  it('a página de início mostra os sete modelos e os nove serviços', () => {
+  it('a página de início mostra os nove modelos e os nove serviços', () => {
     const html = paginaDaVaiDesign('inicio', 1440);
     for (const m of modelos) {
       expect(html).toContain(m.img);
@@ -79,7 +79,7 @@ describe('as páginas da VaiDesign', () => {
     }
   });
 
-  it('a página de modelos traz as sete fichas, nenhuma acesa de origem', () => {
+  it('a página de modelos traz as nove fichas, nenhuma acesa de origem', () => {
     const html = paginaDaVaiDesign('modelos', 1440);
     expect(html.match(/class="vd-ficha"/g)).toHaveLength(modelos.length);
     // A moldura acesa é do `:hover`, não da marcação.

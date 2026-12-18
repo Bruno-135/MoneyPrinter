@@ -1,5 +1,6 @@
 import { unsplash } from './fotos';
 import type { Montra } from './tipos';
+import { VISUAIS } from '../ramos/visuais';
 
 /** Ginásios, pilates, yoga e personal trainers: modalidades e aula experimental. */
 
@@ -12,20 +13,7 @@ export const fitness: Montra = {
   segmento: 'fitness',
   nome: 'Estúdio Movimento',
   ramo: 'Pilates e treino',
-  visual: {
-    fundo: '#F5F4F0',
-    superficie: '#EAE7DF',
-    texto: '#151513',
-    suave: '#5E5C55',
-    linha: '#D9D5CA',
-    destaque: '#D7F25C',
-    sobreDestaque: '#151513',
-    letraTitulo: 'Archivo',
-    letraTexto: 'Archivo',
-    letrasUrl: 'https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;800&display=swap',
-    raio: 6,
-    titulosMaiusculos: true,
-  },
+  visual: VISUAIS.fitness,
   capa: {
     titulo: 'Treine com quem o acompanha',
     texto: 'Pilates, treino funcional e aulas em grupo pequenas. Escolha a modalidade e marque a sua aula experimental pelo WhatsApp.',

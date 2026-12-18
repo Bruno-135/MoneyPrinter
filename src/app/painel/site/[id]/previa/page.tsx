@@ -3,10 +3,11 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { exigirAcesso } from '@/lib/equipa/quem-sou';
 import { loadSite } from '@/lib/sites/load';
-import { SiteRender } from '@/components/site/site-render';
+import { PaginaDoSite } from '@/components/site/pagina-do-site';
 import { CustomHtmlSite } from '@/components/site/custom-html';
 import { publicEnv } from '@/lib/env';
-import { publish, unpublish } from '../../../site-actions';
+import { publish, unpublish, passarAoModeloNovo, voltarAoDesenhoAntigo } from '../../../site-actions';
+import { desenhoPara } from '@/lib/sites/content';
 import { EditarComIa } from './editar-com-ia';
 import { catalogo } from '@/lib/loja/repository';
 import { LojaDesenho } from '@/components/site/loja-desenho';
@@ -35,10 +36,13 @@ export const maxDuration = 300;
 
 interface Props {
   params: Promise<{ id: string }>;
+  /** `modelo=novo`: mostra uma página do desenho antigo com o modelo novo, sem gravar. */
+  searchParams: Promise<{ modelo?: string }>;
 }
 
-export default async function PreviaPage({ params }: Props) {
+export default async function PreviaPage({ params, searchParams }: Props) {
   const { id } = await params;
+  const { modelo } = await searchParams;
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
@@ -61,6 +65,19 @@ export default async function PreviaPage({ params }: Props) {
           .eq('id', site.business_id)
           .maybeSingle()
       : { data: null };
+  // Ver uma página antiga com o modelo novo, antes de decidir. Nada se grava
+  // até se carregar em «Usar o modelo novo».
+  const podeMudar = !content.desenho && !site.custom_html && pecas.length === 0;
+  const { data: ramoDoNegocio } =
+    podeMudar && modelo === 'novo'
+      ? await supabase
+          .from('businesses')
+          .select('business_category, is_food_service')
+          .eq('id', site.business_id)
+          .maybeSingle()
+      : { data: null };
+  const desenhoAExperimentar = ramoDoNegocio ? desenhoPara(ramoDoNegocio) : null;
+
   const isLive = site.status === 'published' && new Date(site.expires_at) > new Date();
   const publicUrl = `${publicEnv.NEXT_PUBLIC_SITE_URL}/s/${site.public_code}`;
 
@@ -151,6 +168,49 @@ export default async function PreviaPage({ params }: Props) {
           </div>
         )}
 
+        {podeMudar && (
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-6 pb-3 text-sm">
+            {desenhoAExperimentar ? (
+              <>
+                <span className="font-medium">
+                  A ver com o modelo novo do ramo. Ainda não mudou nada{isLive ? ': o site no ar continua como estava' : ''}.
+                </span>
+                <form action={passarAoModeloNovo}>
+                  <input type="hidden" name="siteId" value={id} />
+                  <button type="submit" className="rounded-md bg-brand-600 px-3 py-1.5 font-medium text-white">
+                    Usar o modelo novo
+                  </button>
+                </form>
+                <Link href={`/painel/site/${id}/previa`} className="underline underline-offset-4 opacity-70">
+                  Ver como está
+                </Link>
+              </>
+            ) : (
+              <>
+                <span className="opacity-70">Esta página usa o desenho antigo.</span>
+                <Link
+                  href={`/painel/site/${id}/previa?modelo=novo`}
+                  className="rounded-md border border-brand-500 px-3 py-1.5 font-medium text-brand-600"
+                >
+                  Ver no modelo novo
+                </Link>
+              </>
+            )}
+          </div>
+        )}
+
+        {content.desenho && !site.custom_html && pecas.length === 0 && (
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-6 pb-3 text-xs opacity-70">
+            <span>Modelo novo do ramo.</span>
+            <form action={voltarAoDesenhoAntigo}>
+              <input type="hidden" name="siteId" value={id} />
+              <button type="submit" className="underline underline-offset-4">
+                Voltar ao desenho antigo
+              </button>
+            </form>
+          </div>
+        )}
+
         {isLive && (
           <div className="mx-auto max-w-5xl px-6 pb-3">
             <a
@@ -182,10 +242,11 @@ export default async function PreviaPage({ params }: Props) {
       ) : site.custom_html ? (
         <CustomHtmlSite html={site.custom_html} />
       ) : (
-      <SiteRender
+      <PaginaDoSite
         mode="preview"
         semente={site.public_code}
         content={content}
+        desenho={desenhoAExperimentar}
         theme={theme}
         menu={menu}
         isFoodService={isFoodService}

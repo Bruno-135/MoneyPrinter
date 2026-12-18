@@ -1,5 +1,6 @@
 import { unsplash } from './fotos';
 import type { Montra } from './tipos';
+import { VISUAIS } from '../ramos/visuais';
 
 /** Clínicas, consultórios, fisioterapia, ótica: especialidades e marcação. */
 
@@ -11,19 +12,7 @@ export const saude: Montra = {
   segmento: 'saude',
   nome: 'Clínica Ameixial',
   ramo: 'Clínica',
-  visual: {
-    fundo: '#F7FAFA',
-    superficie: '#E8F1F1',
-    texto: '#11262B',
-    suave: '#4F676C',
-    linha: '#D3E2E3',
-    destaque: '#0F7C7A',
-    sobreDestaque: '#FFFFFF',
-    letraTitulo: 'Plus Jakarta Sans',
-    letraTexto: 'Plus Jakarta Sans',
-    letrasUrl: 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&display=swap',
-    raio: 16,
-  },
+  visual: VISUAIS.saude,
   capa: {
     titulo: 'Cuidar de si, sem complicações',
     texto: 'Consultas com marcação, explicações claras e um espaço pensado para se sentir à vontade. Marque a primeira consulta pelo WhatsApp.',

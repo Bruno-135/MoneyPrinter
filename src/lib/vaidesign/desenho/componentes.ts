@@ -76,14 +76,12 @@ function valoresDoCabecalho(props: Record<string, string>): Contexto {
 }
 
 function valoresDaFicha(props: Record<string, string>): Contexto {
-  const id = props.modelo ?? 'forno';
-  const ficha = FICHA_DO_MODELO[id] ?? FICHA_DO_MODELO.forno!;
-
-  const quais: Record<string, boolean> = {};
-  for (const chave of Object.keys(FICHA_DO_MODELO)) quais[`is_${chave}`] = chave === id;
+  const id = props.modelo ?? 'geral';
+  const ficha = FICHA_DO_MODELO[id] ?? FICHA_DO_MODELO.geral!;
 
   return {
-    ...quais,
+    img: ficha.img,
+    alt: ficha.alt,
     nome: ficha.nome,
     ramo: ficha.ramo,
     tags: ficha.tags as unknown as Contexto['tags'],
@@ -118,10 +116,12 @@ export function resolverComponentes(html: string): string {
         valores = { desk: computador, mob: !computador };
         break;
       }
-      case 'FichaModelo':
-        molde = moldeDaFicha();
-        valores = valoresDaFicha(props);
-        break;
+      case 'FichaModelo': {
+        // A ficha abre o modelo ao vivo: o exemplo do ramo em /exemplos/<ramo>.
+        const id = props.modelo && FICHA_DO_MODELO[props.modelo] ? props.modelo : 'geral';
+        const dentro = encher(moldeDaFicha(), valoresDaFicha(props));
+        return `<a href="/exemplos/${id}" style="${props.style ?? ''};display:block;text-decoration:none;color:inherit">${dentro}</a>`;
+      }
       default:
         // Um componente que eu não conheça sai da página em vez de ficar lá
         // como uma etiqueta desconhecida que o browser desenha a zero.

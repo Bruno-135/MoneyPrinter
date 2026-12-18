@@ -538,6 +538,15 @@ export default async function ComercioPage({ params }: { params: Promise<{ id: s
                     >
                       Ver a página
                     </Link>
+                    {!site.modeloNovo && !site.desenhadaDeRaiz && (
+                      <Link
+                        href={`/painel/site/${site.id}/previa?modelo=novo`}
+                        className="rounded-md border border-brand-500 bg-brand-500/10 px-3 py-1.5 font-medium text-brand-600"
+                        title="Esta página ainda usa o desenho antigo. Vê-a primeiro com o modelo novo do ramo; só muda se carregares em «Usar o modelo novo»."
+                      >
+                        Ver no modelo novo
+                      </Link>
+                    )}
                     <Link
                       href={`/painel/site/${site.id}/gerar`}
                       className="rounded-md border border-brand-500 px-3 py-1.5 font-medium text-brand-600"

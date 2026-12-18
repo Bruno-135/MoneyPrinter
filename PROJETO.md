@@ -306,7 +306,10 @@ npm run list -- --id <uuid>          # explica a nota de um comércio
   ilustrativo só tapa o que falta (`src/lib/sites/montra/vista.ts`). **Nos sites PUBLICADOS dos
   clientes continua a regra de baixo: nada inventado.** O teste
   `src/lib/sites/montra/ilustrativo.test.ts` prova-o (o conteúdo gravado não os leva e o código
-  dos sites publicados nem importa as montras).
+  dos sites publicados nem importa as montras), e `src/lib/sites/ramos/ramos.test.ts` desenha um
+  site publicado sem dados e confirma que nada aparece inventado.
+- **Os sites publicados usam o modelo novo do ramo (desde 18/12/2026, pedido do dono).** Ver
+  «Os modelos de site por ramo», abaixo: o mesmo desenho dos exemplos, só com os dados reais.
 - **O texto gerado só afirma o que os dados sustentam.** Um comércio sem
   avaliações não recebe uma frase sobre a sua reputação. Inventar aqui seria pôr
   o comerciante a apresentar-se com uma mentira.
@@ -341,7 +344,39 @@ Nove ramos: restauracao, beleza, saude, fitness, ensino, orcamento, escritorio, 
   montra tiver avaliações, «desde 19xx» ou uma rua. `/exemplos/<ramo>/personalizado` mostra o
   exemplo como o robô o manda a quem não está no Maps (nome «O Seu Negócio»).
 - As imagens dos e-mails (`public/vaidesign/exemplos/<ramo>.jpg`, 1200×750) são capturas da
-  capa de cada montra; ao trocar um modelo, refazem-se (ver o guia abaixo).
+  capa de cada montra; ao trocar um modelo, refazem-se (ver o guia abaixo). As fichas da página
+  «Modelos» do site da VaiDesign (`/modelos` e `/br/modelos`, e o carrossel do início) usam
+  `public/vaidesign/modelos/<ramo>.jpg` (capa no telemóvel, 400×500 a 2x, sem a barra de baixo)
+  e abrem o exemplo ao vivo (`/exemplos/<ramo>`).
+
+**Os modelos novos são O desenho do sistema (18/12/2026).** O desenho antigo dos modelos
+(`src/lib/sites/templates/`, `components/site/documento.tsx`, `sites/style.ts`, `sites/sections.ts`,
+as 7 maquetes da VaiDesign) foi apagado depois de confirmar que nada o usava. Onde vive agora:
+
+- **Cores e letras de cada ramo:** `src/lib/sites/ramos/visuais.ts` (as montras importam-nas
+  daqui; mudar aqui muda o exemplo e os sites desse ramo). Palavras dos botões dos sites
+  publicados (neutras, servem qualquer negócio do ramo): `src/lib/sites/ramos/index.ts`. Este
+  módulo NUNCA importa as montras (que têm dados ilustrativos).
+- **Sites publicados (`/s/<codigo>`, pré-visualização, PDF):** `components/site/pagina-do-site.tsx`
+  escolhe o desenho. Uma página com `content.desenho` (campo do JSON, sem migração) sai com o
+  modelo novo (`pagina-do-ramo.tsx`), com os dados reais: o que falta não aparece (sem morada,
+  sem cartão; sem avaliações, sem secção). Sem capa, a imagem gerada do ramo (SVG, não finge ser
+  foto). O cardápio dos restaurantes/padarias continua com «Pedir» por WhatsApp em cada prato
+  (e os cliques registados). Responde a `@container`, por isso o PDF «telemóvel» sai certo.
+- **Páginas novas** (ficha do comércio → gerar, e as do robô) nascem com `desenho` (`desenhoPara`
+  em `content.ts`; restaurantes, padarias e cafés vão sempre para «restauracao»).
+- **Páginas antigas** (sem `desenho`) continuam com o desenho antigo (`site-render.tsx`), tal e
+  qual — um site no ar não muda sem aviso. Na ficha do comércio há o botão **«Ver no modelo
+  novo»**: mostra a página com o modelo novo SEM gravar; só muda com **«Usar o modelo novo»**. Na
+  pré-visualização de uma página nova há «Voltar ao desenho antigo» (desfaz). As páginas
+  desenhadas de raiz pela IA (HTML) e as lojas com catálogo ficam como estão.
+- **Editor:** nas páginas novas escolhe-se «cores e letras do modelo do ramo» (recomendado) ou
+  «as do tema» (as seis paletas e as letras de sempre continuam a valer aí).
+- **IA, modo desenhado de raiz:** «Partir de um modelo» lista os 9 ramos e manda à IA as cores,
+  as letras e a ordem das secções do modelo (`src/lib/sites/ramos/brief.ts`).
+- **`/painel/modelos`:** os 9 modelos, com a capa; cada um abre o exemplo dentro do painel
+  (moldura, em computador ou telemóvel) — numa moldura de propósito, para o painel não carregar
+  os dados ilustrativos.
 
 #### Como acrescentar ou trocar o modelo de um ramo (guia simples)
 
@@ -364,9 +399,12 @@ Para quando o Bruno tiver os modelos dele (item «Refazer todos os modelos de si
    ficheiro `src/lib/sites/montra/<ramo>.ts` copiando um parecido, e juntá-lo a `MONTRAS` em
    `src/lib/sites/montra/index.ts`. Os testes dizem o que falta.
 5. **Depois de mudar:** `npm test` (confirma fotos com crédito, botão, preços e que nada foi
-   inventado), ver a página no telemóvel e no computador, e refazer a imagem do e-mail desse
-   ramo (`public/vaidesign/exemplos/<ramo>.jpg`, captura de 1200×750 da capa, sem a barra
-   preta de cima).
+   inventado), ver a página no telemóvel e no computador, e refazer as duas imagens desse ramo:
+   a do e-mail (`public/vaidesign/exemplos/<ramo>.jpg`, captura de 1200×750 da capa, sem a barra
+   preta de cima) e a da página Modelos da VaiDesign (`public/vaidesign/modelos/<ramo>.jpg`,
+   captura de 400×500 a 2x da capa no telemóvel, sem a barra fixa de baixo).
+6. **Cores e letras** de um ramo mudam em `src/lib/sites/ramos/visuais.ts` (e não no ficheiro da
+   montra): assim o exemplo e os sites publicados desse ramo mudam juntos.
 
 ### O PDF de apresentação
 
@@ -524,7 +562,9 @@ para Production, Preview e Development.
 Pedida depois das sete etapas, a partir do fluxo de um concorrente (AIVIO-IA):
 gerar → pré-visualizar → PDF → mandar ao dono → publicar → editar.
 
-- [x] **Componente único da página** — `components/site/site-render.tsx`, com três
+- [x] **Componente único da página** — hoje `components/site/pagina-do-site.tsx`, que escolhe
+      entre o modelo novo do ramo (`pagina-do-ramo.tsx`, páginas desde 18/12/2026) e o desenho
+      antigo (`site-render.tsx`, páginas de antes). Os dois têm três
       modos: `public` (regista cliques), `preview` (não regista) e `print`
       (quebra de página por secção). O que o dono aprova no PDF é literalmente o
       que fica no ar, porque é o mesmo código.
@@ -1248,6 +1288,8 @@ uma fez fica nos commits e neste ficheiro. Conversas abertas a trabalhar em tare
   nosso lado (17/12); falta o Bruno aprovar o funil novo no painel.
 - «Modelos de site melhores por segmento» — session_01TqhyUu6cUeHbYTFbfgVPh3 — TERMINADA do
   nosso lado (17/12); PR aberto, falta merge + migração 0074 e o Bruno aprovar «modelo primeiro».
+- «Modelos novos em todo o sistema» (18/12) — TERMINADA do nosso lado: branch
+  `claude/modelos-novos-no-sistema`, PR aberto; sem migração. Falta o merge.
 
 ### TAREFAS PENDENTES DO BRUNO (o que só ele pode fazer)
 

@@ -3,22 +3,15 @@ import type { Route } from 'next';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { exigirAcesso } from '@/lib/equipa/quem-sou';
-import { TEMPLATES } from '@/lib/sites/templates';
-import { PALETTES, FONTS } from '@/lib/sites/theme';
-import { STYLES } from '@/lib/sites/style';
-import { findCategory } from '@/lib/places/categories';
-import { SECTION_LABELS } from '@/lib/sites/sections';
+import { SEGMENTOS, NOME_DO_SEGMENTO } from '@/lib/whatsapp/segmentos';
+import { desenhoDoRamo } from '@/lib/sites/ramos';
 
 /**
- * A biblioteca de modelos.
+ * A biblioteca de modelos: os modelos novos, um por ramo (os mesmos de
+ * `/exemplos/<ramo>`, que o robô e os e-mails mostram). Um site gerado no
+ * painel sai com o modelo do ramo do comércio, com os dados reais dele.
  *
- * Serve duas coisas, e a segunda é a que dá dinheiro: escolher o modelo antes
- * de gerar um site, e MOSTRAR ao comerciante o que ele vai ter antes de dizer
- * o preço. Um cliente que escolhe entre três desenhos já decidiu comprar —
- * está só a decidir qual.
- *
- * Cada cartão mostra as cores a sério, em quadradinhos: é o que se vê ao
- * primeiro olhar, e é por aí que uma pessoa escolhe.
+ * Cada cartão mostra a capa do exemplo e as cores do ramo.
  */
 
 export const dynamic = 'force-dynamic';
@@ -32,43 +25,38 @@ export default async function ModelosPage() {
   return (
     <>
       <p className="max-w-[62ch] text-[13px] text-ink2">
-        {TEMPLATES.length} modelos. Abre um para o ver por inteiro, como o comerciante o vai ver —
-        é essa página que se mostra ao telefone antes de dizer o preço.
+        {SEGMENTOS.length} modelos, um por ramo. Abre um para o ver por inteiro, como o comerciante o vai ver. Os
+        sites gerados para um comércio usam o modelo do ramo dele, só com os dados reais.
       </p>
 
-      <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]">
-        {TEMPLATES.map((t) => {
-          const paleta = PALETTES[t.palette];
-          const ramo = t.category ? findCategory(t.category) : null;
-
+      <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
+        {SEGMENTOS.map((s) => {
+          const d = desenhoDoRamo(s);
+          const v = d.visual;
           return (
-            <li key={t.id}>
+            <li key={s}>
               <Link
-                href={`/painel/modelos/${t.id}` as Route}
+                href={`/painel/modelos/${s}` as Route}
                 className="flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surf transition-colors hover:border-acc/50"
               >
-                {/* As cores como amostra, na proporção em que aparecem na
-                    página: o fundo domina, o acento é uma gota. */}
-                <div className="flex h-20" style={{ background: paleta.light.bg }}>
-                  <div className="flex-1" />
-                  <div className="w-1/5" style={{ background: paleta.light.surface }} />
-                  <div className="w-[8%]" style={{ background: paleta.light.accent }} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/vaidesign/exemplos/${s}.jpg`}
+                  alt={`Capa do modelo de ${NOME_DO_SEGMENTO[s].PT}`}
+                  loading="lazy"
+                  className="aspect-[16/10] w-full object-cover"
+                />
+                <div className="flex h-2">
+                  <div className="flex-1" style={{ background: v.fundo }} />
+                  <div className="w-1/5" style={{ background: v.superficie }} />
+                  <div className="w-[12%]" style={{ background: v.destaque }} />
                 </div>
-
                 <div className="flex flex-1 flex-col gap-2 p-3.5">
-                  <span className="text-[15px] font-bold">{t.name}</span>
-                  <span className="text-[13px] text-ink2">{t.description}</span>
-
-                  <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
-                    <Marca>{STYLES[t.style].label}</Marca>
-                    <Marca>{paleta.label}</Marca>
-                    <Marca>{FONTS[t.font].label}</Marca>
-                    {ramo && <Marca>{ramo.label}</Marca>}
+                  <span className="text-[15px] font-bold first-letter:uppercase">{NOME_DO_SEGMENTO[s].PT}</span>
+                  <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
+                    <Marca>{d.botao}</Marca>
+                    <Marca>{v.letraTitulo}</Marca>
                   </div>
-
-                  <span className="font-mono text-[10px] tracking-wide text-ink3">
-                    {t.sections.map((s) => SECTION_LABELS[s]).join(' · ')}
-                  </span>
                 </div>
               </Link>
             </li>
