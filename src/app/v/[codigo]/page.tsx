@@ -48,7 +48,7 @@ export default async function ExemploMontadoPage({ params, searchParams }: Props
 
   const quem = (await headers()).get('user-agent') ?? '';
   const db = await createClient();
-  const { data } = await db.rpc('exemplo_publico', {
+  const { data } = await db.rpc('exemplo_publico_v2', {
     p_codigo: codigo,
     p_contar: !doPainel && !PRE_VISUALIZACAO.test(quem),
   });
