@@ -69,7 +69,7 @@ services:
             dados = dict(name="WhatsApp do Bruno", type=NotificationType.WEBHOOK, isDefault=True, applyExisting=True,
                          webhookURL=f"https://evolution-api-roe4.srv2203143.hstgr.cloud/message/sendText/{inst}",
                          webhookContentType="custom", webhookCustomBody=corpo,
-                         webhookAdditionalHeaders=json.dumps({"apikey": tok}))
+                         webhookAdditionalHeaders=json.dumps({"apikey": tok, "Content-Type": "application/json"}))
             exist = [n for n in api.get_notifications() if n["name"] == dados["name"]]
             if exist:
                 api.edit_notification(exist[0]["id"], **dados); notif_id = exist[0]["id"]
@@ -77,7 +77,10 @@ services:
                 notif_id = api.add_notification(**dados)["id"]
             print("aviso no WhatsApp configurado")
             if os.environ.get("TESTE_AVISO") == "1":
-                print("teste:", api.test_notification(**dados))
+                try:
+                    print("teste:", api.test_notification(**dados))
+                except Exception as e:
+                    print("TESTE FALHOU:", str(e)[:300])
         else:
             print("sem dados da Evolution: monitores ficam sem aviso no WhatsApp")
 

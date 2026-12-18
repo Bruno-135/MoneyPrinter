@@ -1218,8 +1218,8 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    `docs/aproveitar-o-que-tenho.md`. A VPS está a <25 % (CPU média 1,3 %, memória máx.
    1,4/4 GB, disco ~9/50 GB). Fazer primeiro: (1) ~~ativar o domínio grátis do plano da VPS~~
    RECUSADO PELO DONO a 17/12 («Não quero domínio grátis»; o domínio de prospeção escolhe-se
-   quando se chegar ao LinkedIn); (2) ~~Uptime Kuma na VPS~~ FEITO (17/12) — falta só ligar o
-   aviso no WhatsApp; (3) ~~cópia diária do Supabase para a VPS~~ FEITO (17/12); ver «Vigia e
+   quando se chegar ao LinkedIn); (2) ~~Uptime Kuma na VPS com aviso no WhatsApp~~ FEITO
+   (17–18/12); (3) ~~cópia diária do Supabase para a VPS~~ FEITO (17/12); ver «Vigia e
    cópias» no planeamento; (4) n8n na VPS para tarefas agendadas e relatório diário no
    WhatsApp; (5) testar a porta 25 → verificador de e-mails. (4) e (5) por aprovar.
 5. ~~Fluxo de mensagens — diagnóstico das conversas e funil novo em
@@ -1764,11 +1764,15 @@ anteriores; ir marcando [x] à medida que se faz.
         O contentor `configurador` (python + uptime-kuma-api 1.2.1) cria a conta, os monitores
         e o aviso sozinho a cada arranque, procurando pelo nome (não duplica).
         Os dois docker-compose (sem segredos) estão em `docs/vps/`.
-        AVISO NO WHATSAPP: por fazer. Precisa do token da instância «vaidesign-pt» da Evolution
-        e do `whatsapp_robo.avisar_numero` nas variáveis EVO_INSTANCIA, EVO_TOKEN e
-        AVISAR_NUMERO do projeto «vigia»; o configurador cria a notificação (webhook para
-        /message/sendText com o token SÓ dessa instância, não a chave global). Avisa só o
-        número do Bruno, nunca clientes. TESTE_AVISO=1 manda uma mensagem de teste.
+        AVISO NO WHATSAPP: LIGADO (18/12, autorizado pelo dono nesta conversa). Notificação
+        «WhatsApp do Bruno» (webhook para /message/sendText/vaidesign-pt com o token SÓ dessa
+        instância, não a chave global; a chave global foi lida uma vez e não ficou guardada).
+        Vai só para `whatsapp_robo.avisar_numero`, nunca para clientes; texto «VIGIA VaiDesign»
+        + o que caiu/voltou. Variáveis do projeto «vigia»: EVO_INSTANCIA, EVO_TOKEN,
+        AVISAR_NUMERO. Teste de 18/12: «Sent Successfully». Para outro teste: pôr TESTE_AVISO=1
+        no projeto, reiniciar, e tirar a seguir (senão repete a cada arranque). Se a Evolution
+        cair, o aviso desse momento não sai (vê-se no painel do vigia). Se o chip mudar ou o
+        número de avisos mudar, atualizar as variáveis e reiniciar o projeto.
       · «copia-supabase»: postgres:17-alpine, liga pelo pooler (aws-0/aws-1-eu-west-3) com o
         papel `copia_vps` (só leitura: pg_read_all_data + bypassrls, transações só de leitura,
         2 ligações; senha gerada localmente, na base só o hash SCRAM, o texto só na variável
