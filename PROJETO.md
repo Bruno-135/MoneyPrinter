@@ -1198,7 +1198,7 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    acrescentar ou trocar o modelo de um ramo».
 2. Quando chegarmos ao LinkedIn: testar a porta 25 da VPS, escolher o domínio e a caixa de
    e-mail para prospeção. (Sales Navigator: RECUSADO pelo dono a 18/12 — não entra no plano.)
-3. Pensar na COMERCIALIZAÇÃO DO SISTEMA DE PROSPEÇÃO — todos os tópicos estão dentro do item 13
+3. Pensar na COMERCIALIZAÇÃO DO SISTEMA DE PROSPEÇÃO — fica POR ÚLTIMO (dono, 18/12); todos os tópicos estão dentro do item 13
    do planeamento, abaixo.
 
 **Do planeamento (por esta ordem)**
@@ -1235,13 +1235,14 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
 9. Refazer a apresentação do sistema em vídeo, quando estiver tudo a funcionar (modelo em
    `docs/modelos/apresentacao-em-video.html`).
 10. Robô fechar sozinho os sites simples — só quando o Bruno disser que confia.
-11. ÚLTIMO: busca em massa de e-mails pelo LinkedIn (inspiração snov.io), a pensar também
+11. Penúltimos (11 e 12): busca em massa de e-mails pelo LinkedIn (inspiração snov.io), a pensar também
     em vender como assinatura.
 12. FIM DA LISTA, junto com o 11: extensão do Chrome «Guardar na VaiDesign»; um contacto =
     uma ficha (todos os canais); caixa única de respostas com a origem de cada contacto e
     relatório por origem; saúde do e-mail (SPF/DKIM/DMARC, listas negras, validação,
     devoluções); campanhas com os nossos leads (filtros, cadência multicanal, limites).
-13. COMERCIALIZAÇÃO DO SISTEMA DE PROSPEÇÃO (pedido do dono, 18/12/2026) — UMA tarefa só, com
+13. POR ÚLTIMO — COMERCIALIZAÇÃO DO SISTEMA DE PROSPEÇÃO (pedido do dono, 18/12/2026; o dono
+    mandou deixá-la para o fim, depois de tudo o resto) — UMA tarefa só, com
     todos os tópicos dentro dela (o dono pediu para ficarem juntos aqui):
     a. Dividir o sistema: uma versão SÓ DE PROSPEÇÃO, sem a parte de criar sites da VaiDesign,
        para vender como assinatura.
