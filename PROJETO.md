@@ -194,7 +194,8 @@ em `supabase/README.md`.)
 | `support_requests` | Pedidos dos clientes que já pagam: o que pediram, a que serviço diz respeito, o prazo e quando ficou feito |
 | `client_payments` | O estado de pagamento de cada mês, por cliente: valor congelado, moeda e se está pago |
 | `cnpj_fichas` | Fichas da Receita (BrasilAPI) dos leads da Base CNPJ, pedidas ao abrir a ficha e guardadas (sem CPFs) |
-| `whatsapp_robo` | Configuração do robô (WhatsApp e Instagram): modelo, sobre, objetivo, regras, avisos, orçamento; `funil` (`atual` / `novo`, migração 0073) escolhe o funil de conversa — o novo só se liga com aprovação do dono |
+| `whatsapp_robo` | Configuração do robô (WhatsApp e Instagram): modelo, sobre, objetivo, regras, avisos, orçamento; `funil` (`atual` / `novo`, migração 0073) escolhe o funil de conversa — o novo só se liga com aprovação do dono; `modelo_primeiro` (migração 0074, desligado) faz o funil novo mostrar primeiro o modelo do ramo — também só com aprovação do dono |
+| `sites_de_exemplo` | Os sites de exemplo que o robô manda (`/v/<codigo>`, migração 0067): visitas, validade e, desde a 0074, `site_montado` (a landing page foi montada pelo robô com os dados do Maps, e o link mostra-a com o modelo do ramo) |
 
 Vista `monthly_site_report` agrega visitas e cliques por site e por mês
 (`security_invoker = on`, portanto respeita a RLS).
@@ -214,7 +215,10 @@ porque é o que permite filtrar e contar por elas.
 Detalhe tabela a tabela, com o porquê de cada decisão, em `supabase/README.md`.
 
 O schema está aplicado no projeto Supabase `amjqibwoqfkbmtbyysgy`
-("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0075 — só dados: o Agro dividido em dois; a 0074 é a dos modelos por ramo, PR #11).
+("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0075 — só dados: o Agro dividido em dois).
+**A 0074 (modelos por ramo, PR #11) ainda NÃO está aplicada**: aplica-se ao fazer o merge. Até lá
+o código novo funciona na mesma (o link /v/ abre a landing page como antes, o exemplo do Maps sai
+sem fotos e o interruptor «modelo primeiro» não grava).
 
 Duas notas que condicionam o código das etapas seguintes:
 
@@ -292,12 +296,77 @@ npm run list -- --id <uuid>          # explica a nota de um comércio
   página é o dono do comércio, que conhece os clientes pelo nome. O campo
   `reviews` é de um escalão de preço acima do resto, por isso pede-se comércio
   a comércio e nunca no varrimento.
+- **Exemplos e modelos: dados ilustrativos, sempre marcados (DECISÃO DO DONO, 17/12/2026).**
+  Nos exemplos (`/exemplos/<ramo>`, `/exemplos/<ramo>/personalizado` e o `/v/<codigo>` do robô),
+  quando falta um dado (morada, telefone, horário, avaliações, anos de experiência), mostra-se um
+  valor de EXEMPLO marcado como tal («Rua Ilustrativa, nº 123 — Centro», etiqueta «ilustrativo»,
+  «Avaliações ilustrativas» com «Cliente A.», «10 anos de experiência (exemplo)»), para a pessoa
+  ver o site completo. Nunca pode parecer um dado real dela nem de outra pessoa, e a barra
+  «textos, imagens e dados ilustrativos» mantém-se. Com dados do Maps usa-se o real e o
+  ilustrativo só tapa o que falta (`src/lib/sites/montra/vista.ts`). **Nos sites PUBLICADOS dos
+  clientes continua a regra de baixo: nada inventado.** O teste
+  `src/lib/sites/montra/ilustrativo.test.ts` prova-o (o conteúdo gravado não os leva e o código
+  dos sites publicados nem importa as montras).
 - **O texto gerado só afirma o que os dados sustentam.** Um comércio sem
   avaliações não recebe uma frase sobre a sua reputação. Inventar aqui seria pôr
   o comerciante a apresentar-se com uma mentira.
 - **Visitas e cliques passam pelas funções `record_site_visit` e
   `record_site_click`** (migração 0008), nunca por escrita direta. Não se guarda
   IP: cada visita leva um identificador de sessão que morre com o separador.
+
+### Os modelos de site por ramo («montras»)
+
+São as páginas de exemplo de cada ramo: `/exemplos/<ramo>` (o que os e-mails e o robô
+mostram) e o mesmo desenho quando o robô monta um exemplo para uma pessoa (`/v/<codigo>`).
+Nove ramos: restauracao, beleza, saude, fitness, ensino, orcamento, escritorio, loja, geral.
+
+- **Um desenho só, um ficheiro por ramo.** O desenho está em `src/components/site/montra.tsx`
+  (e a parte que mexe, o pedido/marcação/orçamento, em `montra-interativa.tsx`). Tudo o que muda
+  de ramo para ramo (cores, letras, fotos, textos, serviços e preços, o que o botão faz) está em
+  `src/lib/sites/montra/<ramo>.ts`.
+- **O botão principal é o do ramo:** restaurante e loja montam o pedido (com total) e mandam-no
+  pelo WhatsApp; beleza, saúde, ginásios e escritórios marcam; oficinas e obras pedem orçamento;
+  escolas e o geral pedem informações. No exemplo nada é enviado: aparece a mensagem tal como
+  chegaria ao WhatsApp do negócio, com «Quero um site assim» (para o WhatsApp da VaiDesign).
+- **Fotos sem dados do Maps:** fotografias grátis do Unsplash, servidas pelo próprio Unsplash,
+  com o nome e o perfil de quem as tirou no rodapé («Imagens ilustrativas»).
+- **Fotos com dados do Maps:** as do próprio negócio (até 4, dentro do grátis do Google; ver
+  «Entrega automática de site pelo WhatsApp»), com o crédito «Foto de X · Google». Se o Google
+  não tiver fotos, a capa fica ilustrativa e diz-o.
+- **Dados ilustrativos, sempre marcados** (decisão do dono de 17/12, ver «As landing pages»):
+  morada, telefone, horário, avaliações e anos de experiência aparecem com valores de exemplo e
+  a etiqueta «ilustrativo»; os de cada ramo estão no bloco `ilustrativo` do ficheiro do ramo. Com
+  o Maps entram a avaliação, a morada, o telefone e as avaliações escritas tal e qual, e o
+  ilustrativo só tapa o que falta. Fora desse bloco, o teste `montra.test.ts` falha se uma
+  montra tiver avaliações, «desde 19xx» ou uma rua. `/exemplos/<ramo>/personalizado` mostra o
+  exemplo como o robô o manda a quem não está no Maps (nome «O Seu Negócio»).
+- As imagens dos e-mails (`public/vaidesign/exemplos/<ramo>.jpg`, 1200×750) são capturas da
+  capa de cada montra; ao trocar um modelo, refazem-se (ver o guia abaixo).
+
+#### Como acrescentar ou trocar o modelo de um ramo (guia simples)
+
+Para quando o Bruno tiver os modelos dele (item «Refazer todos os modelos de site»):
+
+1. **Trocar só textos, preços ou cores de um ramo:** abrir `src/lib/sites/montra/<ramo>.ts`
+   (ex.: `restauracao.ts`) e mudar o que está entre aspas. As cores são códigos como `#B5401F`;
+   as letras são nomes do Google Fonts (com o endereço em `letrasUrl`).
+2. **Trocar fotos:** cada foto é uma linha `unsplash('<número da foto>', 'Nome do fotógrafo',
+   'utilizador', 'descrição')`. O número é o que aparece no endereço da imagem do Unsplash
+   (`images.unsplash.com/photo-<número>`). Fotos de outro sítio (Pexels, fotos próprias) servem
+   também, desde que levem `autor`, `autorUrl` e `origem` — a página mostra o crédito sozinha.
+   Evitar fotos com marcas ou logótipos à vista.
+3. **Um modelo novo, com outro desenho:** se o Bruno fizer um site de raiz (em HTML, Figma,
+   etc.), passa-se para um componente novo em `src/components/site/` e, em
+   `src/app/exemplos/[segmento]/page.tsx` e `src/app/v/[codigo]/page.tsx`, usa-se esse
+   componente para aquele ramo. O robô, os e-mails e as propostas não precisam de mudar: apontam
+   todos para `/exemplos/<ramo>`.
+4. **Um ramo novo:** acrescentar o ramo em `SEGMENTOS` (`src/lib/whatsapp/segmentos.ts`), criar o
+   ficheiro `src/lib/sites/montra/<ramo>.ts` copiando um parecido, e juntá-lo a `MONTRAS` em
+   `src/lib/sites/montra/index.ts`. Os testes dizem o que falta.
+5. **Depois de mudar:** `npm test` (confirma fotos com crédito, botão, preços e que nada foi
+   inventado), ver a página no telemóvel e no computador, e refazer a imagem do e-mail desse
+   ramo (`public/vaidesign/exemplos/<ramo>.jpg`, captura de 1200×750 da capa, sem a barra
+   preta de cima).
 
 ### O PDF de apresentação
 
@@ -1094,8 +1163,11 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    não está na base, para o exemplo sair com os dados reais; mostrar as visitas ao exemplo
    no painel da conversa.~~ FEITO (17/12, migração 0072) — ver «Entrega automática de site
    pelo WhatsApp» no planeamento.
-3. Modelos de site melhores por segmento — fotos ilustrativas sem Maps, fotos do Maps com
-   Maps; o robô mostra o modelo e pergunta se quer um com os dados dela.
+3. ~~Modelos de site melhores por segmento — fotos ilustrativas sem Maps, fotos do Maps com
+   Maps; o robô mostra o modelo e pergunta se quer um com os dados dela.~~ FEITO (17/12,
+   migração 0074, por aplicar no merge) — ver «Os modelos de site por ramo» (secção 5) e o
+   item no planeamento. FALTA O BRUNO: experimentar e aprovar «Modelo do ramo primeiro» em
+   Disparos → Robô (está desligado).
 4. Aproveitar o que já se paga — PESQUISA FEITA (17/12), relatório em
    `docs/aproveitar-o-que-tenho.md`. A VPS está a <25 % (CPU média 1,3 %, memória máx.
    1,4/4 GB, disco ~9/50 GB). Fazer primeiro: (1) ~~ativar o domínio grátis do plano da VPS~~
@@ -1104,11 +1176,10 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    aviso no WhatsApp; (3) ~~cópia diária do Supabase para a VPS~~ FEITO (17/12); ver «Vigia e
    cópias» no planeamento; (4) n8n na VPS para tarefas agendadas e relatório diário no
    WhatsApp; (5) testar a porta 25 → verificador de e-mails. (4) e (5) por aprovar.
-5. Fluxo de mensagens — FEITO DO NOSSO LADO (17/12, migração 0073), FALTA O BRUNO APROVAR:
-   diagnóstico das conversas e funil novo em `docs/fluxo-de-mensagens.md`. O funil novo está
-   DESLIGADO (`whatsapp_robo.funil = 'atual'`): o Bruno testa no «teste do robô» (Disparos →
-   Robô, «Funil: novo») e carrega em «Aprovar e ligar o funil novo». Depois: ver as primeiras
-   conversas reais e afinar.
+5. ~~Fluxo de mensagens — diagnóstico das conversas e funil novo em
+   `docs/fluxo-de-mensagens.md`.~~ FEITO (17/12, migração 0073): o Bruno APROVOU e o funil novo
+   foi LIGADO a 17/12/2026 (`whatsapp_robo.funil = 'novo'`). Falta só ver as primeiras conversas
+   reais e afinar.
 6. Refazer todos os modelos de site, um por ramo (o Bruno faz; nós ligamos ao robô).
 7. ~~Base CNPJ, extras: selo «fechou» nos leads cujo CNPJ desaparece; ficha com sócios pela
    BrasilAPI; confirmar se o número tem WhatsApp (Evolution, em lotes pequenos); cruzar com
@@ -1175,6 +1246,8 @@ uma fez fica nos commits e neste ficheiro. Conversas abertas a trabalhar em tare
 - «Base CNPJ: extras» — session_01TqhyUuCD5w9MKLMPeE775x (aberta a 17/12; TERMINADA a 17/12).
 - «Fluxo de mensagens» — session_01TqhyUtKPQourffUpLULrYn — TERMINADA do
   nosso lado (17/12); falta o Bruno aprovar o funil novo no painel.
+- «Modelos de site melhores por segmento» — session_01TqhyUu6cUeHbYTFbfgVPh3 — TERMINADA do
+  nosso lado (17/12); PR aberto, falta merge + migração 0074 e o Bruno aprovar «modelo primeiro».
 
 ### TAREFAS PENDENTES DO BRUNO (o que só ele pode fazer)
 
@@ -1352,7 +1425,13 @@ ESTA lista (as por fazer). Ir marcando [x] quando ele confirmar.
         faturamento é uma estimativa pelo enquadramento (a Receita não o publica) e a lista
         mostra MEI/ME/EPP, Simples e o capital de cada empresa.
 - [ ] **Modelos de site novos por ramo** — feitos pelo Bruno; depois ligam-se às propostas e
-      ao robô.
+      ao robô. Como se trocam: PROJETO.md, «Como acrescentar ou trocar o modelo de um ramo».
+- [ ] **Aprovar «Modelo do ramo primeiro» no robô** (17/12) — ver os modelos novos em
+      vaidesign.net/exemplos/restauracao (e /beleza, /saude, /fitness, /ensino, /orcamento,
+      /escritorio, /loja, /geral); em Disparos → Robô, testar com «Modelo primeiro: sim» e, se
+      gostar, carregar em «Aprovar e ligar». Com ele ligado, o robô pergunta antes se a pessoa
+      quer ver um modelo ilustrativo e/ou um com os dados dela do Google Maps, e só envia depois
+      do sim. Enquanto não aprovar, fica como hoje.
 - [ ] **(Para a busca de e-mails no LinkedIn — último item do planeamento)** quando lá
       chegarmos: testar a porta 25 da VPS (comando dado por mim), escolher o domínio e a caixa
       de e-mail para prospeção, e ver se vale ativar o mês grátis do Sales Navigator.
@@ -1420,7 +1499,10 @@ anteriores; ir marcando [x] à medida que se faz.
       `/exemplos/<segmento>`) com o NOME e a cidade da pessoa (`personalizarExemplo`, testado):
       sem reputação, selo, FAQ nem «Rua das Flores» (seriam factos inventados agarrados a um
       negócio real), barra a dizer «textos e imagens de demonstração» e botão «Quero o meu
-      assim» (`/wa`). Tabela `sites_de_exemplo` (RLS: o dono lê): máx. 3 por conversa, o mesmo
+      assim» (`/wa`). → MUDOU a 17/12/2026 por DECISÃO DO DONO: o que falta aparece agora com
+      dados ILUSTRATIVOS marcados como tal («Rua Ilustrativa, nº 123 — <cidade>», «avaliação
+      ilustrativa» com nomes genéricos, «X anos de experiência (exemplo)», horário e telefone
+      «(ilustrativo)»), para a pessoa ver o site completo; ver «As landing pages». Tabela `sites_de_exemplo` (RLS: o dono lê): máx. 3 por conversa, o mesmo
       pedido dá o mesmo link, expira em 30 dias, conta visitas (`exemplo_publico`; as
       pré-visualizações do WhatsApp/bots não contam). O nome nunca vai na URL. Regras do robô:
       `REGRA_DO_SITE_DE_EXEMPLO` (+ `REGRA_DO_SITE_COM_O_MAPS` com lead), só no WhatsApp.
@@ -1458,9 +1540,51 @@ anteriores; ir marcando [x] à medida que se faz.
         os dados reais. Afinar a frase fica para o item «Fluxo de mensagens».
         → RESOLVIDO no funil novo (0073): a frase é do sistema, depois de montar o exemplo
           (`fraseDoExemplo`). No funil atual fica como estava até o Bruno ligar o novo.
-- [ ] **Modelos de site melhores por segmento** — encontrar bons modelos; fotos ilustrativas
+      · (0074) A landing page montada com os dados do Maps leva agora até 4 fotos do próprio
+        negócio (dentro do grátis), e o link /v/ mostra-a com o modelo do ramo. Ver «Modelos de
+        site melhores por segmento».
+- [x] **Modelos de site melhores por segmento** — encontrar bons modelos; fotos ilustrativas
       quando não há Maps, as fotos do Maps quando há. Mostrar primeiro o modelo e depois
       perguntar se a pessoa quer que se monte um já com os dados dela.
+      FEITO (17/12/2026, migração 0074 — por aplicar no merge):
+      · MODELOS. Nove «montras» novas, uma por ramo (`src/lib/sites/montra/<ramo>.ts`, desenho em
+        `src/components/site/montra.tsx`), pensadas para o telemóvel: capa com foto a toda a
+        largura, horário/onde/contacto, catálogo do ramo (menu com preços e fotos, serviços com
+        preço e duração, especialidades, modalidades, cursos, produtos), o formulário do ramo
+        (pedido com total, marcação com «quando dá jeito», orçamento com «o que se passa»),
+        «Como funciona», sobre, fotografias, perguntas frequentes, contacto, e o botão principal
+        fixo em baixo no telemóvel. No exemplo nada é enviado: mostra a mensagem como chegaria ao
+        WhatsApp do negócio e «Quero um site assim». Substituem os exemplos antigos em
+        `/exemplos/<ramo>` e no link do robô (`/v/<codigo>`); as imagens dos e-mails
+        (`public/vaidesign/exemplos/*.jpg`) foram refeitas a partir deles.
+      · FOTOS. Sem Maps: Unsplash grátis, com crédito no rodapé. Com Maps: o motor pede ao Google
+        até 4 fotos do próprio negócio para a landing page que monta (`fotos-do-exemplo.ts`,
+        funções `whatsapp_robo_fotos` / `_gravar`), só o endereço de cada foto (os nomes vêm de
+        graça na procura), dentro do grátis do mês (`restam` = 1.000 − 20 − usadas) e com o cache
+        de 20 h de `google_photo_uris`. O link /v/ mostra essa landing page com o modelo do ramo
+        (`sites_de_exemplo.site_montado`); um exemplo que aponte para uma landing page feita no
+        painel continua a abrir essa.
+      · ROBÔ. O funil novo JÁ ESTAVA LIGADO para os clientes (`whatsapp_robo.funil = 'novo'`),
+        por isso o «modelo primeiro» ficou num interruptor À PARTE, desligado
+        (`whatsapp_robo.modelo_primeiro`). Com ele (pedido do Bruno de 18/12), o robô NUNCA manda
+        um exemplo sem perguntar: no momento certo pergunta se a pessoa quer ver um modelo
+        ilustrativo do ramo dela e diz que também pode mandar um já com os dados públicos dela do
+        Google Maps; só envia depois do sim, e envia o que ela escolheu — o modelo do ramo
+        (`/exemplos/<ramo>`), o com os dados dela (`{site}`: o motor procura no Maps dentro do
+        grátis, como no PR #9; se não a encontrar com certeza, a frase do sistema diz-lho e o
+        exemplo sai com o nome dela e dados ilustrativos) ou os dois (se aceitar sem dizer qual).
+        Se recusar, segue sem insistir e sem repetir a oferta («o que já aconteceu» deteta a oferta
+        feita). Regras `REGRA_DO_MODELO_PRIMEIRO` e `REGRA_DO_SITE_DE_EXEMPLO_DEPOIS_DO_MODELO`;
+        `fraseDoExemplo(…, modeloPrimeiro)`. No teste do robô, com «Modelo primeiro: sim», o {site}
+        abre `/exemplos/<ramo>/personalizado`. Desligado, tudo fica como estava
+        (testado). PAINEL (Disparos → Robô): caixa «Modelo do ramo primeiro» com «Aprovar e
+        ligar» (só o dono, `escolherModeloPrimeiro`) e, no teste do robô, «Modelo primeiro:
+        sim/não». O funil antigo não mudou.
+      · Visto no browser (Playwright) em 360/390 px e 1366 px: sem scroll de lado, pedido e
+        pré-visualização da mensagem a funcionar, sem erros na consola. A migração 0074 foi
+        corrida num Postgres local (todas as migrações + funções novas com dados de teste); na
+        base real NÃO foi aplicada. NÃO testado com a IA a sério (sem chave aqui). Nada enviado
+        a clientes nem a números reais.
 - [x] **Preços na IA** — valores pré-definidos no robô; se for algo personalizado/diferente,
       a IA faz um orçamento que sai em minutos e o manda pelo WhatsApp.
       FEITO: preços fixos do site e do combo no robô (`robo-prompt.ts`) e, a 17/12/2026, o
@@ -1622,9 +1746,10 @@ anteriores; ir marcando [x] à medida que se faz.
       `whatsapp_robo.texto_indicacao` ({nome} = primeiro nome; incentivo: mês de
       acompanhamento), gravado com origem «posvenda». Dias e texto editáveis em Disparos →
       Robô. Pode cancelar-se antes de sair.
-- [ ] **Fluxo de mensagens** — o funil de conversa completo (treinar a IA para conduzir o
+- [x] **Fluxo de mensagens** — o funil de conversa completo (treinar a IA para conduzir o
       funil de vendas do início ao fecho; afinar os textos e o tom do robô).
-      FEITO DO NOSSO LADO (17/12/2026, migração 0073); FALTA O BRUNO TESTAR E APROVAR.
+      FEITO (17/12/2026, migração 0073). APROVADO PELO BRUNO E LIGADO a 17/12/2026
+      (`whatsapp_robo.funil = 'novo'`).
       Diagnóstico e desenho em `docs/fluxo-de-mensagens.md`. Até 17/12 só havia conversas de
       TESTE do Bruno (1 no WhatsApp, 2 no Instagram), nenhuma de cliente. Erros vistos: promete
       «o Bruno prepara/fala consigo» sem passar_a_humano (ninguém é avisado), não passa do «quer
@@ -1655,6 +1780,9 @@ anteriores; ir marcando [x] à medida que se faz.
       prontos para o cliente ver, com fotos grátis da web para ficar visual; modelos
       interativos também (ex.: restaurantes). Substituem os exemplos atuais
       (vaidesign.net/exemplos/…). O robô passa a mandar o modelo do ramo da pessoa.
+      PREPARADO (17/12): os exemplos atuais são as «montras» (um ficheiro por ramo); o guia para
+      trocar ou acrescentar está em «Como acrescentar ou trocar o modelo de um ramo» (secção 5).
+      O robô já manda o modelo do ramo (`/exemplos/<ramo>`) com o «modelo primeiro» ligado.
 - [x] **Funil de vendas no robô (04/12)** — escrito em `OBJETIVO_POR_OMISSAO` e
       `SOBRE_POR_OMISSAO` (`src/lib/whatsapp/robo-prompt.ts`) e gravado em `whatsapp_robo`
       (vale para o WhatsApp e o Instagram; editável no painel em Disparos → Robô). Passos:

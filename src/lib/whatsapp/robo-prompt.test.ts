@@ -4,6 +4,8 @@ import {
   OBJETIVO_POR_OMISSAO,
   PEDIDO_DE_SEGUIMENTO,
   REGRA_DO_SITE_DE_EXEMPLO_NO_FUNIL_NOVO,
+  REGRA_DO_MODELO_PRIMEIRO,
+  REGRA_DO_SITE_DE_EXEMPLO_DEPOIS_DO_MODELO,
   SOBRE_DO_FUNIL_NOVO,
   REGRA_DO_COMENTARIO_REPETIDO,
   REGRA_DO_SITE_COM_O_MAPS,
@@ -318,6 +320,8 @@ describe('funil novo (fluxo de mensagens, 0073)', () => {
     expect(OBJETIVO_DO_FUNIL_NOVO).toContain('passar_a_humano=true e lead_quente=true');
   });
 
+
+
   it('as regras novas: uma pergunta, responder primeiro, não repetir, os dois portugueses, não prometer', () => {
     const s = construirSistema({ ...vazio, funil: 'novo' });
     expect(s).toContain('UMA pergunta por resposta');
@@ -358,6 +362,27 @@ describe('funil novo (fluxo de mensagens, 0073)', () => {
     expect(c).not.toContain(REGRA_DO_SITE_COM_O_MAPS);
     expect(c).not.toContain(REGRA_DO_SITE_DE_EXEMPLO);
     expect(REGRA_DO_SITE_DE_EXEMPLO_NO_FUNIL_NOVO).toContain('NÃO digas o que o exemplo leva');
+  });
+
+  it('modelo do ramo primeiro (0074): só com o interruptor e só no funil novo', () => {
+    const base = { pais: 'PT', lead: null, siteDeExemplo: true } as const;
+    const ligado = construirContexto({ ...base, funil: 'novo', modeloPrimeiro: true });
+    expect(ligado).toContain(REGRA_DO_MODELO_PRIMEIRO);
+    expect(ligado).toContain(REGRA_DO_SITE_DE_EXEMPLO_DEPOIS_DO_MODELO);
+    expect(ligado).not.toContain(REGRA_DO_SITE_DE_EXEMPLO_NO_FUNIL_NOVO);
+    // Desligado (o que os clientes recebem hoje): exatamente como antes.
+    const desligado = construirContexto({ ...base, funil: 'novo' });
+    expect(desligado).not.toContain(REGRA_DO_MODELO_PRIMEIRO);
+    expect(desligado).toContain(REGRA_DO_SITE_DE_EXEMPLO_NO_FUNIL_NOVO);
+    // No funil antigo, o interruptor não faz nada.
+    expect(construirContexto({ ...base, funil: 'atual', modeloPrimeiro: true })).not.toContain(REGRA_DO_MODELO_PRIMEIRO);
+    expect(REGRA_DO_SITE_DE_EXEMPLO_DEPOIS_DO_MODELO).toContain('NÃO digas o que o exemplo leva');
+    // Pedido do Bruno (18/12): perguntar antes, oferecer os dois, só enviar depois do sim.
+    expect(REGRA_DO_MODELO_PRIMEIRO).toContain('nunca mandes um link de exemplo sem perguntar');
+    expect(REGRA_DO_MODELO_PRIMEIRO).toContain('Google Maps');
+    expect(REGRA_DO_MODELO_PRIMEIRO).toContain('Não mandes link nenhum nessa resposta');
+    expect(REGRA_DO_MODELO_PRIMEIRO).toContain('ou os dois');
+    expect(REGRA_DO_MODELO_PRIMEIRO).toContain('não voltes a oferecer');
   });
 
   it('o contexto do funil novo diz o que já aconteceu e usa o nome sem pedir confirmação', () => {

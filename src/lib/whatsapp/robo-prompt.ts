@@ -96,6 +96,11 @@ export interface ConfiguracaoDoRobo {
   regras: string;
   /** A versão do funil (0073). Sem valor = 'atual', o de sempre. */
   funil?: FunilDoRobo | null;
+  /**
+   * Só no funil novo (0074): mostrar primeiro o modelo do ramo e depois
+   * perguntar se quer um com os dados dela. Desligado até o Bruno aprovar.
+   */
+  modeloPrimeiro?: boolean | null;
 }
 
 export const SOBRE_POR_OMISSAO = `A VaiDesign (Bruno Dias) faz sites para pequenos negócios e profissionais em Portugal e no Brasil: restaurantes e padarias (cardápio e pedidos pelo WhatsApp), salões e clínicas (marcações), nutricionistas, psicólogos, advogados, arquitetos, lojas, ginásios, escolas e serviços.
@@ -229,6 +234,17 @@ const REGRAS_DO_INSTAGRAM_NO_FUNIL_NOVO = `NO INSTAGRAM (esta conversa é no Dir
 - No fecho (passo 8), num projeto grande ou se pedir videochamada, o Bruno continua com ela no WhatsApp: diz-lhe para tocar no link e mandar a mensagem, com o {whatsapp} nesse balão, e marca passar_a_humano=true e lead_quente=true.
 - O link escreve-se exatamente {whatsapp}; o sistema troca-o pelo link certo. Nunca escrevas outro link de WhatsApp nem números de telefone. Se já foi mandado, não o repitas sem ela pedir.
 - Não sabemos o país: responde no português que a pessoa usar (de Portugal ou do Brasil); na dúvida, português de Portugal. Os preços são os do país dela; se não souberes, pergunta onde fica o negócio antes de dizer valores (e só isso nessa resposta).`;
+
+/**
+ * Modelos por ramo (0074), só com o interruptor «modelo primeiro» aprovado no
+ * painel: o passo 4 do funil novo passa a ser em dois tempos. Vai no contexto,
+ * depois do objetivo, para valer também quando o Bruno personalizou o objetivo.
+ */
+export const REGRA_DO_MODELO_PRIMEIRO =
+  '- Exemplo SÓ COM AUTORIZAÇÃO (manda no passo 4 do funil): nunca mandes um link de exemplo sem perguntar. Quando fizer sentido (já sabes o ramo, ou a pessoa quer perceber como seria o site), PERGUNTA numa frase se ela quer ver um modelo ilustrativo de um site do ramo dela, e diz que também podes mandar um já com os dados públicos dela do Google Maps, para ter uma ideia de como ficaria com os dados dela. Não mandes link nenhum nessa resposta. Só depois de ela aceitar envias o que escolheu: o modelo ilustrativo (o link do exemplo do ramo de SOBRE A EMPRESA, o endereço completo), o com os dados dela (pela regra do site de exemplo, com {site}) ou os dois (os dois links, cada um no seu balão). Se ela aceitar sem dizer qual, manda os dois. Se recusar, agradece, segue a conversa e não voltes a oferecer. Se ela própria pedir um exemplo, isso já é aceitar: manda o que pediu.';
+
+export const REGRA_DO_SITE_DE_EXEMPLO_DEPOIS_DO_MODELO =
+  '- Site de exemplo com os dados dela: só depois de a pessoa aceitar ver um com os dados dela (ou o pedir), monta-o na hora. Precisas do nome do negócio e do ramo: se não souberes o nome, pergunta primeiro (só isso). Preenche site_de_exemplo (nome, segmento, cidade se souberes) e manda o link escrevendo exatamente {site} num balão curto («aqui está o exemplo com os dados do seu negócio: {site}»); o sistema procura o negócio no Google Maps e troca o marcador. NÃO digas o que o exemplo leva nem se encontraste o negócio: o sistema junta essa frase a seguir ao link, porque só ele sabe. No último balão pergunta o que achou. Marca lead_quente=true. Um por conversa, a não ser que ela peça outro.';
 
 /**
  * O site de exemplo no funil novo: a IA NÃO diz o que o exemplo leva. Quem diz
@@ -416,12 +432,18 @@ export function construirContexto(args: {
   orcamento?: { automatico: boolean };
   /** A versão do funil (0073). 'novo' muda as regras e junta o que já aconteceu. */
   funil?: FunilDoRobo | null;
+  /** Só no funil novo: o modelo do ramo primeiro (0074). */
+  modeloPrimeiro?: boolean | null;
   /** O histórico, para o funil novo dizer à IA o que já aconteceu (exemplo, preço…). */
   historico?: readonly MensagemDoHistorico[];
 }): string {
   const novo = args.funil === 'novo';
-  const linhaDaAgenda = args.agenda ? [REGRA_DA_AGENDA] : [];
-  const jaAconteceu = novo ? linhasDoQueJaAconteceu(args.historico ?? []) : [];
+  const modeloPrimeiro = novo && args.modeloPrimeiro === true;
+  const linhaDaAgenda = [
+    ...(args.agenda ? [REGRA_DA_AGENDA] : []),
+    ...(modeloPrimeiro ? [REGRA_DO_MODELO_PRIMEIRO] : []),
+  ];
+  const jaAconteceu = novo ? linhasDoQueJaAconteceu(args.historico ?? [], { modeloPrimeiro }) : [];
   if (args.instagram) {
     const ig = args.instagram;
     const p = ig.prospeto;
@@ -480,7 +502,8 @@ export function construirContexto(args: {
   }
   linhas.push(...linhaDaAgenda);
   if (args.siteDeExemplo) {
-    if (novo) linhas.push(REGRA_DO_SITE_DE_EXEMPLO_NO_FUNIL_NOVO);
+    if (modeloPrimeiro) linhas.push(REGRA_DO_SITE_DE_EXEMPLO_DEPOIS_DO_MODELO);
+    else if (novo) linhas.push(REGRA_DO_SITE_DE_EXEMPLO_NO_FUNIL_NOVO);
     else {
       linhas.push(REGRA_DO_SITE_DE_EXEMPLO);
       if (args.lead?.nome) linhas.push(REGRA_DO_SITE_COM_O_MAPS);

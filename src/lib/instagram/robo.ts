@@ -40,7 +40,7 @@ interface Reclamada {
   prospeto?: ProspetoDoInstagram | null;
   /** O endereço da página de marcação, se a agenda estiver aberta (0063). */
   agenda?: string | null;
-  robo: ConfiguracaoDoRobo & { modelo: string };
+  robo: ConfiguracaoDoRobo & { modelo: string; modelo_primeiro?: boolean | null };
   mensagens: MensagemDoHistorico[];
 }
 
@@ -103,7 +103,7 @@ export async function responderComRobo(mensagens: readonly string[]): Promise<vo
 
     const gerada = await gerarResposta({
       modelo: c.robo.modelo,
-      configuracao: { ...c.robo, funil: lerFunil(c.robo.funil) },
+      configuracao: { ...c.robo, funil: lerFunil(c.robo.funil), modeloPrimeiro: c.robo.modelo_primeiro === true },
       pais: 'PT',
       lead: null,
       historico: c.mensagens ?? [],

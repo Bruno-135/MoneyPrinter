@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { ehUuid } from '@/lib/emails/uuid';
 import { enviarTexto, verificarNumero } from '@/lib/whatsapp/evolution';
-import { publicEnv } from '@/lib/env';
+import { getServerEnv, publicEnv } from '@/lib/env';
 import { gerarResposta } from '@/lib/whatsapp/robo';
 import {
   MARCADOR_DO_SITE,
@@ -13,6 +13,9 @@ import {
 } from '@/lib/agenda/marcador';
 import { buildContent, templateFor } from '@/lib/sites/content';
 import { procurarNegocioNoMaps } from '@/lib/whatsapp/procurar-no-maps';
+import { fotosDoExemplo } from '@/lib/whatsapp/fotos-do-exemplo';
+import { PlacesClient } from '@/lib/places/client';
+import { LARGURA_FOTO } from '@/lib/places/fotos';
 import { fraseDoExemplo, juntarFraseDoExemplo, lerFunil } from '@/lib/whatsapp/funil';
 import { themeForBusiness } from '@/lib/sites/theme';
 import type { Database } from '@/types/database.types';
@@ -147,7 +150,14 @@ async function pedirIndicacoes(
 }
 
 interface ContextoDoRobo {
-  robo: { modelo: string; sobre: string; objetivo: string; regras: string; funil?: string | null };
+  robo: {
+    modelo: string;
+    sobre: string;
+    objetivo: string;
+    regras: string;
+    funil?: string | null;
+    modelo_primeiro?: boolean | null;
+  };
   lead: LeadDoRobo | null;
   nome_whatsapp: string | null;
   mensagens: MensagemDoHistorico[];
@@ -189,7 +199,7 @@ async function responderComORobo(
       const funil = lerFunil(ctx.robo.funil);
       const gerada = await gerarResposta({
         modelo: ctx.robo.modelo,
-        configuracao: { ...ctx.robo, funil },
+        configuracao: { ...ctx.robo, funil, modeloPrimeiro: ctx.robo.modelo_primeiro === true },
         pais: c.pais,
         lead: ctx.lead,
         nomeWhatsapp: ctx.nome_whatsapp,
@@ -248,7 +258,7 @@ async function responderComORobo(
           ? juntarFraseDoExemplo(
               comLink,
               exemplo.link,
-              fraseDoExemplo(exemplo.dadosReais, c.pais === 'BR' ? 'BR' : 'PT'),
+              fraseDoExemplo(exemplo.dadosReais, c.pais === 'BR' ? 'BR' : 'PT', ctx.robo.modelo_primeiro === true),
             )
           : comLink;
       // {agenda} → a página de marcação, já com o número e o nome desta pessoa.
@@ -409,6 +419,18 @@ async function montarSiteDeExemplo(
     const negocio = e.negocio as unknown as Negocio;
     const template = templateFor(negocio);
     const content = buildContent(negocio, template);
+    // As fotos do próprio negócio (0074), dentro do grátis do Google.
+    const places = new PlacesClient({
+      apiKey: getServerEnv().GOOGLE_PLACES_API_KEY,
+      languageCode: 'pt',
+      regionCode: negocio.country_code ?? undefined,
+    });
+    const fotos = await fotosDoExemplo(db, token, e.exemplo_id, negocio.name, async (nome) => {
+      const r = await places.fetchPhotoUri(nome, LARGURA_FOTO);
+      return r.ok ? r.uri : null;
+    });
+    content.cover = fotos[0] ?? null;
+    content.gallery = fotos.slice(1);
     const { data: gravado, error: e2 } = await db.rpc('whatsapp_robo_gravar_site', {
       p_token: token,
       p_exemplo: e.exemplo_id,

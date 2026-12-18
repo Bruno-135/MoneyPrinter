@@ -51,7 +51,12 @@ export interface MensagemSimples {
 /** O que o robô (ou o Bruno) já fez nesta conversa, lido das nossas mensagens. */
 export interface PassosFeitos {
   apresentou: boolean;
+  /** O modelo do ramo (`/exemplos/<ramo>`), o primeiro tempo do passo 4. */
+  modelo: boolean;
+  /** O site de exemplo com os dados da pessoa (`/v/<codigo>`), o segundo. */
   exemplo: boolean;
+  /** Já se perguntou se queria ver um modelo (modelo primeiro, 0074). */
+  ofereceu: boolean;
   preco: boolean;
   agenda: boolean;
   orcamento: boolean;
@@ -64,7 +69,9 @@ export function passosFeitos(historico: readonly MensagemSimples[]): PassosFeito
   const algum = (re: RegExp) => nossas.some((t) => re.test(t));
   return {
     apresentou: algum(/vaidesign|cria[çc][ãa]o de sites|trabalho com sites/i),
-    exemplo: algum(/\/exemplos\/|\/v\/[a-z0-9]|\{site\}/i),
+    modelo: algum(/\/exemplos\//i),
+    exemplo: algum(/\/v\/[a-z0-9]|\{site\}/i),
+    ofereceu: nossas.some((t) => /modelo ilustrativo|ver um modelo|dados (públicos )?(dela|do seu negócio|do teu negócio)?.{0,30}Google Maps/i.test(t) && t.includes('?')),
     preco: algum(PRECO),
     agenda: algum(/\/marcar\/|\{agenda\}/i),
     orcamento: algum(/\/p\/[a-z0-9]|\{orcamento\}/i),
@@ -76,13 +83,27 @@ export function passosFeitos(historico: readonly MensagemSimples[]): PassosFeito
  * para não repetir a apresentação, o exemplo ou o preço — o erro mais visto nas
  * conversas reais.
  */
-export function linhasDoQueJaAconteceu(historico: readonly MensagemSimples[]): string[] {
+export function linhasDoQueJaAconteceu(
+  historico: readonly MensagemSimples[],
+  /** O interruptor «modelo primeiro» (0074): o modelo do ramo e o exemplo são dois passos. */
+  opcoes: { modeloPrimeiro?: boolean } = {},
+): string[] {
   if (historico.length === 0) return [];
   const p = passosFeitos(historico);
+  // Sem o interruptor, o modelo do ramo conta como exemplo mandado, como até aqui.
+  if (!opcoes.modeloPrimeiro && p.modelo) p.exemplo = true;
   const linhas: string[] = [];
   if (p.apresentou) linhas.push('- Já houve apresentação da VaiDesign nesta conversa: não a repitas.');
   if (p.exemplo)
     linhas.push('- Já foi mandado um exemplo de site: não mandes outro, a não ser que a pessoa peça. Pergunta o que achou, se ainda não disse.');
+  else if (p.modelo)
+    linhas.push(
+      '- Já foi mandado o modelo do ramo: não o mandes outra vez. Se ela disse que quer um com os dados dela, monta-o (site de exemplo); se ainda não respondeu a isso, não insistas.',
+    );
+  if (opcoes.modeloPrimeiro && p.ofereceu && !p.modelo && !p.exemplo)
+    linhas.push(
+      '- Já perguntaste se queria ver um modelo: não voltes a oferecer. Se ela aceitou, manda o que escolheu (ou os dois, se não disse qual); se recusou, segue a conversa sem insistir.',
+    );
   if (p.preco)
     linhas.push('- O preço já foi dito: não o repitas, a não ser que a pessoa pergunte outra vez.');
   if (p.agenda) linhas.push('- O link da agenda já foi mandado: não o mandes outra vez sem ela pedir.');
@@ -174,7 +195,17 @@ export function aplicarRedes<
  * montar, porque só aí se sabe se saiu com os dados reais do Google Maps ou com
  * textos e imagens de demonstração (a NOTA da «Entrega automática de site»).
  */
-export function fraseDoExemplo(dadosReais: boolean, pais: 'PT' | 'BR'): string {
+export function fraseDoExemplo(
+  dadosReais: boolean,
+  pais: 'PT' | 'BR',
+  /** Modelo primeiro (0074): a pessoa pediu um com os dados do Maps; se não veio, diz-se. */
+  modeloPrimeiro = false,
+): string {
+  if (!dadosReais && modeloPrimeiro) {
+    return pais === 'BR'
+      ? 'Não achei o seu negócio no Google Maps com certeza, então montei com o nome do seu negócio e dados ilustrativos. No site de verdade entram os seus serviços, fotos e contatos.'
+      : 'Não encontrei com certeza o seu negócio no Google Maps, por isso montei-o com o nome do seu negócio e dados ilustrativos. No site a sério entram os seus serviços, fotos e contactos.';
+  }
   if (dadosReais) {
     return pais === 'BR'
       ? 'Já coloquei os dados do seu negócio que estão no Google Maps. No site de verdade dá pra mudar tudo do jeito que você quiser.'

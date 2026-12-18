@@ -97,7 +97,7 @@ interface Contexto {
   /** O robô está ligado e a pessoa escreveu no Direct nas últimas 24 h (migração 0060). */
   conversa_ativa?: boolean;
   /** A configuração do robô, se o robô do Instagram estiver ligado (0065). */
-  robo?: (ConfiguracaoDoRobo & { modelo: string }) | null;
+  robo?: (ConfiguracaoDoRobo & { modelo: string; modelo_primeiro?: boolean | null }) | null;
   /** O endereço da página de marcação, se a agenda estiver aberta (0065). */
   agenda?: string | null;
   /** As últimas mensagens com esta pessoa, sem a atual (0065). */
@@ -256,7 +256,7 @@ async function responderAQuemVoltou(args: {
   if (ctx.robo) {
     const gerada = await gerarResposta({
       modelo: ctx.robo.modelo,
-      configuracao: { ...ctx.robo, funil: lerFunil(ctx.robo.funil) },
+      configuracao: { ...ctx.robo, funil: lerFunil(ctx.robo.funil), modeloPrimeiro: ctx.robo.modelo_primeiro === true },
       pais: 'PT',
       lead: null,
       historico: [

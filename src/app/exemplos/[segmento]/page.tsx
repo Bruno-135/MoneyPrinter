@@ -1,15 +1,16 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { exemploDoSegmento } from '@/lib/sites/templates/exemplos';
-import { familiaParaRamo } from '@/lib/sites/imagens/arte';
-import { DocumentoRender } from '@/components/site/documento';
+import { montraDoSegmento } from '@/lib/sites/montra';
+import { vistaDaMontra } from '@/lib/sites/montra/vista';
+import { MontraRender } from '@/components/site/montra';
 import { NOME_DO_SEGMENTO, SEGMENTOS, ehSegmento } from '@/lib/whatsapp/segmentos';
 import { PORTA_DO_WHATSAPP } from '@/lib/vaidesign/agencia';
 
 /**
  * Um exemplo de site, à vista de qualquer pessoa: é para onde leva o «ver o
- * exemplo» dos e-mails. Mostra o modelo do painel que serve aquele segmento,
- * com uma barra fina por cima a dizer que é um exemplo e a abrir o WhatsApp.
+ * exemplo» dos e-mails e o link que o robô manda primeiro. Mostra o modelo do
+ * ramo (`src/lib/sites/montra/<segmento>.ts`), com uma barra fina por cima a
+ * dizer que é um exemplo e a abrir o WhatsApp.
  *
  * Fora das pesquisas: é uma montra para quem recebeu o link, não uma página
  * para o Google, e sete exemplos com o mesmo texto de demonstração pareciam
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ExemploPage({ params }: Props) {
   const { segmento } = await params;
   if (!ehSegmento(segmento)) notFound();
-  const { template: modelo, demo } = exemploDoSegmento(segmento);
+  const vista = vistaDaMontra(montraDoSegmento(segmento));
 
   return (
     <>
@@ -50,15 +51,7 @@ export default async function ExemploPage({ params }: Props) {
           Quero um assim
         </a>
       </div>
-      <DocumentoRender
-        doc={demo}
-        theme={{
-          palette: modelo.palette,
-          font: modelo.font,
-          imagem: modelo.imagem ?? familiaParaRamo(modelo.category),
-        }}
-        style={modelo.style}
-      />
+      <MontraRender vista={vista} />
     </>
   );
 }

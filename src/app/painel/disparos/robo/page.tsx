@@ -8,7 +8,7 @@ import {
   OBJETIVO_POR_OMISSAO,
   SOBRE_POR_OMISSAO,
 } from '@/lib/whatsapp/robo-prompt';
-import { enviarTeste, escolherFunil, guardarRobo, ligarRobo } from '../actions';
+import { enviarTeste, escolherFunil, escolherModeloPrimeiro, guardarRobo, ligarRobo } from '../actions';
 import { BotaoEnviar } from '../botao-enviar';
 import { TesteDoRobo } from './teste';
 
@@ -51,6 +51,7 @@ export default async function RoboPage({
   const sobre = robo?.sobre || SOBRE_POR_OMISSAO;
   const faltaPreco = sobre.includes('[ESCREVA AQUI O PREÇO');
   const funil = robo?.funil ?? 'atual';
+  const modeloPrimeiro = robo?.modelo_primeiro ?? false;
 
   return (
     <div className="flex max-w-5xl flex-col gap-6">
@@ -150,6 +151,42 @@ export default async function RoboPage({
           </form>
         ) : (
           <p className="text-ink3 text-[12px]">Só o dono pode ligar ou desligar o funil novo.</p>
+        )}
+      </section>
+
+      <section
+        className={`flex flex-col gap-2 rounded-xl border p-4 text-[13px] ${modeloPrimeiro ? 'border-emerald-600/50' : 'border-amber-600/50 bg-amber-500/5'}`}
+      >
+        <p className="text-[14px] font-semibold">
+          {modeloPrimeiro
+            ? '● Modelo do ramo primeiro: LIGADO'
+            : '○ Modelo do ramo primeiro: à espera da sua aprovação'}
+        </p>
+        <p className="text-ink2 max-w-3xl leading-relaxed">
+          Com isto ligado (só no funil novo), o robô nunca manda um exemplo sem perguntar: no
+          momento certo pergunta se a pessoa quer ver um modelo ilustrativo do ramo dela (por
+          exemplo{' '}
+          <a href="/exemplos/restauracao" target="_blank" className="underline">
+            o de restaurantes
+          </a>
+          ) e diz que também pode mandar um já com os dados públicos dela do Google Maps. Só
+          envia depois do sim, e envia o que ela escolheu (um, o outro ou os dois). Se o Maps não
+          a encontrar com certeza, diz-lhe e manda o exemplo com o nome dela e dados ilustrativos.
+          Se recusar, segue a conversa sem voltar a oferecer. Desligado, fica como hoje.
+          Experimente no teste ao lado («Modelo primeiro») antes de ligar.
+        </p>
+        {quem.ehDono ? (
+          <form action={escolherModeloPrimeiro} className="flex flex-wrap items-center gap-3">
+            <input type="hidden" name="acao" value={modeloPrimeiro ? 'desligar' : 'ligar'} />
+            <BotaoEnviar
+              aCorrer="A gravar…"
+              className={`rounded-md px-4 py-2 text-sm font-semibold ${modeloPrimeiro ? 'border-line border' : 'bg-emerald-600 text-white'}`}
+            >
+              {modeloPrimeiro ? 'Desligar (montar logo o exemplo)' : 'Aprovar e ligar'}
+            </BotaoEnviar>
+          </form>
+        ) : (
+          <p className="text-ink3 text-[12px]">Só o dono pode ligar ou desligar isto.</p>
         )}
       </section>
 
@@ -316,7 +353,7 @@ export default async function RoboPage({
         </form>
 
         <div className="flex flex-col gap-4">
-          <TesteDoRobo funilLigado={funil} />
+          <TesteDoRobo funilLigado={funil} modeloPrimeiroLigado={modeloPrimeiro} />
           <form
             action={enviarTeste}
             className="flex flex-col gap-2 rounded-xl border-2 border-emerald-600/40 p-4"

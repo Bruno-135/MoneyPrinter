@@ -548,6 +548,8 @@ export async function testarRobo(
   pais: 'PT' | 'BR',
   /** Que funil testar (0073). Sem valor, o que está ligado. */
   funilPedido?: FunilDoRobo,
+  /** Testar com o modelo do ramo primeiro (0074). Sem valor, o que está gravado. */
+  modeloPrimeiroPedido?: boolean,
 ): Promise<RespostaDoTeste> {
   await exigirAcesso('whatsapp');
   const db = await createClient();
@@ -571,6 +573,8 @@ export async function testarRobo(
       objetivo: robo?.objetivo ?? '',
       regras: robo?.regras ?? '',
       funil,
+      modeloPrimeiro:
+        typeof modeloPrimeiroPedido === 'boolean' ? modeloPrimeiroPedido : (robo?.modelo_primeiro ?? false),
     },
     pais,
     lead: {
@@ -602,8 +606,15 @@ export async function testarRobo(
   const automatico = Boolean(orcamento && podeSairSozinho(orcamento, robo?.orcamento_automatico ?? false));
   // No teste não se monta nada: o {site} mostra o exemplo do segmento.
   const pedido = r.resposta.site_de_exemplo;
+  const comModeloPrimeiro =
+    funil === 'novo' &&
+    (typeof modeloPrimeiroPedido === 'boolean' ? modeloPrimeiroPedido : (robo?.modelo_primeiro ?? false));
+  // Com o modelo primeiro, o {site} do teste é o exemplo com o nome e dados ilustrativos.
   const linkDoSite = pedido
-    ? new URL(`/exemplos/${pedido.segmento}`, publicEnv.NEXT_PUBLIC_SITE_URL).toString()
+    ? new URL(
+        `/exemplos/${pedido.segmento}${comModeloPrimeiro ? '/personalizado' : ''}`,
+        publicEnv.NEXT_PUBLIC_SITE_URL,
+      ).toString()
     : null;
   const comSite =
     pedido && !r.resposta.mensagens.some((m) => m.includes(MARCADOR_DO_SITE))
@@ -613,7 +624,9 @@ export async function testarRobo(
   // Funil novo: a frase do exemplo é do sistema. No teste o exemplo é sempre o
   // modelo do segmento, por isso sai a frase dos textos de demonstração.
   const comFrase =
-    funil === 'novo' ? juntarFraseDoExemplo(comLink, linkDoSite, fraseDoExemplo(false, pais)) : comLink;
+    funil === 'novo'
+      ? juntarFraseDoExemplo(comLink, linkDoSite, fraseDoExemplo(false, pais, comModeloPrimeiro))
+      : comLink;
   const mensagens = trocarAgenda(
     comFrase,
     agenda?.slug
@@ -755,6 +768,24 @@ export async function escolherFunil(form: FormData): Promise<void> {
   const { error } = await db
     .from('whatsapp_robo')
     .upsert({ owner_id: quem.donoId, funil, updated_at: new Date().toISOString() });
+  if (error) voltarComErro(`Não foi possível gravar: ${error.message}`, `${CAMINHO}/robo`);
+  revalidatePath(`${CAMINHO}/robo`);
+  redirect(`${CAMINHO}/robo?gravado=1` as Route);
+}
+
+/**
+ * Liga ou desliga, no funil novo, o «modelo do ramo primeiro» (0074): o robô
+ * manda o link do modelo do ramo e pergunta se a pessoa quer um com os dados
+ * dela, antes de montar o exemplo. Só o dono: é a aprovação do Bruno.
+ */
+export async function escolherModeloPrimeiro(form: FormData): Promise<void> {
+  await exigirSerDono();
+  const quem = await exigirSerDono();
+  const ligar = texto(form, 'acao') === 'ligar';
+  const db = await createClient();
+  const { error } = await db
+    .from('whatsapp_robo')
+    .upsert({ owner_id: quem.donoId, modelo_primeiro: ligar, updated_at: new Date().toISOString() });
   if (error) voltarComErro(`Não foi possível gravar: ${error.message}`, `${CAMINHO}/robo`);
   revalidatePath(`${CAMINHO}/robo`);
   redirect(`${CAMINHO}/robo?gravado=1` as Route);

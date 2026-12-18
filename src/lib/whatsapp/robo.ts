@@ -65,6 +65,7 @@ export async function gerarResposta(args: {
       siteDeExemplo: args.siteDeExemplo,
       orcamento: args.canal === 'instagram' ? undefined : args.orcamento,
       funil: args.configuracao.funil,
+      modeloPrimeiro: args.configuracao.modeloPrimeiro,
       historico: args.historico,
     }),
     historico: args.historico,
