@@ -1198,6 +1198,9 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    acrescentar ou trocar o modelo de um ramo».
 2. Quando chegarmos ao LinkedIn: testar a porta 25 da VPS, escolher o domínio e a caixa de
    e-mail para prospeção. (Sales Navigator: RECUSADO pelo dono a 18/12 — não entra no plano.)
+3. Pensar na versão do sistema PARA VENDER (pedido de 18/12): só a prospeção, sem a criação de
+   sites — o design, o modelo de prospeção, a melhor forma de comercializar, os planos e o
+   pagamento, e como distribuir para a pessoa conseguir usar bem. Ver o item 13 abaixo.
 
 **Do planeamento (por esta ordem)**
 1. ~~Orçamento automático pela IA~~ FEITO (17/12) — rascunho por conversa para o Bruno
@@ -1239,6 +1242,15 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
     uma ficha (todos os canais); caixa única de respostas com a origem de cada contacto e
     relatório por origem; saúde do e-mail (SPF/DKIM/DMARC, listas negras, validação,
     devoluções); campanhas com os nossos leads (filtros, cadência multicanal, limites).
+13. DIVIDIR O SISTEMA PARA O VENDER (pedido do dono, 18/12/2026) — uma versão SÓ DE PROSPEÇÃO
+    (sem a parte de criar sites da VaiDesign) para comercializar como assinatura. A pensar e
+    decidir com o Bruno: (a) o design e a experiência, para quem compra conseguir usar sozinho;
+    (b) o modelo de prospeção (que fontes: Google Maps, Base CNPJ, Instagram, LinkedIn; o que
+    cada assinante escolhe: público, região, ramo); (c) como comercializar e a quem (ex.:
+    vendedores de seguros, maquininhas, contabilidade — ver «0. O objetivo final»); (d) planos
+    e preços, limites por plano e pagamento (Stripe/Mercado Pago); (e) distribuição: registo
+    de clientes, dados separados por conta (o `owner_id` + RLS já preparam isto), termos e
+    privacidade. Primeiro passo: um documento com as opções para o Bruno decidir.
 
 **Regras que valem para tudo:** nada sai para clientes (mensagens, e-mails, propostas,
 pagamentos) sem autorização do Bruno; chaves nunca pelo chat; Google Maps sempre dentro do
