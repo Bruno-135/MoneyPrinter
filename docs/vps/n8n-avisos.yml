@@ -1,0 +1,38 @@
+# Gerado por docs/vps/n8n-avisos/montar.py (não editar à mão). Sem segredos.
+services:
+  avisos:
+    image: n8nio/n8n:2.49.9
+    container_name: n8n-avisos
+    restart: "no"
+    mem_limit: 384m
+    environment:
+      GENERIC_TIMEZONE: America/Sao_Paulo
+      TZ: America/Sao_Paulo
+      NODE_OPTIONS: --max-old-space-size=256
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      EVO_INSTANCIA: ${EVO_INSTANCIA}
+      AVISAR_NUMERO: ${AVISAR_NUMERO}
+      TESTE_AVISOS: ${TESTE_AVISOS:-0}
+    volumes:
+      - n8n-dados:/home/node/.n8n
+    entrypoint: ["tini", "--", "sh", "-c"]
+    command:
+      - |
+        mkdir -p /home/node/.n8n/preparar && cd /home/node/.n8n/preparar
+        echo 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 | base64 -d | gunzip > gerar-avisos.js
+        node gerar-avisos.js || exit 1
+        n8n import:workflow --input=fluxo-avisos.json && n8n publish:workflow --id=AvisosBruno00001 || echo "ERRO a instalar o fluxo"
+        rm -f fluxo-avisos.json
+        T="$${TESTE_AVISOS:-0}"
+        if [ "$$T" != "0" ] && [ "$$(cat .teste-avisos 2>/dev/null)" != "$$T" ]; then
+          echo "$$T" > .teste-avisos
+          echo "TESTE $$T: a mandar a mensagem de teste dos avisos"
+          if n8n execute --id=AvisosBruno00001 >teste-avisos.log 2>&1; then echo "TESTE OK"; else echo "TESTE FALHOU"; grep -m3 -i "error\|erro" teste-avisos.log | cut -c1-300; fi
+          rm -f teste-avisos.log
+        fi
+        echo feito
+volumes:
+  n8n-dados:
+    name: n8n_n8n-dados
+    external: true
