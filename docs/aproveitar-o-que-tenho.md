@@ -186,7 +186,7 @@ Ideias:
 | 1 | ~~Ativar o domínio grátis da Hostinger~~ | — | — | **Recusado pelo dono a 17/12** |
 | 2 | **Uptime Kuma + aviso no WhatsApp** | Alto (nunca mais descobrir pelo cliente que algo caiu) | Baixo | Não |
 | 3 | **Cópia diária do Supabase para a VPS** | Alto (seguro contra perder leads/conversas) | Baixo | Não (uma chave só na VPS) |
-| 4 | **n8n na VPS** + relatório diário no WhatsApp | Médio-alto | Médio | Não |
+| 4 | ~~**n8n na VPS** + relatório diário no WhatsApp~~ FEITO 21/12 (ver PROJETO.md, «N8N») | Médio-alto | Médio | Não |
 | 5 | **Testar a porta 25** → verificador de e-mails | Médio (base do LinkedIn e dos e-mails da CNPJ) | Baixo para testar | Sim — correr um comando |
 
 Depois destes: mais chips de WhatsApp (quando houver volume), análise de sites dos leads
