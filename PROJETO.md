@@ -1870,7 +1870,8 @@ anteriores; ir marcando [x] à medida que se faz.
         por dia); as com erro ficam (ver no painel do n8n → Executions).
       · TESTE: no painel do n8n, abrir o fluxo e carregar em «Testar agora» (manda UMA mensagem
         com um exemplo de cada aviso + o resumo da semana com números reais), ou mudar
-        TESTE_AVISOS para 2, 3… no projeto «n8n-avisos» e reiniciá-lo.
+        TESTE_AVISOS para 2, 3… no projeto «n8n-avisos» e reiniciá-lo. Instalado na VPS a 21/12
+        (migração 0078 aplicada com aprovação do Bruno): «TESTE OK» e a correr de 5 em 5 minutos.
       · Reinstalar o projeto «n8n-avisos» apaga a memória dos avisos já mandados (a primeira volta
         volta a só aprender).
       · SUGESTÃO ainda por escolher: um monitor do próprio n8n no vigia.
