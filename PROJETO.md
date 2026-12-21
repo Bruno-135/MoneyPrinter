@@ -215,12 +215,13 @@ porque é o que permite filtrar e contar por elas.
 Detalhe tabela a tabela, com o porquê de cada decisão, em `supabase/README.md`.
 
 O schema está aplicado no projeto Supabase `amjqibwoqfkbmtbyysgy`
-("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0077). A 0074 foi aplicada a 18/12 SEM a parte 2b (apagar e recriar
+("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0078). A 0074 foi aplicada a 18/12 SEM a parte 2b (apagar e recriar
 `exemplo_publico`, que o Supabase só faz com confirmação manual); em vez disso a 0076 cria
 `exemplo_publico_v2`, sem apagar nada, e é essa que o `/v/<codigo>` chama. A `exemplo_publico`
 antiga fica sem uso. A 0077 (21/12) cria o esquema `relatorios` com
 `relatorios.resumo_diario(dia)` e o papel `n8n_resumo`, que só pode chamar essa função (o
-resumo diário do n8n na VPS; fora da API do site e dos tipos de `database.types.ts`).
+resumo diário do n8n na VPS; fora da API do site e dos tipos de `database.types.ts`). A 0078
+(21/12) junta `relatorios.avisos()` e `relatorios.resumo_semanal()`, para os avisos do n8n.
 
 Duas notas que condicionam o código das etapas seguintes:
 
@@ -1224,7 +1225,7 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    (17–18/12); (3) ~~cópia diária do Supabase para a VPS~~ FEITO (17/12); ver «Vigia e
    cópias» no planeamento; (4) ~~n8n na VPS para tarefas agendadas e relatório diário no
    WhatsApp~~ FEITO (21/12, migração 0077): resumo diário às 8h do Brasil só para o número de
-   avisos do Bruno; ver «N8N» em «Vigia e cópias» no planeamento; (5) testar a porta 25 →
+   avisos do Bruno; + avisos na hora e resumo semanal (21/12, migração 0078; pagamentos à espera de datas de vencimento); ver «N8N» e «AVISOS NO N8N» em «Vigia e cópias» no planeamento; (5) testar a porta 25 →
    verificador de e-mails, por aprovar.
 5. ~~Fluxo de mensagens — diagnóstico das conversas e funil novo em
    `docs/fluxo-de-mensagens.md`.~~ FEITO (17/12, migração 0073): o Bruno APROVOU e o funil novo
@@ -1837,9 +1838,43 @@ anteriores; ir marcando [x] à medida que se faz.
         seguem sempre o que está no repositório e nas variáveis). Mudanças feitas no painel a
         ESSE fluxo perdem-se; para mudar o resumo, mudar `resumo.js`/`gerar.js`, correr
         `montar.py` e atualizar o projeto. Fluxos novos feitos no painel ficam.
-      · SUGESTÕES para o Bruno escolher (nada disto está ligado): lembretes de pagamento;
-        aviso de propostas vistas e não aceites ao fim de X dias; alerta da quota do Google Maps;
-        um monitor do próprio n8n no vigia.
+      AVISOS NO N8N — FEITO (21/12/2026, o Bruno escolheu «tudo menos o 8», ou seja, sem
+      LinkedIn/e-mail). Migração 0078. Projeto Docker À PARTE «n8n-avisos» (compose em
+      `docs/vps/n8n-avisos.yml`, gerado por `python3 docs/vps/n8n-avisos/montar.py` a partir de
+      `gerar.js` + `avisos.js`): arranca, instala/atualiza o fluxo no n8n que já corre (mesmo
+      volume `n8n_n8n-dados`, mesmas credenciais) e SAI (estado «exited» é o normal). Está à parte
+      porque o compose do «n8n» já está perto do limite de 8192 caracteres da Hostinger. Não
+      tem chaves: só EVO_INSTANCIA, AVISAR_NUMERO e TESTE_AVISOS.
+      · Fluxo «Avisos ao Bruno (na hora e resumo semanal)», só para AVISAR_NUMERO:
+        1. Lead quente na hora (WhatsApp e Instagram): nome, ramo, cidade, motivo, link do painel.
+        2. Proposta vista há 2 dias, sem aceitar e sem resposta do cliente.
+        3. Site de exemplo aberto: no máximo um aviso por lead e por dia.
+        5. Quota grátis do Google Maps aos 70 % e aos 90 %, por tipo de consulta (as mesmas
+           contas de `src/lib/places/gratis.ts`), uma vez por patamar e por mês.
+        6. Chip do WhatsApp: desligado, travado, 3+ falhas seguidas, 5+ envios falhados numa
+           hora, ou a Evolution a dizer que a ligação não está «open»; avisa outra vez quando
+           volta ao normal. ATENÇÃO: os avisos saem pelo mesmo WhatsApp: se o chip dos avisos
+           cair, o aviso não consegue sair (o vigia mostra a Evolution no painel dele).
+        7. Resumo da semana ao domingo às 9h (Brasil): leads, primeiros contactos, respostas,
+           quentes, propostas, sites vendidos (= propostas aceites) e o ramo e a cidade que
+           respondem melhor nos últimos 30 dias (mínimo 5 contactos).
+        4. PAGAMENTOS: NÃO FEITO, de propósito — o sistema não guarda datas de vencimento
+           (`client_payments` só diz se o MÊS está pago; `client_services` não tem dia de
+           cobrança). Para ligar: decidir o dia de vencimento de cada cliente (coluna nova) e
+           depois acrescenta-se o aviso.
+      · Como funciona: de 5 em 5 minutos chama `relatorios.avisos()` (só leitura, papel
+        `n8n_resumo`) e `GET /instance/connectionState` na Evolution (só leitura). Cada aviso tem
+        uma chave; o n8n guarda as já avisadas na memória do fluxo e não repete. Na PRIMEIRA
+        volta depois de instalar só aprende o que já existe (não manda o passado). Avisos que
+        aparecem juntos vão numa só mensagem. Execuções bem-sucedidas não ficam gravadas (são 288
+        por dia); as com erro ficam (ver no painel do n8n → Executions).
+      · TESTE: no painel do n8n, abrir o fluxo e carregar em «Testar agora» (manda UMA mensagem
+        com um exemplo de cada aviso + o resumo da semana com números reais), ou mudar
+        TESTE_AVISOS para 2, 3… no projeto «n8n-avisos» e reiniciá-lo. Instalado na VPS a 21/12
+        (migração 0078 aplicada com aprovação do Bruno): «TESTE OK» e a correr de 5 em 5 minutos.
+      · Reinstalar o projeto «n8n-avisos» apaga a memória dos avisos já mandados (a primeira volta
+        volta a só aprender).
+      · SUGESTÃO ainda por escolher: um monitor do próprio n8n no vigia.
 - [x] **Proposta com um clique (08/12, migração 0059)** — na página de um lead quente
       (`/painel/disparos/quentes/[numero]`, secção «Proposta»): plano (só o site / site +
       Google / personalizado), preço do país (vazio = 87 € / 135 €; R$ 297 / R$ 397), exemplo
