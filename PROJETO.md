@@ -215,10 +215,12 @@ porque é o que permite filtrar e contar por elas.
 Detalhe tabela a tabela, com o porquê de cada decisão, em `supabase/README.md`.
 
 O schema está aplicado no projeto Supabase `amjqibwoqfkbmtbyysgy`
-("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0076). A 0074 foi aplicada a 18/12 SEM a parte 2b (apagar e recriar
+("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0077). A 0074 foi aplicada a 18/12 SEM a parte 2b (apagar e recriar
 `exemplo_publico`, que o Supabase só faz com confirmação manual); em vez disso a 0076 cria
 `exemplo_publico_v2`, sem apagar nada, e é essa que o `/v/<codigo>` chama. A `exemplo_publico`
-antiga fica sem uso.
+antiga fica sem uso. A 0077 (21/12) cria o esquema `relatorios` com
+`relatorios.resumo_diario(dia)` e o papel `n8n_resumo`, que só pode chamar essa função (o
+resumo diário do n8n na VPS; fora da API do site e dos tipos de `database.types.ts`).
 
 Duas notas que condicionam o código das etapas seguintes:
 
@@ -1220,8 +1222,10 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    RECUSADO PELO DONO a 17/12 («Não quero domínio grátis»; o domínio de prospeção escolhe-se
    quando se chegar ao LinkedIn); (2) ~~Uptime Kuma na VPS com aviso no WhatsApp~~ FEITO
    (17–18/12); (3) ~~cópia diária do Supabase para a VPS~~ FEITO (17/12); ver «Vigia e
-   cópias» no planeamento; (4) n8n na VPS para tarefas agendadas e relatório diário no
-   WhatsApp; (5) testar a porta 25 → verificador de e-mails. (4) e (5) por aprovar.
+   cópias» no planeamento; (4) ~~n8n na VPS para tarefas agendadas e relatório diário no
+   WhatsApp~~ FEITO (21/12, migração 0077): resumo diário às 8h do Brasil só para o número de
+   avisos do Bruno; ver «N8N» em «Vigia e cópias» no planeamento; (5) testar a porta 25 →
+   verificador de e-mails, por aprovar.
 5. ~~Fluxo de mensagens — diagnóstico das conversas e funil novo em
    `docs/fluxo-de-mensagens.md`.~~ FEITO (17/12, migração 0073): o Bruno APROVOU e o funil novo
    foi LIGADO a 17/12/2026 (`whatsapp_robo.funil = 'novo'`). Falta só ver as primeiras conversas
@@ -1796,6 +1800,46 @@ anteriores; ir marcando [x] à medida que se faz.
         (antes, apagar ou renomear as linhas estragadas; a senha da base está no painel do
         Supabase → Database → Settings e não vai para o chat). Para ver uma cópia sem mexer
         no Supabase, restaurar para um Postgres de teste na VPS.
+      N8N — FEITO (21/12/2026, pedido pelo dono: «Sim, pode abrir a conversa do n8n»).
+      · Projeto Docker «n8n» na VPS: n8n Community 2.49.9 (grátis, alojado por nós), limite de
+        memória 512 MB (usa ~400 MB), dados no volume `n8n_n8n-dados`. Evolution, Traefik,
+        importador-cnpj, vigia e cópia intocados. Compose (sem segredos) em `docs/vps/n8n.yml`,
+        GERADO por `python3 docs/vps/n8n/montar.py` a partir de `docs/vps/n8n/gerar.js` (cria as
+        credenciais e o fluxo a cada arranque) e `docs/vps/n8n/resumo.js` (escreve a mensagem).
+        A Hostinger só aceita compose até 8192 caracteres: por isso o script vai comprimido.
+      · ABRIR: https://n8n.srv2203143.hstgr.cloud — e-mail `geral@vaidesign.net`; a senha está SÓ
+        na Hostinger → VPS → Gerenciador Docker → projeto «n8n» → variável N8N_SENHA. A conta do
+        dono é definida pelas variáveis (N8N_EMAIL/N8N_SENHA): para mudar a senha, mudar lá e
+        reiniciar o projeto (pelo painel do n8n não dá).
+      · O QUE CORRE: fluxo «Resumo diário no WhatsApp do Bruno» — todos os dias às 8h (hora do
+        Brasil; variável HORA_RESUMO) lê os números de ONTEM no Supabase, pergunta ao vigia o
+        estado dos monitores e da cópia (http://kuma:3001/metrics, rede interna `vigia_default`)
+        e manda uma mensagem curta pela Evolution (instância e token do vigia, só
+        `/message/sendText`) para AVISAR_NUMERO — o número de avisos do Bruno, NUNCA clientes.
+        Conta: leads novos (e quantos da Base CNPJ), perfis do Instagram, mensagens enviadas
+        (WhatsApp, primeiro contacto, Instagram), quem respondeu, conversas quentes novas e à
+        espera, propostas enviadas/vistas/aceites, sites de exemplo vistos, pedidos do site,
+        videochamadas. Linhas a zero não aparecem; sem nada: «Dia calmo». Não contam o
+        aquecimento entre chips, os números de confiança, os chips nem as conversas de teste.
+      · LEITURA DO SUPABASE: papel `n8n_resumo` (pooler, transações só de leitura, 2 ligações) que
+        SÓ pode chamar `relatorios.resumo_diario(dia)` — função que devolve números agregados
+        (sem nomes, telefones nem textos), num esquema fora da API do site. Não lê tabelas nem usa
+        a chave de serviço. Senha gerada localmente; na base só o hash SCRAM; o texto só na
+        variável PG_SENHA do projeto. Testar à mão (SQL do Supabase): `select
+        relatorios.resumo_diario();` ou `relatorios.resumo_diario('2026-12-20')`.
+      · Variáveis do projeto «n8n»: N8N_EMAIL, N8N_SENHA, PG_SENHA, KUMA_UTILIZADOR, KUMA_SENHA,
+        EVO_INSTANCIA, EVO_TOKEN, AVISAR_NUMERO (as 5 últimas copiadas do «vigia»; se o chip ou o
+        número de avisos mudar, mudar nos DOIS projetos), HORA_RESUMO, TESTE_RESUMO.
+      · TESTE: 21/12 «TESTE OK» (leu o Supabase e a Evolution aceitou a mensagem). Para outro:
+        no painel do n8n abrir o fluxo e carregar em «Testar agora», ou mudar TESTE_RESUMO para
+        2, 3… e reiniciar (cada valor só manda UMA vez, mesmo que o contentor reinicie).
+      · ATENÇÃO: o fluxo do resumo e as 3 credenciais são REESCRITOS a cada arranque (assim
+        seguem sempre o que está no repositório e nas variáveis). Mudanças feitas no painel a
+        ESSE fluxo perdem-se; para mudar o resumo, mudar `resumo.js`/`gerar.js`, correr
+        `montar.py` e atualizar o projeto. Fluxos novos feitos no painel ficam.
+      · SUGESTÕES para o Bruno escolher (nada disto está ligado): lembretes de pagamento;
+        aviso de propostas vistas e não aceites ao fim de X dias; alerta da quota do Google Maps;
+        um monitor do próprio n8n no vigia.
 - [x] **Proposta com um clique (08/12, migração 0059)** — na página de um lead quente
       (`/painel/disparos/quentes/[numero]`, secção «Proposta»): plano (só o site / site +
       Google / personalizado), preço do país (vazio = 87 € / 135 €; R$ 297 / R$ 397), exemplo

@@ -1,0 +1,79 @@
+# Gerado por docs/vps/n8n/montar.py (não editar à mão). Segredos só nas variáveis do projeto.
+services:
+  n8n:
+    image: n8nio/n8n:2.49.9
+    container_name: n8n
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      N8N_HOST: n8n.srv2203143.hstgr.cloud
+      N8N_PROTOCOL: https
+      N8N_PORT: "5678"
+      N8N_LISTEN_ADDRESS: 0.0.0.0
+      WEBHOOK_URL: https://n8n.srv2203143.hstgr.cloud/
+      N8N_EDITOR_BASE_URL: https://n8n.srv2203143.hstgr.cloud/
+      N8N_PROXY_HOPS: "1"
+      GENERIC_TIMEZONE: America/Sao_Paulo
+      TZ: America/Sao_Paulo
+      NODE_OPTIONS: --max-old-space-size=320
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_HIRING_BANNER_ENABLED: "false"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "336"
+      EXECUTIONS_DATA_PRUNE_MAX_COUNT: "2000"
+      N8N_INSTANCE_OWNER_MANAGED_BY_ENV: "true"
+      N8N_INSTANCE_OWNER_EMAIL: ${N8N_EMAIL}
+      N8N_INSTANCE_OWNER_FIRST_NAME: Bruno
+      N8N_INSTANCE_OWNER_LAST_NAME: VaiDesign
+      N8N_SENHA: ${N8N_SENHA}
+      PG_SENHA: ${PG_SENHA}
+      KUMA_UTILIZADOR: ${KUMA_UTILIZADOR}
+      KUMA_SENHA: ${KUMA_SENHA}
+      EVO_INSTANCIA: ${EVO_INSTANCIA}
+      EVO_TOKEN: ${EVO_TOKEN}
+      AVISAR_NUMERO: ${AVISAR_NUMERO}
+      HORA_RESUMO: ${HORA_RESUMO:-8}
+      TESTE_RESUMO: ${TESTE_RESUMO:-0}
+    volumes:
+      - n8n-dados:/home/node/.n8n
+    networks:
+      - default
+      - vigia
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.n8n.rule=Host(`n8n.srv2203143.hstgr.cloud`)
+      - traefik.http.routers.n8n.entrypoints=websecure
+      - traefik.http.routers.n8n.tls.certresolver=letsencrypt
+      - traefik.http.services.n8n.loadbalancer.server.port=5678
+    entrypoint: ["tini", "--", "sh", "-c"]
+    command:
+      - |
+        mkdir -p /home/node/.n8n/preparar && cd /home/node/.n8n/preparar
+        echo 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 | base64 -d | gunzip > gerar.js
+        if node gerar.js; then
+          N8N_INSTANCE_OWNER_PASSWORD_HASH="$$(cat dono.hash)"; export N8N_INSTANCE_OWNER_PASSWORD_HASH; rm -f dono.hash
+          n8n import:credentials --input=creds.json || echo "ERRO a importar as credenciais"
+          rm -f creds.json
+          n8n import:workflow --input=fluxo.json && n8n publish:workflow --id=ResumoDiario0001 || echo "ERRO a importar o fluxo"
+          T="$${TESTE_RESUMO:-0}"
+          if [ "$$T" != "0" ] && [ "$$(cat .teste-feito 2>/dev/null)" != "$$T" ]; then
+            echo "$$T" > .teste-feito
+            echo "TESTE $$T: a mandar o resumo agora"
+            if n8n execute --id=ResumoDiario0001 >teste.log 2>&1; then echo "TESTE OK"; else echo "TESTE FALHOU"; grep -m3 -i "error\|erro" teste.log | cut -c1-300; fi
+            rm -f teste.log
+          fi
+          rm -f fluxo.json
+        else
+          rm -f creds.json dono.hash; echo "ERRO a preparar o fluxo (ver acima)"
+        fi
+        cd /home/node
+        exec n8n start
+networks:
+  vigia:
+    name: vigia_default
+    external: true
+volumes:
+  n8n-dados:
