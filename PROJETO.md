@@ -1830,7 +1830,7 @@ anteriores; ir marcando [x] à medida que se faz.
       · Variáveis do projeto «n8n»: N8N_EMAIL, N8N_SENHA, PG_SENHA, KUMA_UTILIZADOR, KUMA_SENHA,
         EVO_INSTANCIA, EVO_TOKEN, AVISAR_NUMERO (as 5 últimas copiadas do «vigia»; se o chip ou o
         número de avisos mudar, mudar nos DOIS projetos), HORA_RESUMO, TESTE_RESUMO.
-      · TESTE: 21/12 «TESTE OK» (leu o Supabase e a Evolution aceitou a mensagem). Para outro:
+      · TESTE: 21/12 «TESTE OK» (leu o Supabase e a Evolution aceitou a mensagem); recebido no WhatsApp, confirmado pelo Bruno a 21/12. Para outro:
         no painel do n8n abrir o fluxo e carregar em «Testar agora», ou mudar TESTE_RESUMO para
         2, 3… e reiniciar (cada valor só manda UMA vez, mesmo que o contentor reinicie).
       · ATENÇÃO: o fluxo do resumo e as 3 credenciais são REESCRITOS a cada arranque (assim
