@@ -122,7 +122,16 @@ async function ler(pedido, cookie) {
     ]);
     const pagina = await contexto.newPage();
     const url = `https://www.linkedin.com/company/${pedido.slug}/people/`;
-    await pagina.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    try {
+      await pagina.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    } catch (e) {
+      // Cookie que o LinkedIn já não aceita: manda para o login, que volta a
+      // mandar para a página, e assim sem fim. É a sessão que caiu.
+      if (/ERR_TOO_MANY_REDIRECTS/i.test(String(e.message || e))) {
+        return { problema: ['sessao_expirada', 'A sessão da conta caiu (o LinkedIn já não aceita o acesso).'], paginas: 1 };
+      }
+      throw e;
+    }
     paginas++;
     await esperar(entre(5000, 9000));
 
