@@ -3,7 +3,9 @@
 import { useActionState, useState } from 'react';
 import { linkDasPessoas } from '@/lib/linkedin/guardar';
 import {
+  descobrirEmails,
   gerarCodigoDaExtensao,
+  qualificarPessoas,
   gerarTokenDoRobo,
   ligarContaAMao,
   pedirLeitura,
@@ -229,5 +231,28 @@ export function LigarExtensao({ jaTem }: { jaTem: boolean }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** «Descobrir e-mails» ou «Qualificar com IA», para uma empresa. */
+export function BotaoDaEmpresa({ id, accao }: { id: string; accao: 'emails' | 'qualificar' }) {
+  const [estado, correr, aCorrer] = useActionState<Estado, FormData>(
+    accao === 'emails' ? descobrirEmails : qualificarPessoas,
+    null,
+  );
+  return (
+    <form action={correr} className="flex flex-col gap-2">
+      <input type="hidden" name="id" value={id} />
+      <button type="submit" disabled={aCorrer} className={`${BOTAO} self-start`}>
+        {aCorrer
+          ? accao === 'emails'
+            ? 'A ler o site…'
+            : 'A qualificar…'
+          : accao === 'emails'
+            ? 'Descobrir e-mails'
+            : 'Qualificar com IA'}
+      </button>
+      <Aviso estado={estado} />
+    </form>
   );
 }

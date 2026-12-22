@@ -4,6 +4,16 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { exigirAcesso, exigirSerDono } from '@/lib/equipa/quem-sou';
 import { publicEnv } from '@/lib/env';
+import { contactosDoSite } from '@/lib/emails/recolher';
+import {
+  candidatosDaPessoa,
+  descobrirFormato,
+  ehGratis,
+  emTexto,
+  formatoPorId,
+} from '@/lib/linkedin/emails';
+import { notaDaPessoa } from '@/lib/linkedin/qualificar';
+import { POR_CHAMADA, classificarCargos } from '@/lib/linkedin/qualificar-ia';
 import { dominioDoSite, slugDaEmpresa } from '@/lib/linkedin/guardar';
 import {
   cifrarParaORobo,
@@ -200,4 +210,146 @@ export async function cancelarPedido(form: FormData): Promise<void> {
     .eq('id', String(form.get('id') ?? ''))
     .eq('estado', 'na_fila');
   revalidatePath(CAMINHO);
+}
+
+// ======================= FASE 2: e-mails e qualificação =======================
+
+/**
+ * Lê o site da empresa (e-mails publicados e telefone), descobre o formato dos
+ * e-mails e prepara os endereços prováveis de cada pessoa. A confirmação é do
+ * robô na VPS, que não envia nada.
+ */
+export async function descobrirEmails(_antes: Estado, form: FormData): Promise<Estado> {
+  await exigirAcesso('varrimento');
+  const id = String(form.get('id') ?? '');
+  const db = await createClient();
+  const { data: empresa } = await db
+    .from('linkedin_empresas')
+    .select('id, nome, site, dominio')
+    .eq('id', id)
+    .maybeSingle();
+  if (!empresa) return { texto: 'Empresa não encontrada.', erro: true };
+  if (!empresa.dominio) {
+    return { texto: 'Falta o site da empresa: escreva-o na lista e grave primeiro.', erro: true };
+  }
+  if (ehGratis(empresa.dominio)) {
+    return { texto: 'O site aponta para um e-mail grátis (gmail, hotmail…), não para a empresa.', erro: true };
+  }
+
+  const { data: pessoas } = await db
+    .from('linkedin_pessoas')
+    .select('id, nome, email_estado')
+    .eq('empresa_id', empresa.id)
+    .limit(1000);
+  const lista = pessoas ?? [];
+
+  const site = await contactosDoSite(empresa.site ?? empresa.dominio);
+  const descoberto = descobrirFormato(
+    site.emails,
+    lista.map((p) => p.nome),
+    empresa.dominio,
+  );
+  await db
+    .from('linkedin_empresas')
+    .update({
+      emails_do_site: site.emails.slice(0, 50),
+      telefone: site.telefone,
+      formato: descoberto?.formato ?? null,
+      formato_fonte: descoberto?.fonte ?? null,
+      site_lido_em: new Date().toISOString(),
+    })
+    .eq('id', empresa.id);
+
+  // Quem já tem resposta (válido, arriscado, inválido) fica como está.
+  const aPreparar = lista.filter((p) => ['sem_dados', 'desconhecido', 'por_verificar'].includes(p.email_estado));
+  let prontas = 0;
+  let semNome = 0;
+  for (let i = 0; i < aPreparar.length; i += 20) {
+    await Promise.all(
+      aPreparar.slice(i, i + 20).map(async (p) => {
+        const c = candidatosDaPessoa(p.nome, empresa.dominio!, descoberto);
+        if (c.length === 0) semNome++;
+        else prontas++;
+        await db
+          .from('linkedin_pessoas')
+          .update(
+            c.length === 0
+              ? { email_estado: 'sem_dados', email_candidatos: [], email_motivo: 'Só um nome: não dá para montar o e-mail.' }
+              : {
+                  email_estado: 'por_verificar',
+                  email_candidatos: c.map(emTexto),
+                  email_motivo: null,
+                  email_tentativas: 0,
+                },
+          )
+          .eq('id', p.id);
+      }),
+    );
+  }
+
+  revalidatePath(CAMINHO);
+  const formato = descoberto
+    ? `Formato ${descoberto.fonte === 'site' ? 'confirmado pelo site' : 'provável'}: ${
+        formatoPorId(descoberto.formato)?.exemplo
+      }@${empresa.dominio}.`
+    : site.abriu
+      ? 'O site não mostra o formato; o robô vai experimentar os mais comuns.'
+      : 'O site não abriu; o robô vai experimentar os formatos mais comuns.';
+  return {
+    texto:
+      `${formato} ${prontas} pessoas na fila para confirmar` +
+      (semNome ? ` (${semNome} sem apelido ficaram de fora)` : '') +
+      '. O robô na VPS confirma devagar, sem enviar e-mails.' +
+      (site.telefone ? ` Telefone da empresa: ${site.telefone}.` : ''),
+    erro: false,
+  };
+}
+
+/** Classifica pela IA o cargo de quem ainda não foi qualificado (nível, área, nota). */
+export async function qualificarPessoas(_antes: Estado, form: FormData): Promise<Estado> {
+  await exigirAcesso('varrimento');
+  const id = String(form.get('id') ?? '');
+  const db = await createClient();
+  const { data: pessoas } = await db
+    .from('linkedin_pessoas')
+    .select('id, cargo')
+    .eq('empresa_id', id)
+    .is('qualificada_em', null)
+    .limit(POR_CHAMADA * 3);
+  const lista = pessoas ?? [];
+  if (lista.length === 0) return { texto: 'Já estão todas qualificadas.', erro: false };
+
+  let feitas = 0;
+  try {
+    for (let i = 0; i < lista.length; i += POR_CHAMADA) {
+      const lote = lista.slice(i, i + POR_CHAMADA);
+      const r = await classificarCargos(lote.map((p) => p.cargo));
+      const agora = new Date().toISOString();
+      await Promise.all(
+        lote.map((p, k) =>
+          db
+            .from('linkedin_pessoas')
+            .update({
+              nivel: r[k]!.nivel,
+              area: r[k]!.area,
+              nota: notaDaPessoa(r[k]!.nivel, r[k]!.area),
+              qualificada_em: agora,
+            })
+            .eq('id', p.id),
+        ),
+      );
+      feitas += lote.length;
+    }
+  } catch (e) {
+    revalidatePath(CAMINHO);
+    return {
+      texto: `Qualifiquei ${feitas}; depois falhou: ${e instanceof Error ? e.message : 'erro'}`,
+      erro: true,
+    };
+  }
+  revalidatePath(CAMINHO);
+  return {
+    texto: `${feitas} pessoas qualificadas pelo cargo.${lista.length === POR_CHAMADA * 3 ? ' Há mais: carregue outra vez.' : ''}`,
+    erro: false,
+  };
 }

@@ -34,6 +34,9 @@
  * `linkedin_contas` e `linkedin_pedidos` e as funções `linkedin_*` que o site
  * chama (as do robô, `linkedin_robo_*` com token, só a VPS as usa).
  *
+ * Também à mão (0080): as colunas de e-mail e de qualificação de
+ * `linkedin_pessoas` e as de site/formato de `linkedin_empresas`.
+ *
  * Também à mão (0069): as colunas `cnpj_fechou_em`, `whatsapp_*` e `maps_*` de
  * `businesses`, `selo_conferido_*` de `cnpj_config` e a tabela `cnpj_fichas`.
  *
@@ -2009,6 +2012,13 @@ export type Database = {
           guardada_em: string
           created_at: string
           updated_at: string
+          emails_do_site: string[]
+          telefone: string | null
+          formato: string | null
+          formato_fonte: string | null
+          mx: string | null
+          aceita_tudo: boolean | null
+          site_lido_em: string | null
         }
         Insert: {
           id?: string
@@ -2020,6 +2030,13 @@ export type Database = {
           guardada_em?: string
           created_at?: string
           updated_at?: string
+          emails_do_site?: string[]
+          telefone?: string | null
+          formato?: string | null
+          formato_fonte?: string | null
+          mx?: string | null
+          aceita_tudo?: boolean | null
+          site_lido_em?: string | null
         }
         Update: {
           id?: string
@@ -2031,6 +2048,13 @@ export type Database = {
           guardada_em?: string
           created_at?: string
           updated_at?: string
+          emails_do_site?: string[]
+          telefone?: string | null
+          formato?: string | null
+          formato_fonte?: string | null
+          mx?: string | null
+          aceita_tudo?: boolean | null
+          site_lido_em?: string | null
         }
         Relationships: []
       }
@@ -2047,6 +2071,16 @@ export type Database = {
           vista_em: string
           created_at: string
           updated_at: string
+          email: string | null
+          email_estado: string
+          email_candidatos: string[]
+          email_motivo: string | null
+          email_verificado_em: string | null
+          email_tentativas: number
+          nivel: string | null
+          area: string | null
+          nota: number | null
+          qualificada_em: string | null
         }
         Insert: {
           id?: string
@@ -2060,6 +2094,16 @@ export type Database = {
           vista_em?: string
           created_at?: string
           updated_at?: string
+          email?: string | null
+          email_estado?: string
+          email_candidatos?: string[]
+          email_motivo?: string | null
+          email_verificado_em?: string | null
+          email_tentativas?: number
+          nivel?: string | null
+          area?: string | null
+          nota?: number | null
+          qualificada_em?: string | null
         }
         Update: {
           id?: string
@@ -2073,6 +2117,16 @@ export type Database = {
           vista_em?: string
           created_at?: string
           updated_at?: string
+          email?: string | null
+          email_estado?: string
+          email_candidatos?: string[]
+          email_motivo?: string | null
+          email_verificado_em?: string | null
+          email_tentativas?: number
+          nivel?: string | null
+          area?: string | null
+          nota?: number | null
+          qualificada_em?: string | null
         }
         Relationships: [
           {

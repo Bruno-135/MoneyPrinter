@@ -40,6 +40,6 @@ describe('o projeto Docker do robô', () => {
 
   it('vai buscar o robô ao site', () => {
     expect(texto).toContain('https://vaidesign.net/robo-linkedin/');
-    expect(texto).toMatch(/for f in robo\.mjs cifra\.mjs ler\.js/);
+    expect(texto).toMatch(/for f in robo\.mjs cifra\.mjs verificar\.mjs ler\.js/);
   });
 });
