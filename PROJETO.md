@@ -1261,6 +1261,9 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
     visuais (imagens) para o Bruno escolher, antes de mexer no código. Nas palavras dele: «deixar
     o sistema, assim, de uma forma bem intuitiva, legal, fácil de mexer também, com tudo que ele
     já tem». (Liga com o 13b, design para quem compra.)
+    IDEIA PENDENTE (22/12, a confirmar com o Bruno quando chegarmos ao design): juntar referências
+    de design do Snov (site público e páginas de ajuda com imagens dos ecrãs) + prints e ideias que
+    o Bruno mandar. Só inspiração: o design é nosso, não se copia.
     Depois do design: transformar o painel num APLICATIVO no telemóvel (pergunta do dono, 22/12).
     Começar pelo grátis: app instalável pelo navegador (PWA, com ícone e notificações). Lojas da
     Apple e do Google só se o Bruno quiser (têm custo de conta de programador).
