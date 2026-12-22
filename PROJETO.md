@@ -1231,7 +1231,7 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    cópias» no planeamento; (4) ~~n8n na VPS para tarefas agendadas e relatório diário no
    WhatsApp~~ FEITO (21/12, migração 0077): resumo diário às 8h do Brasil só para o número de
    avisos do Bruno; + avisos na hora e resumo semanal (21/12, migração 0078; pagamentos à espera de datas de vencimento); ver «N8N» e «AVISOS NO N8N» em «Vigia e cópias» no planeamento; (5) testar a porta 25 →
-   verificador de e-mails, por aprovar.
+   verificador de e-mails — PORTA 25 ABERTA (testada a 22/12); verificador na fase 2 do LinkedIn.
 5. ~~Fluxo de mensagens — diagnóstico das conversas e funil novo em
    `docs/fluxo-de-mensagens.md`.~~ FEITO (17/12, migração 0073): o Bruno APROVOU e o funil novo
    foi LIGADO a 17/12/2026 (`whatsapp_robo.funil = 'novo'`). Falta só ver as primeiras conversas
@@ -2144,10 +2144,11 @@ anteriores; ir marcando [x] à medida que se faz.
         planos, pagamento (Stripe/Mercado Pago), termos e privacidade do produto. Diferença
         para a snov.io: Brasil/Portugal, WhatsApp na cadência, IA, robô, funil e propostas.
       · ANDAMENTO (conversa aberta a 22/12 pela coordenação; um PR por fase):
-        FASE 0 — teste da porta 25 da VPS: por fazer (o modo automático bloqueou criar o
-        contentor de teste; precisa do «sim» do Bruno). Ideia: projeto Docker temporário
-        «teste-porta25» (alpine + nc) que só abre a ligação a gmail-smtp-in.l.google.com:25,
-        lê a saudação, manda QUIT e é apagado. Nenhum e-mail enviado.
+        FASE 0 — FEITA (22/12, aprovada pelo Bruno): PORTA 25 DE SAÍDA ABERTA. Projeto Docker
+        temporário «teste-porta25» (alpine + nc) abriu a ligação a gmail-smtp-in.l.google.com:25,
+        recebeu «220 mx.google.com ESMTP», mandou QUIT («221 closing connection») e foi apagado.
+        Nenhum e-mail enviado. DNS reverso do IP 189.105.35.6 = srv2203143.hstgr.cloud (bom para
+        a confirmação SMTP da fase 2; ir devagar para o IP não ir a listas negras).
         DECISÃO DO DONO (22/12, pela conversa principal): além da extensão, CONTAS DO LINKEDIN
         LIGADAS — o robô na VPS lê com elas, por risco do Bruno («Sim, eu sei, é um risco, mas
         dá para fazer isso então»). Na hora de procurar ele escolhe «Extensão (o meu Chrome)» ou
@@ -2191,8 +2192,10 @@ anteriores; ir marcando [x] à medida que se faz.
           «linkedin»; a 0079 renomeia a antiga para `relatorios.avisos_base()`). O n8n-avisos
           já sabe escrever esse aviso (`docs/vps/n8n-avisos/avisos.js`), mas o projeto
           «n8n-avisos» da VPS tem de ser REIMPLANTADO com o `docs/vps/n8n-avisos.yml` novo.
-          POR FAZER (precisa de autorização): aplicar a 0079; instalar «robo-linkedin» na VPS
-          (token gerado no painel); reimplantar «n8n-avisos».
+          «n8n-avisos» REIMPLANTADO a 22/12 (aprovado pelo Bruno; mesmas variáveis; a memória dos
+          avisos recomeça: a primeira volta só aprende). POR FAZER: aplicar a 0079 (aprovada pelo
+          Bruno; o Supabase pediu confirmação e ficou sem resposta); instalar «robo-linkedin» na
+          VPS DEPOIS do merge (o robô vai buscar o código a vaidesign.net/robo-linkedin/).
       · ANTES DE COMEÇAR, confirmar com o Bruno: extensão a ler funcionários só para uso
         interno (sim/não); teste da porta 25 na VPS (dar-lhe o comando, sem passwords no
         chat); domínio e caixa de envio para prospeção.
