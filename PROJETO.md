@@ -2213,9 +2213,14 @@ anteriores; ir marcando [x] à medida que se faz.
           já sabe escrever esse aviso (`docs/vps/n8n-avisos/avisos.js`), mas o projeto
           «n8n-avisos» da VPS tem de ser REIMPLANTADO com o `docs/vps/n8n-avisos.yml` novo.
           «n8n-avisos» REIMPLANTADO a 22/12 (aprovado pelo Bruno; mesmas variáveis; a memória dos
-          avisos recomeça: a primeira volta só aprende). 0079 APLICADA a 22/12. POR FAZER:
-          instalar «robo-linkedin» na VPS DEPOIS do merge (o robô vai buscar o código a
-          vaidesign.net/robo-linkedin/); aprovado pelo Bruno a 22/12.
+          avisos recomeça: a primeira volta só aprende). 0079 APLICADA a 22/12. ROBÔ INSTALADO a
+          22/12 (aprovado pelo Bruno): projeto Docker «robo-linkedin» na VPS, a correr («Robô do
+          LinkedIn ligado», 2 leitores); chave pública na base. Token gerado na conversa, na base
+          só o sha256, o texto só na variável ROBO_TOKEN do projeto (Hostinger → Gerenciador Docker
+          → «robo-linkedin» → Ambiente). O compose instalado é o do main de 22/12 (descarrega
+          robo.mjs, cifra.mjs, ler.js). DEPOIS DE CADA MERGE das fases 2–4, reimplantar o projeto
+          com o compose novo (`composeDoRobo` em `src/lib/linkedin/robo.ts`, a mesma variável
+          ROBO_TOKEN), porque a lista de ficheiros e os pacotes de e-mail mudam.
         FASE 2 — FEITA no código (22/12, ramo `claude/linkedin-emails-fase2`, migração 0080):
         · O QUE O BRUNO QUER (22/12): «pegar só os e-mails mesmo… e-mail, cargo… se tiver telefone
           também», para campanhas por e-mail. Resultado: nome, cargo, empresa, e-mail confirmado
