@@ -197,6 +197,8 @@ em `supabase/README.md`.)
 | `whatsapp_robo` | Configuração do robô (WhatsApp e Instagram): modelo, sobre, objetivo, regras, avisos, orçamento; `funil` (`atual` / `novo`, migração 0073) escolhe o funil de conversa — o novo só se liga com aprovação do dono; `modelo_primeiro` (migração 0074, desligado) faz o funil novo mostrar primeiro o modelo do ramo — também só com aprovação do dono |
 | `linkedin_empresas` / `linkedin_pessoas` | LinkedIn, VERSÃO 1 (migração 0079): empresas e funcionários guardados pela extensão do Chrome «Guardar na VaiDesign» ou pelo robô da VPS (nome, cargo, local, perfil, foto; «Membro do LinkedIn» fica de fora). `linkedin_tokens` guarda só o sha256 do token da extensão e quando o dono aceitou o risco |
 | `linkedin_pessoas` (0080) | + e-mail, estado do e-mail (válido / arriscado / inválido / desconhecido / na fila), endereços prováveis, nível, área e nota pelo cargo (IA). `linkedin_empresas` (0080): e-mails e telefone do site, formato dos e-mails, servidor MX, «aceita tudo» |
+| `email_mensagens` / `email_respostas` (0082) | Caixa única: cada mensagem recebida (ou resposta enviada pelo painel), por pessoa, com o interesse (IA ou Bruno) e o lead criado; e a fila das respostas que o robô envia pela caixa certa |
+| `email_caixas` / `email_campanhas` / `email_destinatarios` / `email_envios` (0081) | Caixas de e-mail ligadas (senha cifrada com a chave do robô, limite, aquecimento, estado), campanhas e envios manuais (mensagem, lembretes, A/B, horário, aprovação), quem recebe (validade, estado, caixa, fio) e o registo de cada envio |
 | `linkedin_contas` / `linkedin_pedidos` / `linkedin_robo` | Contas do LinkedIn ligadas (sessão cifrada com a chave do robô, estado, tetos por dia), a fila de empresas a ler pelo robô, e o token/chave pública do robô (migração 0079) |
 | `sites_de_exemplo` | Os sites de exemplo que o robô manda (`/v/<codigo>`, migração 0067): visitas, validade e, desde a 0074, `site_montado` (a landing page foi montada pelo robô com os dados do Maps, e o link mostra-a com o modelo do ramo) |
 
@@ -2247,6 +2249,62 @@ anteriores; ir marcando [x] à medida que se faz.
           empresa, telefone da empresa, site, local e LinkedIn.
         · Hunter/Snov (planos grátis): NÃO ligados — só se a confirmação pela porta 25 não
           chegar; a chave pede-se pelo request_credential, nunca pelo chat.
+        FASE 3 — FEITA no código (22/12, ramo `claude/linkedin-envio-fase3`, migração 0081 POR
+        APLICAR: o Supabase pede confirmação ao Bruno no ecrã):
+        · CAIXAS (`/painel/caixas`): várias ao mesmo tempo; Gmail grátis (senha de app), Outlook,
+          Zoho, Hostinger ou outra (`src/lib/campanhas/fornecedores.ts` traz os servidores e os
+          passos). A SENHA é cifrada com a chave pública do robô (como o cookie do LinkedIn): só
+          a VPS a lê; nunca no chat, em logs ou no ecrã. O robô testa a caixa (SMTP + IMAP) sem
+          enviar nada. Limite por dia + AQUECIMENTO (10/dia, +2 por dia até ao limite; função
+          `email_limite_de_hoje`). Saúde do domínio (SPF/DMARC; `src/lib/campanhas/saude.ts`).
+          PROTEÇÃO: >3% de devoluções em 7 dias (com 30+ envios) → caixa «protecao» (pára) e
+          aviso no WhatsApp pelos avisos do n8n (tipo «caixa» em `relatorios.avisos()`; o
+          `avisos.js` do n8n ainda não escreve este tipo — por fazer junto da fase 4).
+        · CAMPANHAS e ENVIO MANUAL (`/painel/campanhas`): lista colada / ficheiro CSV / empresas do
+          LinkedIn (só e-mails confirmados; arriscados se escolher; nota mínima). Fora sozinhos:
+          `nao_contactar` (global), quem está noutra campanha ativa, descartáveis, e — campanhas
+          com fuso de Portugal — os e-mails gratuitos (só e-mails de empresa). LIMPAR A LISTA: o
+          robô confirma pelo SMTP (o verificador da fase 2) tudo o que não vem confirmado; só se
+          envia a válidos (arriscados só se o Bruno escolher). Mensagem com {nome} {empresa}
+          {cargo|alternativa}; «Escrever com IA» (descrição → e-mail + lembretes + 2 assuntos) e
+          «Melhorar com IA» (Sonnet 5; `src/lib/campanhas/ia.ts`); lembretes ao dia 3 e 7 no mesmo
+          fio (In-Reply-To), param com resposta ou pedido para sair; teste A/B de assuntos
+          (decide aos 40 envios pelas respostas); 2 variações ligeiras do texto pela IA (opção ao
+          aprovar). Horário: dias úteis e horário comercial no fuso da campanha (Brasil/Portugal).
+          Verificação de spam (verde/amarelo/vermelho com o motivo; `spam.ts`), estimativa de dias
+          (`estimativa.ts`), 3 exemplos reais antes de aprovar, e «Aprovar e começar» (só o dono,
+          com «Li os exemplos e aprovo»). Sem aprovação nada sai (`email_robo_proximo` exige
+          `aprovada_em`).
+        · ENVIO: o robô da VPS (`public/robo-linkedin/enviar.mjs`, nodemailer), 3+ min entre
+          e-mails da mesma caixa, todas as caixas em paralelo. Todos levam o link para sair
+          (/cancelar/<id>, a mesma página de sempre; `cancelar_subscricao` agora também serve as
+          campanhas) e List-Unsubscribe de um clique. Devolução imediata → `nao_contactar`.
+          NUNCA pela Resend. Texto final em `public/robo-linkedin/texto.mjs` (o mesmo no painel e
+          no robô). Testado contra um servidor SMTP falso.
+        · AINDA NÃO: anexos de verdade (por agora uma ligação, com o aviso do spam); lembrete
+          diferente para quem «clicou» (precisa de seguir cliques); pixel de abertura (fica
+          desligado de propósito). Leitura das respostas, caixa única e classificação = FASE 4.
+        FASE 4 — FEITA no código (22/12, ramo `claude/linkedin-caixa-unica-fase4`, migração 0082 POR
+        APLICAR):
+        · O robô da VPS lê por IMAP (só leitura: não apaga, não move, não marca como lido) a
+          caixa de entrada de TODAS as caixas ligadas, de 4 em 4 minutos; da primeira vez os
+          últimos 3 dias (`public/robo-linkedin/caixa.mjs`; o que se tira de cada mensagem está em
+          `caixa-texto.mjs`, testado): corta o texto citado, separa as respostas automáticas
+          («fora do escritório» — não param os lembretes) e as DEVOLUÇÕES (o endereço que falhou
+          → `nao_contactar` e conta para a proteção da caixa).
+        · Junta cada resposta ao destinatário pelo fio (In-Reply-To/References) ou pelo endereço;
+          uma resposta a sério PÁRA os lembretes.
+        · `/painel/caixa-unica`: conversas juntas por pessoa (filtros: por ler, interessados, mais
+          tarde, sem interesse, pediram para sair; por caixa); responder dali (fila
+          `email_respostas`; o robô envia pela MESMA caixa, no mesmo fio, com a assinatura);
+          «Melhorar com IA» na resposta.
+        · A IA (Haiku) marca: interessado / mais tarde / sem interesse / sair / outro (botão
+          «Classificar N novas com IA»; o Bruno pode mudar). `sair` → `nao_contactar` (todos os
+          canais) e a campanha pára para essa pessoa. `interessado` → lead no funil (`businesses`
+          com origem nova `campanha_email`, id «email:<endereço>», etapa «Contactado») e o aviso
+          «lead quente» no WhatsApp (tipo «quente», canal «E-mail», em `relatorios.avisos()`).
+          O n8n-avisos também passa a escrever «caixa parada» (tipo «caixa») — reimplantar o
+          projeto «n8n-avisos» com o `docs/vps/n8n-avisos.yml` novo depois da 0082.
       · ANTES DE COMEÇAR, confirmar com o Bruno: extensão a ler funcionários só para uso
         interno (sim/não); teste da porta 25 na VPS (dar-lhe o comando, sem passwords no
         chat); domínio e caixa de envio para prospeção.
