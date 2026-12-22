@@ -140,3 +140,24 @@ describe('ler.js: o site na página «Sobre»', () => {
     expect(lerSiteCom([['Setor', null]])).toBeNull();
   });
 });
+
+describe('ler.js: contar os cartões para saber se a lista ainda cresce', () => {
+  it('conta também os «Membro do LinkedIn» (sem link de perfil)', () => {
+    const lis = Array.from({ length: 5 }, (_, i) => ({ i }));
+    // 2 com link /in/ (com nome) e 3 só com título «Membro do LinkedIn».
+    const els = lis.map((li, i) => ({ closest: () => li, parentElement: li, i: i < 2 ? 'link' : 'titulo' }));
+    const sandbox: Record<string, unknown> = {
+      location: { pathname: '/company/acme/people/' },
+      document: { title: '', querySelector: () => null, querySelectorAll: () => els },
+    };
+    sandbox.globalThis = sandbox;
+    runInNewContext(ler('extensao/guardar-na-vaidesign/ler.js'), sandbox);
+    expect((sandbox.vaiDesignLer as { totalDeCartoes: () => number }).totalDeCartoes()).toBe(5);
+  });
+
+  it('o robô decide pelo total de cartões e diz porque parou', () => {
+    const robo = ler('public/robo-linkedin/robo.mjs');
+    expect(robo).toMatch(/const contar = \(\) => pagina\.evaluate\(\(\) => globalThis\.vaiDesignLer\.totalDeCartoes\(\)\);/);
+    expect(robo).toMatch(/log\(`Parou \(\$\{motivo\}\)/);
+  });
+});

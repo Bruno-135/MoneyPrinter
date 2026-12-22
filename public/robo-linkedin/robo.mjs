@@ -133,11 +133,23 @@ async function ler(pedido, cookie) {
     }
 
     await pagina.addScriptTag({ content: LER_JS });
-    const contar = () => pagina.evaluate(() => globalThis.vaiDesignLer.lerCartoes().length);
+    // Conta TODOS os cartões (também os «Membro do LinkedIn», que não se guardam):
+    // se só contasse os que têm nome, uma série de cartões fora da rede parecia
+    // «a lista acabou» e o robô parava cedo (Embracon: 78 de mais de 1000).
+    const contar = () => pagina.evaluate(() => globalThis.vaiDesignLer.totalDeCartoes());
+    const guardaveis = () => pagina.evaluate(() => globalThis.vaiDesignLer.lerCartoes().length);
     let vistas = await contar();
     let semNovas = 0;
-    while (vistas < pedido.maximo && semNovas < 3 && paginas < pedido.paginas_restantes) {
-      await pagina.mouse.wheel(0, Math.round(entre(500, 800)));
+    let motivo = 'a lista acabou';
+    for (;;) {
+      if ((await guardaveis()) >= pedido.maximo) { motivo = `chegou ao máximo pedido (${pedido.maximo})`; break; }
+      if (paginas >= pedido.paginas_restantes) { motivo = 'chegou ao teto de páginas de hoje'; break; }
+      if (semNovas >= 5) break;
+      // Desce até ao fim da lista, devagar (o LinkedIn carrega mais ao chegar lá).
+      await pagina.mouse.move(Math.round(entre(500, 800)), Math.round(entre(300, 600)));
+      await pagina.mouse.wheel(0, Math.round(entre(900, 1400)));
+      await esperar(entre(1500, 3000));
+      await pagina.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await esperar(entre(3000, 7000));
       // O único botão em que o robô carrega: «Mostrar mais resultados».
       const carregou = await pagina.evaluate(() => {
@@ -149,7 +161,7 @@ async function ler(pedido, cookie) {
       });
       if (carregou) {
         paginas++;
-        await esperar(entre(3000, 7000));
+        await esperar(entre(4000, 8000));
       }
       const problemaAMeio = await problemaDaConta(pagina);
       if (problemaAMeio) return { problema: problemaAMeio, paginas };
@@ -157,6 +169,7 @@ async function ler(pedido, cookie) {
       semNovas = agora > vistas ? 0 : semNovas + 1;
       vistas = agora;
     }
+    log(`Parou (${motivo}): ${vistas} cartões na página, ${paginas} página(s) carregada(s).`);
 
     const empresa = await pagina.evaluate(() => globalThis.vaiDesignLer.lerEmpresa());
     const pessoas = (await pagina.evaluate(() => globalThis.vaiDesignLer.lerCartoes())).slice(
