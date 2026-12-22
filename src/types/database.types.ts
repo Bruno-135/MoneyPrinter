@@ -30,6 +30,9 @@
  * anuláveis e partia a fila de contactos — o gerador não sabe o que numa vista
  * é obrigatório, e a correção acima existe precisamente por isso.
  *
+ * Também à mão (0079): as tabelas `linkedin_empresas` e `linkedin_pessoas` e as
+ * funções `linkedin_*` (extensão do Chrome).
+ *
  * Também à mão (0069): as colunas `cnpj_fechou_em`, `whatsapp_*` e `maps_*` de
  * `businesses`, `selo_conferido_*` de `cnpj_config` e a tabela `cnpj_fichas`.
  *
@@ -1871,6 +1874,92 @@ export type Database = {
         }
         Relationships: []
       }
+      linkedin_empresas: {
+        Row: {
+          id: string
+          owner_id: string
+          slug: string
+          nome: string
+          site: string | null
+          dominio: string | null
+          guardada_em: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          slug: string
+          nome: string
+          site?: string | null
+          dominio?: string | null
+          guardada_em?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          slug?: string
+          nome?: string
+          site?: string | null
+          dominio?: string | null
+          guardada_em?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      linkedin_pessoas: {
+        Row: {
+          id: string
+          owner_id: string
+          empresa_id: string
+          perfil: string
+          nome: string
+          cargo: string | null
+          local: string | null
+          foto_url: string | null
+          vista_em: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          empresa_id: string
+          perfil: string
+          nome: string
+          cargo?: string | null
+          local?: string | null
+          foto_url?: string | null
+          vista_em?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          empresa_id?: string
+          perfil?: string
+          nome?: string
+          cargo?: string | null
+          local?: string | null
+          foto_url?: string | null
+          vista_em?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "linkedin_pessoas_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "linkedin_empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cnpj_fichas: {
         Row: {
           id: string
@@ -3008,6 +3097,13 @@ export type Database = {
           p_erro: string | null;
         };
         Returns: undefined;
+      };
+      linkedin_gerar_token: { Args: { p_aceito_o_risco: boolean }; Returns: string };
+      linkedin_apagar_token: { Args: Record<string, never>; Returns: undefined };
+      linkedin_estado_do_token: { Args: Record<string, never>; Returns: Json };
+      linkedin_guardar: {
+        Args: { p_token: string; p_empresa: Json; p_pessoas: Json };
+        Returns: Json;
       };
       cnpj_gerar_token: { Args: Record<string, never>; Returns: string };
       cnpj_tem_token: { Args: Record<string, never>; Returns: boolean };

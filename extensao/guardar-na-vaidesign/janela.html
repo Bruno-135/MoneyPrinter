@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="utf-8" />
+    <title>Guardar na VaiDesign</title>
+    <style>
+      body { font: 13px/1.4 system-ui, sans-serif; width: 300px; margin: 12px; color: #1a1a1a; }
+      h1 { font-size: 15px; margin: 0 0 8px; }
+      label { display: block; margin-top: 10px; font-weight: 600; }
+      textarea, input { width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; padding: 6px; border: 1px solid #ccc; border-radius: 6px; }
+      button { margin-top: 10px; padding: 7px 12px; border: 0; border-radius: 6px; background: #1d4ed8; color: #fff; font-weight: 600; cursor: pointer; }
+      .estado { margin-top: 10px; padding: 6px 8px; border-radius: 6px; background: #f3f4f6; }
+      .ok { background: #ecfdf5; color: #065f46; }
+      .aviso { margin-top: 10px; color: #555; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <h1>Guardar na VaiDesign</h1>
+    <div id="estado" class="estado">A ler…</div>
+    <label for="codigo">Código (do painel → LinkedIn)</label>
+    <textarea id="codigo" rows="3" placeholder="VD1.…"></textarea>
+    <label for="maximo">Máximo de pessoas por empresa</label>
+    <input id="maximo" type="number" min="10" max="1000" step="10" />
+    <button id="gravar" type="button">Gravar</button>
+    <p class="aviso">
+      A extensão só lê o separador «Pessoas» quando carrega no botão da página. Não manda
+      convites nem mensagens e não visita perfis.
+    </p>
+    <script src="janela.js"></script>
+  </body>
+</html>

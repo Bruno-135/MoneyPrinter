@@ -195,6 +195,7 @@ em `supabase/README.md`.)
 | `client_payments` | O estado de pagamento de cada mês, por cliente: valor congelado, moeda e se está pago |
 | `cnpj_fichas` | Fichas da Receita (BrasilAPI) dos leads da Base CNPJ, pedidas ao abrir a ficha e guardadas (sem CPFs) |
 | `whatsapp_robo` | Configuração do robô (WhatsApp e Instagram): modelo, sobre, objetivo, regras, avisos, orçamento; `funil` (`atual` / `novo`, migração 0073) escolhe o funil de conversa — o novo só se liga com aprovação do dono; `modelo_primeiro` (migração 0074, desligado) faz o funil novo mostrar primeiro o modelo do ramo — também só com aprovação do dono |
+| `linkedin_empresas` / `linkedin_pessoas` | LinkedIn, VERSÃO 1 (migração 0079): empresas e funcionários guardados pela extensão do Chrome «Guardar na VaiDesign» (nome, cargo, local, perfil, foto; «Membro do LinkedIn» fica de fora). `linkedin_tokens` guarda só o sha256 do token da extensão e quando o dono aceitou o risco |
 | `sites_de_exemplo` | Os sites de exemplo que o robô manda (`/v/<codigo>`, migração 0067): visitas, validade e, desde a 0074, `site_montado` (a landing page foi montada pelo robô com os dados do Maps, e o link mostra-a com o modelo do ramo) |
 
 Vista `monthly_site_report` agrega visitas e cliques por site e por mês
@@ -222,6 +223,9 @@ antiga fica sem uso. A 0077 (21/12) cria o esquema `relatorios` com
 `relatorios.resumo_diario(dia)` e o papel `n8n_resumo`, que só pode chamar essa função (o
 resumo diário do n8n na VPS; fora da API do site e dos tipos de `database.types.ts`). A 0078
 (21/12) junta `relatorios.avisos()` e `relatorios.resumo_semanal()`, para os avisos do n8n.
+A 0079 (22/12, extensão do LinkedIn) está no repositório mas AINDA NÃO FOI APLICADA (o modo
+automático da conversa bloqueou; aplica-se com a aprovação do Bruno, antes ou logo depois do
+merge do PR da FASE 1 — sem ela o ecrã /painel/linkedin dá erro).
 
 Duas notas que condicionam o código das etapas seguintes:
 
@@ -2135,6 +2139,29 @@ anteriores; ir marcando [x] à medida que se faz.
         cada cliente liga a sua caixa de e-mail; registo de clientes com dados separados,
         planos, pagamento (Stripe/Mercado Pago), termos e privacidade do produto. Diferença
         para a snov.io: Brasil/Portugal, WhatsApp na cadência, IA, robô, funil e propostas.
+      · ANDAMENTO (conversa aberta a 22/12 pela coordenação; um PR por fase):
+        FASE 0 — teste da porta 25 da VPS: por fazer (o modo automático bloqueou criar o
+        contentor de teste; precisa do «sim» do Bruno). Ideia: projeto Docker temporário
+        «teste-porta25» (alpine + nc) que só abre a ligação a gmail-smtp-in.l.google.com:25,
+        lê a saudação, manda QUIT e é apagado. Nenhum e-mail enviado.
+        FASE 1 — FEITA no código (PR «LinkedIn: extensão…», migração 0079 por aplicar):
+        · Extensão em `extensao/guardar-na-vaidesign/` (Manifest V3, sem compilação). Zip para
+          descarregar em `public/extensao/guardar-na-vaidesign.zip`, refeito com
+          `python3 extensao/montar.py` (o teste `src/lib/linkedin/extensao.test.ts` falha se o
+          zip ficar desatualizado, e confirma que o único clique é «Mostrar mais resultados»).
+        · Só corre em linkedin.com/company/*; o botão aparece no separador «Pessoas». Com um
+          clique: desce devagar (2–4 s entre passos), carrega em «Mostrar mais resultados»,
+          pára sozinha quando não aparecem novas (3 voltas) ou no máximo (300 por omissão,
+          muda-se no ícone), ou quando o Bruno volta a clicar. Lê nome, cargo, local, perfil,
+          foto, nome e site da empresa. Envia em lotes de 200.
+        · Rota `POST /api/extensao/linkedin` (token no cabeçalho Authorization; limpeza em
+          `src/lib/linkedin/guardar.ts`; a função `linkedin_guardar` confere de novo).
+        · Ecrã `/painel/linkedin` (menu «LinkedIn (empresas)», área «varrimento»): aviso do
+          risco, colar o link (o servidor NÃO vai ao LinkedIn: o link só abre o separador
+          «Pessoas» no Chrome do Bruno), instalar a extensão, gerar o código (só o dono, só
+          com «Li e aceito o risco»; o código é «VD1.» + endereço do painel e token; aparece
+          uma vez), desligar, lista de empresas (site editável — sem site não há e-mails na
+          fase 2) e de pessoas.
       · ANTES DE COMEÇAR, confirmar com o Bruno: extensão a ler funcionários só para uso
         interno (sim/não); teste da porta 25 na VPS (dar-lhe o comando, sem passwords no
         chat); domínio e caixa de envio para prospeção.
