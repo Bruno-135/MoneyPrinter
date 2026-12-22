@@ -81,5 +81,17 @@
     return null;
   }
 
-  globalThis.vaiDesignLer = { lerEmpresa, lerCartoes, botaoMostrarMais };
+  // Na página «Sobre» da empresa: o link do campo «Site» (Website). Só lê.
+  function lerSiteSobre() {
+    for (const dt of document.querySelectorAll('main dt')) {
+      if (!/^(site|website|sitio web|sítio web)$/i.test(texto(dt))) continue;
+      let dd = dt.nextElementSibling;
+      while (dd && dd.tagName !== 'DD') dd = dd.nextElementSibling;
+      const a = dd && dd.querySelector('a[href]');
+      if (a) return a.href;
+    }
+    return null;
+  }
+
+  globalThis.vaiDesignLer = { lerEmpresa, lerCartoes, botaoMostrarMais, lerSiteSobre };
 })();

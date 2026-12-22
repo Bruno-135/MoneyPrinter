@@ -56,9 +56,12 @@ describe('a extensão «Guardar na VaiDesign»', () => {
 describe('o robô do LinkedIn (VPS)', () => {
   const robo = ler('public/robo-linkedin/robo.mjs');
 
-  it('só abre o separador «Pessoas» da empresa pedida', () => {
-    expect(robo.match(/\.goto\(/g)).toHaveLength(1);
+  it('só abre o separador «Pessoas» e, para o site, a página «Sobre» da empresa pedida', () => {
+    expect(robo.match(/\.goto\(/g)).toHaveLength(2);
     expect(robo).toMatch(/const url = `https:\/\/www\.linkedin\.com\/company\/\$\{pedido\.slug\}\/people\/`;/);
+    expect(robo).toMatch(/const sobre = `https:\/\/www\.linkedin\.com\/company\/\$\{pedido\.slug\}\/about\/`;/);
+    expect(robo).toMatch(/await pagina\.goto\(url,/);
+    expect(robo).toMatch(/await pagina\.goto\(sobre,/);
   });
 
   it('só carrega em «Mostrar mais resultados»: nunca convites, mensagens ou seguir', () => {
@@ -105,5 +108,35 @@ describe('ler.js: o nome da empresa', () => {
 
   it('deixa o nome como está quando não há sufixo', () => {
     expect(lerEmpresaCom('x | LinkedIn', 'Pessoas & Cia').nome).toBe('Pessoas & Cia');
+  });
+});
+
+describe('ler.js: o site na página «Sobre»', () => {
+  function lerSiteCom(campos: [string, string | null][]) {
+    const els = campos.flatMap(([rotulo, href]) => {
+      const dd = { tagName: 'DD', nextElementSibling: null as unknown, querySelector: () => (href ? { href } : null) };
+      const dt = { tagName: 'DT', innerText: rotulo, nextElementSibling: dd };
+      return [dt, dd];
+    });
+    const sandbox: Record<string, unknown> = {
+      location: { pathname: '/company/acme/about/' },
+      document: {
+        title: '',
+        querySelector: () => null,
+        querySelectorAll: (q: string) => (q === 'main dt' ? els.filter((e) => e.tagName === 'DT') : []),
+      },
+    };
+    sandbox.globalThis = sandbox;
+    runInNewContext(ler('extensao/guardar-na-vaidesign/ler.js'), sandbox);
+    return (sandbox.vaiDesignLer as { lerSiteSobre: () => string | null }).lerSiteSobre();
+  }
+
+  it('lê o link do campo «Site»', () => {
+    expect(lerSiteCom([['Setor', null], ['Site', 'https://www.embracon.com.br/']])).toBe('https://www.embracon.com.br/');
+    expect(lerSiteCom([['Website', 'https://acme.com']])).toBe('https://acme.com');
+  });
+
+  it('sem campo «Site», devolve null', () => {
+    expect(lerSiteCom([['Setor', null]])).toBeNull();
   });
 });
