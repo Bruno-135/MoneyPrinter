@@ -97,3 +97,25 @@ export async function enviarUm(job, senha) {
     };
   }
 }
+
+/** Envia uma resposta escrita pelo Bruno na caixa única, no mesmo fio. */
+export async function enviarResposta(r, senha) {
+  const texto = r.caixa.assinatura ? `${r.texto.trim()}\n\n${String(r.caixa.assinatura).trim()}` : r.texto.trim();
+  const mensagem = {
+    from: r.caixa.nome_remetente ? { name: r.caixa.nome_remetente, address: r.caixa.endereco } : r.caixa.endereco,
+    to: r.para,
+    subject: /^re:/i.test(r.assunto) ? r.assunto : `Re: ${r.assunto}`,
+    text: texto,
+    html: emHtml(texto),
+  };
+  if (r.in_reply_to) {
+    mensagem.inReplyTo = r.in_reply_to;
+    mensagem.references = [r.in_reply_to];
+  }
+  try {
+    const x = await transporte(r.caixa, senha).sendMail(mensagem);
+    return { ok: true, messageId: x.messageId, erro: null };
+  } catch (e) {
+    return { ok: false, messageId: null, erro: String(e.message || e).slice(0, 300) };
+  }
+}

@@ -34,6 +34,9 @@
  * `linkedin_contas` e `linkedin_pedidos` e as funções `linkedin_*` que o site
  * chama (as do robô, `linkedin_robo_*` com token, só a VPS as usa).
  *
+ * Também à mão (0082): `email_mensagens` e `email_respostas` (caixa única) e as
+ * colunas `imap_*` de `email_caixas`.
+ *
  * Também à mão (0081): `email_caixas`, `email_campanhas`, `email_destinatarios`
  * e `email_envios` (campanhas de e-mail; as funções `email_robo_*` só a VPS usa).
  *
@@ -1908,6 +1911,9 @@ export type Database = {
           ultimo_envio_em: string | null
           created_at: string
           updated_at: string
+          imap_ultimo_uid: number | null
+          imap_validade: number | null
+          imap_lido_em: string | null
         }
         Insert: {
           id?: string
@@ -1935,6 +1941,9 @@ export type Database = {
           ultimo_envio_em?: string | null
           created_at?: string
           updated_at?: string
+          imap_ultimo_uid?: number | null
+          imap_validade?: number | null
+          imap_lido_em?: string | null
         }
         Update: {
           id?: string
@@ -1962,6 +1971,9 @@ export type Database = {
           ultimo_envio_em?: string | null
           created_at?: string
           updated_at?: string
+          imap_ultimo_uid?: number | null
+          imap_validade?: number | null
+          imap_lido_em?: string | null
         }
         Relationships: []
       }
@@ -2144,6 +2156,135 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      email_mensagens: {
+        Row: {
+          id: string
+          owner_id: string
+          caixa_id: string
+          destinatario_id: string | null
+          sentido: string
+          contacto: string
+          contacto_nome: string | null
+          assunto: string | null
+          texto: string | null
+          message_id: string | null
+          in_reply_to: string | null
+          recebida_em: string
+          lida: boolean
+          tipo: string
+          interesse: string | null
+          interesse_por: string | null
+          business_id: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          caixa_id: string
+          destinatario_id?: string | null
+          sentido: string
+          contacto: string
+          contacto_nome?: string | null
+          assunto?: string | null
+          texto?: string | null
+          message_id?: string | null
+          in_reply_to?: string | null
+          recebida_em?: string
+          lida?: boolean
+          tipo?: string
+          interesse?: string | null
+          interesse_por?: string | null
+          business_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          caixa_id?: string
+          destinatario_id?: string | null
+          sentido?: string
+          contacto?: string
+          contacto_nome?: string | null
+          assunto?: string | null
+          texto?: string | null
+          message_id?: string | null
+          in_reply_to?: string | null
+          recebida_em?: string
+          lida?: boolean
+          tipo?: string
+          interesse?: string | null
+          interesse_por?: string | null
+          business_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_mensagens_destinatario_id_fkey"
+            columns: ["destinatario_id"]
+            isOneToOne: false
+            referencedRelation: "email_destinatarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_mensagens_caixa_id_fkey"
+            columns: ["caixa_id"]
+            isOneToOne: false
+            referencedRelation: "email_caixas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_respostas: {
+        Row: {
+          id: string
+          owner_id: string
+          caixa_id: string
+          mensagem_id: string | null
+          para: string
+          assunto: string
+          texto: string
+          in_reply_to: string | null
+          estado: string
+          erro: string | null
+          enviada_em: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          caixa_id: string
+          mensagem_id?: string | null
+          para: string
+          assunto: string
+          texto: string
+          in_reply_to?: string | null
+          estado?: string
+          erro?: string | null
+          enviada_em?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          caixa_id?: string
+          mensagem_id?: string | null
+          para?: string
+          assunto?: string
+          texto?: string
+          in_reply_to?: string | null
+          estado?: string
+          erro?: string | null
+          enviada_em?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       email_envios: {
         Row: {

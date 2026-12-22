@@ -19,7 +19,8 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { decifrar, gerarChaves } from './cifra.mjs';
 import { verificarEmpresa } from './verificar.mjs';
-import { enviarUm, testarCaixa } from './enviar.mjs';
+import { enviarResposta, enviarUm, testarCaixa } from './enviar.mjs';
+import { lerCaixa } from './caixa.mjs';
 
 const {
   SUPABASE_URL,
@@ -241,7 +242,45 @@ async function main() {
     ...Array.from({ length: n }, (_, i) => esperar(i * entre(60_000, 120_000)).then(() => leitor(chave, i + 1))),
     verificador(),
     enviador(chave),
+    caixaUnica(chave),
   ]);
+}
+
+// ---------- caixa única (fase 4): ler as respostas e enviar as do Bruno ----------
+async function caixaUnica(chave) {
+  for (;;) {
+    try {
+      for (const caixa of (await rpc('email_robo_caixas_a_ler', { p_token: ROBO_TOKEN })) || []) {
+        try {
+          const r = await lerCaixa(caixa, decifrar(caixa.senha, chave.privada));
+          const n = await rpc('email_robo_gravar_lidas', {
+            p_token: ROBO_TOKEN, p_caixa: caixa.id, p_ultimo_uid: r.ultimoUid, p_validade: r.validade,
+            p_mensagens: r.mensagens,
+          });
+          if (n) log(`[caixa única] ${caixa.endereco}: ${n} mensagens novas.`);
+        } catch (e) {
+          log(`[caixa única] ${caixa.endereco}: ${String(e.message || e).slice(0, 200)}`);
+        }
+      }
+      for (;;) {
+        const resposta = await rpc('email_robo_resposta_proxima', { p_token: ROBO_TOKEN });
+        if (!resposta) break;
+        let r;
+        try {
+          r = await enviarResposta(resposta, decifrar(resposta.caixa.senha, chave.privada));
+        } catch {
+          r = { ok: false, messageId: null, erro: 'Senha da caixa ilegível: ligue-a outra vez.' };
+        }
+        await rpc('email_robo_resposta_enviada', {
+          p_token: ROBO_TOKEN, p_resposta: resposta.id, p_ok: r.ok, p_message_id: r.messageId, p_erro: r.erro,
+        });
+        log(`[caixa única] Resposta para ${resposta.para}: ${r.ok ? 'enviada' : 'falhou'}.`);
+      }
+    } catch (e) {
+      log('[caixa única]', e.message);
+    }
+    await esperar(entre(1, 2) * 60_000);
+  }
 }
 
 /** Confirma os endereços colados nas campanhas. true se havia trabalho. */

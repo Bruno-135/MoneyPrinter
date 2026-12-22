@@ -39,7 +39,8 @@ const fmt = {
   quota: (e) => '⚠️ Google Maps: ' + e.nome + ' em ' + Math.floor(100 * e.usado / e.gratis)
     + '% do grátis do mês (' + e.usado + ' de ' + e.gratis + ')',
   chip: (e) => '📵 WhatsApp: ' + e.nome + ' — ' + e.problema,
-  resolvido: (e) => '✅ ' + (e.linkedin ? 'LinkedIn' : 'WhatsApp') + ': ' + e.nome + ' — voltou ao normal',
+  resolvido: (e) => '✅ ' + (e.origem || 'WhatsApp') + ': ' + e.nome + ' — voltou ao normal',
+  caixa: (e) => '📮 Caixa de e-mail ' + e.nome + ' parada — ' + e.problema + (e.link ? '\n👉 ' + e.link : ''),
   linkedin: (e) => '🛑 LinkedIn: conta «' + e.nome + '» parada — ' + e.problema + (e.link ? '\n👉 ' + e.link : ''),
 };
 
@@ -102,7 +103,7 @@ const atuais = {};
 for (const e of a) {
   if (!e || !e.chave || !fmt[e.tipo]) continue;
   if (e.estado) {
-    const nomeDoEstado = e.tipo === 'linkedin' ? 'LinkedIn:' + e.nome : e.nome;
+    const nomeDoEstado = e.tipo === 'linkedin' ? 'LinkedIn:' + e.nome : e.tipo === 'caixa' ? 'E-mail:' + e.nome : e.nome;
     atuais[e.chave] = nomeDoEstado;
     if (!estados[e.chave]) { estados[e.chave] = nomeDoEstado; novos.push(e); }
   } else if (!vistos[e.chave]) {
@@ -116,8 +117,8 @@ for (const k of Object.keys(estados)) {
 }
 for (const nome of Object.keys(voltaram)) {
   if (Object.values(estados).includes(nome)) continue;
-  const doLinkedin = nome.startsWith('LinkedIn:');
-  novos.push({ tipo: 'resolvido', nome: doLinkedin ? nome.slice(9) : nome, linkedin: doLinkedin });
+  const m = /^(LinkedIn|E-mail):(.*)$/.exec(nome);
+  novos.push({ tipo: 'resolvido', nome: m ? m[2] : nome, origem: m ? m[1] : 'WhatsApp' });
 }
 for (const k of Object.keys(vistos)) {
   if (agora - vistos[k] > 40 * 864e5) delete vistos[k];
