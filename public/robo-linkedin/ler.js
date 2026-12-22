@@ -73,12 +73,26 @@
 
   // Devolve o botão «Mostrar mais resultados», ou null. Não carrega nele.
   function botaoMostrarMais() {
+    const classe = document.querySelector('main button.scaffold-finite-scroll__load-button');
+    if (classe) return classe.disabled ? null : classe;
     for (const b of document.querySelectorAll('main button')) {
-      if (/mostrar mais resultados|show more results|ver mais resultados|mais resultados/i.test(texto(b))) {
+      if (/mostrar mais resultados|exibir mais resultados|show more results|ver mais resultados|mais resultados/i.test(texto(b))) {
         return b.disabled ? null : b;
       }
     }
     return null;
+  }
+
+  // Quantos cartões de pessoas há na página, CONTANDO os «Membro do LinkedIn»
+  // (fora da rede: não se guardam, mas mostram que a lista ainda está a crescer).
+  function totalDeCartoes() {
+    const cartoes = new Set();
+    for (const el of document.querySelectorAll(
+      'main a[href*="/in/"], main [class*="lockup__title"], main .org-people-profile-card__profile-title',
+    )) {
+      cartoes.add(el.closest('li') || el.parentElement);
+    }
+    return cartoes.size;
   }
 
   // Na página «Sobre» da empresa: o link do campo «Site» (Website). Só lê.
@@ -93,5 +107,5 @@
     return null;
   }
 
-  globalThis.vaiDesignLer = { lerEmpresa, lerCartoes, botaoMostrarMais, lerSiteSobre };
+  globalThis.vaiDesignLer = { lerEmpresa, lerCartoes, botaoMostrarMais, lerSiteSobre, totalDeCartoes };
 })();
