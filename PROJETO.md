@@ -1253,6 +1253,9 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
     visuais (imagens) para o Bruno escolher, antes de mexer no código. Nas palavras dele: «deixar
     o sistema, assim, de uma forma bem intuitiva, legal, fácil de mexer também, com tudo que ele
     já tem». (Liga com o 13b, design para quem compra.)
+    Depois do design: transformar o painel num APLICATIVO no telemóvel (pergunta do dono, 22/12).
+    Começar pelo grátis: app instalável pelo navegador (PWA, com ícone e notificações). Lojas da
+    Apple e do Google só se o Bruno quiser (têm custo de conta de programador).
 13. POR ÚLTIMO — COMERCIALIZAÇÃO DO SISTEMA DE PROSPEÇÃO (pedido do dono, 18/12/2026; o dono
     mandou deixá-la para o fim, depois de tudo o resto) — UMA tarefa só, com
     todos os tópicos dentro dela (o dono pediu para ficarem juntos aqui):
