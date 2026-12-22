@@ -162,6 +162,25 @@ async function ler(pedido, cookie) {
       0,
       pedido.maximo,
     );
+
+    // O separador «Pessoas» quase nunca mostra o site da empresa, e sem site
+    // não há e-mails. Então abre a página «Sobre» da MESMA empresa e lê só o
+    // campo «Site». Se falhar, as pessoas já lidas ficam na mesma.
+    if (!empresa.site) {
+      try {
+        await esperar(entre(4000, 8000));
+        const sobre = `https://www.linkedin.com/company/${pedido.slug}/about/`;
+        await pagina.goto(sobre, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        paginas++;
+        await esperar(entre(4000, 7000));
+        if (!(await problemaDaConta(pagina)) && /\/company\/[^/]+\/about/i.test(new URL(pagina.url()).pathname)) {
+          await pagina.addScriptTag({ content: LER_JS });
+          empresa.site = await pagina.evaluate(() => globalThis.vaiDesignLer.lerSiteSobre());
+        }
+      } catch (e) {
+        log(`Não consegui ler o site na página «Sobre»: ${String(e.message || e).slice(0, 120)}`);
+      }
+    }
     return { empresa, pessoas, paginas };
   } finally {
     await navegador.close().catch(() => {});
