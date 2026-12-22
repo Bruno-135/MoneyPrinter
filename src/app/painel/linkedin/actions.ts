@@ -4,14 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { exigirAcesso, exigirSerDono } from '@/lib/equipa/quem-sou';
 import { publicEnv } from '@/lib/env';
-import { contactosDoSite } from '@/lib/emails/recolher';
-import {
-  candidatosDaPessoa,
-  descobrirFormato,
-  ehGratis,
-  emTexto,
-  formatoPorId,
-} from '@/lib/linkedin/emails';
+import { prepararEmpresa } from '@/lib/linkedin/preparar';
+import { formatoPorId } from '@/lib/linkedin/emails';
 import { notaDaPessoa } from '@/lib/linkedin/qualificar';
 import { POR_CHAMADA, classificarCargos } from '@/lib/linkedin/qualificar-ia';
 import { dominioDoSite, slugDaEmpresa } from '@/lib/linkedin/guardar';
@@ -70,6 +64,8 @@ export async function guardarSite(form: FormData): Promise<void> {
     .update({
       site: site ? site.slice(0, 500) : null,
       dominio,
+      // Site novo: o robô volta a ler o site e a preparar os e-mails sozinho.
+      site_lido_em: null,
     })
     .eq('id', id);
   revalidatePath(CAMINHO);
@@ -232,23 +228,19 @@ export async function descobrirEmails(_antes: Estado, form: FormData): Promise<E
   if (!empresa.dominio) {
     return { texto: 'Falta o site da empresa: escreva-o na lista e grave primeiro.', erro: true };
   }
-  if (ehGratis(empresa.dominio)) {
-    return { texto: 'O site aponta para um e-mail grátis (gmail, hotmail…), não para a empresa.', erro: true };
-  }
-
   const { data: pessoas } = await db
     .from('linkedin_pessoas')
     .select('id, nome, email_estado')
     .eq('empresa_id', empresa.id)
     .limit(1000);
-  const lista = pessoas ?? [];
-
-  const site = await contactosDoSite(empresa.site ?? empresa.dominio);
-  const descoberto = descobrirFormato(
-    site.emails,
-    lista.map((p) => p.nome),
-    empresa.dominio,
+  // Quem já tem resposta (válido, arriscado, inválido) fica como está.
+  const aPreparar = (pessoas ?? []).filter((p) =>
+    ['sem_dados', 'desconhecido', 'por_verificar'].includes(p.email_estado),
   );
+
+  const preparado = await prepararEmpresa(empresa.site ?? empresa.dominio, empresa.dominio, aPreparar);
+  if ('erro' in preparado) return { texto: preparado.erro, erro: true };
+  const { site, descoberto } = preparado;
   await db
     .from('linkedin_empresas')
     .update({
@@ -260,24 +252,21 @@ export async function descobrirEmails(_antes: Estado, form: FormData): Promise<E
     })
     .eq('id', empresa.id);
 
-  // Quem já tem resposta (válido, arriscado, inválido) fica como está.
-  const aPreparar = lista.filter((p) => ['sem_dados', 'desconhecido', 'por_verificar'].includes(p.email_estado));
   let prontas = 0;
   let semNome = 0;
-  for (let i = 0; i < aPreparar.length; i += 20) {
+  for (let i = 0; i < preparado.pessoas.length; i += 20) {
     await Promise.all(
-      aPreparar.slice(i, i + 20).map(async (p) => {
-        const c = candidatosDaPessoa(p.nome, empresa.dominio!, descoberto);
-        if (c.length === 0) semNome++;
+      preparado.pessoas.slice(i, i + 20).map(async (p) => {
+        if (p.candidatos.length === 0) semNome++;
         else prontas++;
         await db
           .from('linkedin_pessoas')
           .update(
-            c.length === 0
+            p.candidatos.length === 0
               ? { email_estado: 'sem_dados', email_candidatos: [], email_motivo: 'Só um nome: não dá para montar o e-mail.' }
               : {
                   email_estado: 'por_verificar',
-                  email_candidatos: c.map(emTexto),
+                  email_candidatos: p.candidatos,
                   email_motivo: null,
                   email_tentativas: 0,
                 },

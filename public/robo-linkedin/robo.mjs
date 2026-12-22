@@ -21,6 +21,7 @@ import { decifrar, gerarChaves } from './cifra.mjs';
 import { verificarEmpresa } from './verificar.mjs';
 import { enviarResposta, enviarUm, testarCaixa } from './enviar.mjs';
 import { lerCaixa } from './caixa.mjs';
+import { prepararEmpresa } from './preparar.mjs';
 
 const {
   SUPABASE_URL,
@@ -262,6 +263,7 @@ async function main() {
   // Arranques desencontrados, para não abrirem todos ao mesmo segundo.
   await Promise.all([
     ...Array.from({ length: n }, (_, i) => esperar(i * entre(60_000, 120_000)).then(() => leitor(chave, i + 1))),
+    preparador(),
     verificador(),
     enviador(chave),
     caixaUnica(chave),
@@ -371,6 +373,49 @@ async function enviador(chave) {
     log(`[envio] Passo ${job.passo} pela ${job.caixa.endereco}: ${r.ok ? 'enviado' : `falhou (${r.erro})`}.`);
     // Um respiro curto entre envios (cada caixa já tem 3 min na base).
     await esperar(entre(20, 60) * 1000);
+  }
+}
+
+// ---------- preparar os e-mails (sem o botão do painel; nunca envia nada) ----------
+// Logo a seguir a ler uma empresa: lê o site público dela, descobre o formato e
+// monta os endereços prováveis de cada pessoa. O verificador confirma-os depois.
+async function preparador() {
+  for (;;) {
+    let empresa = null;
+    try {
+      empresa = await rpc('linkedin_robo_preparar_proxima', { p_token: ROBO_TOKEN });
+    } catch (e) {
+      log('[preparar] Supabase não respondeu:', e.message);
+      await esperar(entre(10, 20) * 60_000);
+      continue;
+    }
+    if (!empresa || !empresa.pessoas || empresa.pessoas.length === 0) {
+      await esperar(entre(2, 4) * 60_000);
+      continue;
+    }
+    try {
+      const r = await prepararEmpresa(empresa.site || empresa.dominio, empresa.dominio, empresa.pessoas);
+      if ('erro' in r) {
+        log(`[preparar] ${empresa.dominio}: ${r.erro}`);
+        await esperar(entre(2, 4) * 60_000);
+        continue;
+      }
+      const n = await rpc('linkedin_robo_preparar_gravar', {
+        p_token: ROBO_TOKEN,
+        p_empresa: empresa.empresa,
+        p_site: {
+          emails: r.site.emails,
+          telefone: r.site.telefone,
+          formato: r.descoberto?.formato ?? null,
+          fonte: r.descoberto?.fonte ?? null,
+        },
+        p_pessoas: r.pessoas,
+      });
+      log(`[preparar] ${empresa.dominio}: ${n} pessoas na fila para confirmar${r.site.abriu ? '' : ' (o site não abriu)'}.`);
+    } catch (e) {
+      log('[preparar] Não consegui preparar:', String(e.message || e).slice(0, 200));
+      await esperar(entre(2, 4) * 60_000);
+    }
   }
 }
 
