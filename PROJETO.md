@@ -1251,6 +1251,16 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
     uma ficha (todos os canais); caixa única de respostas com a origem de cada contacto e
     relatório por origem; saúde do e-mail (SPF/DKIM/DMARC, listas negras, validação,
     devoluções); campanhas com os nossos leads (filtros, cadência multicanal, limites).
+12b. DESIGN GERAL DO SISTEMA (pedido do dono, 22/12/2026) — DEPOIS de acabar toda a parte do
+    e-mail/LinkedIn (11 e 12) e antes da comercialização. Rever o sistema INTEIRO, com tudo o
+    que já tem, para ficar «bem intuitivo, legal, fácil de mexer»: visual bonito, cada ecrã
+    com o próximo passo óbvio, linguagem simples, bom no telemóvel. Primeiro passo: propostas
+    visuais (imagens) para o Bruno escolher, antes de mexer no código. Nas palavras dele: «deixar
+    o sistema, assim, de uma forma bem intuitiva, legal, fácil de mexer também, com tudo que ele
+    já tem». (Liga com o 13b, design para quem compra.)
+    Depois do design: transformar o painel num APLICATIVO no telemóvel (pergunta do dono, 22/12).
+    Começar pelo grátis: app instalável pelo navegador (PWA, com ícone e notificações). Lojas da
+    Apple e do Google só se o Bruno quiser (têm custo de conta de programador).
 13. POR ÚLTIMO — COMERCIALIZAÇÃO DO SISTEMA DE PROSPEÇÃO (pedido do dono, 18/12/2026; o dono
     mandou deixá-la para o fim, depois de tudo o resto) — UMA tarefa só, com
     todos os tópicos dentro dela (o dono pediu para ficarem juntos aqui):
