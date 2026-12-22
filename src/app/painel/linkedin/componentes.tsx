@@ -1,23 +1,40 @@
 'use client';
 
-import { useState } from 'react';
+import { useActionState, useState } from 'react';
 import { linkDasPessoas } from '@/lib/linkedin/guardar';
-import { gerarCodigoDaExtensao } from './actions';
+import {
+  gerarCodigoDaExtensao,
+  gerarTokenDoRobo,
+  ligarContaAMao,
+  pedirLeitura,
+  type Estado,
+} from './actions';
 
 const BOTAO =
   'rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50';
 const BOTAO_SECUNDARIO =
   'rounded-lg border border-line px-4 py-2 text-sm font-semibold hover:border-brand-600 disabled:opacity-50';
 
+export interface ContaParaEscolher {
+  id: string;
+  nome: string;
+  estado: string;
+}
+
 /**
- * «Colar o link». O servidor NÃO vai ao LinkedIn: o link só serve para abrir o
- * separador «Pessoas» certo no browser do Bruno, onde a extensão lê a página.
+ * Procurar uma empresa. O Bruno escolhe como:
+ * - «Extensão (o meu Chrome)»: o link só abre o separador «Pessoas» no Chrome
+ *   dele, e é a extensão que lê. O servidor NÃO vai ao LinkedIn.
+ * - «Conta ligada: X»: fica na fila e o robô da VPS lê com essa conta.
  */
-export function ColarLink() {
+export function Procurar({ contas }: { contas: ContaParaEscolher[] }) {
   const [texto, setTexto] = useState('');
+  const [modo, setModo] = useState('extensao');
   const [erro, setErro] = useState<string | null>(null);
+  const [estado, accao] = useActionState<Estado, FormData>(pedirLeitura, null);
 
   function abrir(e: React.FormEvent) {
+    if (modo !== 'extensao') return; // vai para a fila pelo formulário
     e.preventDefault();
     const link = linkDasPessoas(texto);
     if (!link) {
@@ -29,21 +46,127 @@ export function ColarLink() {
   }
 
   return (
-    <form onSubmit={abrir} className="flex flex-col gap-2">
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <input
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder="https://www.linkedin.com/company/nome-da-empresa/"
-          className="flex-1 rounded-lg border border-line bg-surf2 px-3 py-2 text-sm"
-          aria-label="Link da empresa no LinkedIn"
-        />
+    <form action={accao} onSubmit={abrir} className="flex flex-col gap-2">
+      <input
+        name="link"
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        placeholder="https://www.linkedin.com/company/nome-da-empresa/"
+        className="rounded-lg border border-line bg-surf2 px-3 py-2 text-sm"
+        aria-label="Link da empresa no LinkedIn"
+      />
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <select
+          name="conta"
+          value={modo === 'extensao' ? '' : modo}
+          onChange={(e) => setModo(e.target.value || 'extensao')}
+          className="rounded-lg border border-line bg-surf2 px-3 py-2 text-sm"
+          aria-label="Com o quê"
+        >
+          <option value="">Extensão (o meu Chrome)</option>
+          {contas.map((c) => (
+            <option key={c.id} value={c.id} disabled={c.estado !== 'ativa'}>
+              Conta ligada: {c.nome}
+              {c.estado !== 'ativa' ? ` (${c.estado})` : ''}
+            </option>
+          ))}
+        </select>
+        {modo !== 'extensao' && (
+          <label className="flex items-center gap-1.5 text-sm text-ink2">
+            até
+            <input
+              name="maximo"
+              type="number"
+              min={10}
+              max={1000}
+              step={10}
+              defaultValue={300}
+              className="w-20 rounded-lg border border-line bg-surf2 px-2 py-1.5"
+            />
+            pessoas
+          </label>
+        )}
         <button type="submit" className={BOTAO}>
-          Abrir «Pessoas» no LinkedIn
+          {modo === 'extensao' ? 'Abrir «Pessoas» no LinkedIn' : 'Pôr o robô a ler'}
         </button>
       </div>
       {erro && <p className="text-sm text-red-600">{erro}</p>}
+      <Aviso estado={estado} />
     </form>
+  );
+}
+
+function Aviso({ estado }: { estado: Estado }) {
+  if (!estado) return null;
+  return (
+    <p
+      className={`rounded-lg px-3 py-2 text-sm ${
+        estado.erro
+          ? 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300'
+          : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
+      }`}
+    >
+      {estado.texto}
+    </p>
+  );
+}
+
+/** Liga uma conta colando a sessão à mão (o caminho fácil é pela extensão). */
+export function LigarContaAMao() {
+  const [estado, accao] = useActionState<Estado, FormData>(ligarContaAMao, null);
+  return (
+    <form action={accao} className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <input
+          name="nome"
+          maxLength={80}
+          placeholder="Nome (ex.: Conta 2)"
+          className="rounded-lg border border-line bg-surf2 px-3 py-2 text-sm sm:w-48"
+          aria-label="Nome da conta"
+        />
+        <input
+          name="cookie"
+          type="password"
+          autoComplete="off"
+          placeholder="valor do cookie li_at"
+          className="flex-1 rounded-lg border border-line bg-surf2 px-3 py-2 text-sm"
+          aria-label="Sessão do LinkedIn (cookie li_at)"
+        />
+        <button type="submit" className={BOTAO_SECUNDARIO}>
+          Ligar
+        </button>
+      </div>
+      <Aviso estado={estado} />
+    </form>
+  );
+}
+
+/** Token do robô: aparece UMA vez, para pôr na variável ROBO_TOKEN do projeto na Hostinger. */
+export function GerarTokenDoRobo({ jaTem }: { jaTem: boolean }) {
+  const [token, setToken] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  async function gerar() {
+    if (jaTem && !confirm('Gerar outro token? O robô na VPS pára até trocar a variável.')) return;
+    const r = await gerarTokenDoRobo();
+    setToken(r.token);
+    setErro(r.erro);
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <button type="button" onClick={gerar} className={`${BOTAO_SECUNDARIO} self-start`}>
+        {jaTem ? 'Gerar token novo do robô' : 'Gerar token do robô'}
+      </button>
+      {erro && <p className="text-sm text-red-600">{erro}</p>}
+      {token && (
+        <div className="flex flex-col gap-1.5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-[13px] dark:border-amber-800 dark:bg-amber-950/30">
+          <span className="font-semibold">
+            Copie agora: é o valor da variável ROBO_TOKEN do projeto «robo-linkedin» na Hostinger.
+            Não volta a aparecer.
+          </span>
+          <code className="break-all font-mono">{token}</code>
+        </div>
+      )}
+    </div>
   );
 }
 

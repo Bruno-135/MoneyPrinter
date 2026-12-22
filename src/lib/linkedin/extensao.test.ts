@@ -7,8 +7,10 @@ import { join } from 'node:path';
  * a que está em extensao/guardar-na-vaidesign. O zip vai sem compressão, por
  * isso cada ficheiro aparece lá tal e qual. Falhou? `python3 extensao/montar.py`.
  */
-const PASTA = join(process.cwd(), 'extensao/guardar-na-vaidesign');
-const zip = readFileSync(join(process.cwd(), 'public/extensao/guardar-na-vaidesign.zip'));
+const RAIZ = process.cwd();
+const PASTA = join(RAIZ, 'extensao/guardar-na-vaidesign');
+const ler = (f: string) => readFileSync(join(RAIZ, f), 'utf-8');
+const zip = readFileSync(join(RAIZ, 'public/extensao/guardar-na-vaidesign.zip'));
 
 describe('a extensão «Guardar na VaiDesign»', () => {
   it('o zip para descarregar está em dia', () => {
@@ -18,18 +20,64 @@ describe('a extensão «Guardar na VaiDesign»', () => {
     }
   });
 
+  it('o robô da VPS lê a página com o mesmo ler.js da extensão', () => {
+    expect(ler('public/robo-linkedin/ler.js')).toBe(ler('extensao/guardar-na-vaidesign/ler.js'));
+  });
+
   it('não faz nada sozinha no LinkedIn: sem convites, mensagens nem visitas a perfis', () => {
-    const conteudo = readFileSync(join(PASTA, 'conteudo.js'), 'utf-8');
-    const manifesto = JSON.parse(readFileSync(join(PASTA, 'manifest.json'), 'utf-8'));
-    // Só corre nas páginas de empresa, e só pede para guardar a ligação.
+    const conteudo = ler('extensao/guardar-na-vaidesign/conteudo.js');
+    const leitura = ler('extensao/guardar-na-vaidesign/ler.js');
+    const manifesto = JSON.parse(ler('extensao/guardar-na-vaidesign/manifest.json'));
+    // Só corre nas páginas de empresa.
     expect(manifesto.content_scripts[0].matches).toEqual(['https://www.linkedin.com/company/*']);
-    expect(manifesto.permissions).toEqual(['storage']);
+    expect(manifesto.permissions).toEqual(['storage', 'cookies']);
+    expect(manifesto.description.length).toBeLessThanOrEqual(132);
     // Não abre outras páginas nem pede nada ao LinkedIn por trás.
-    expect(conteudo).not.toMatch(/window\.open|location\.(href|assign)\s*=|fetch\(|XMLHttpRequest/);
-    // O único botão do LinkedIn em que carrega é «Mostrar mais resultados».
+    for (const js of [conteudo, leitura]) {
+      expect(js).not.toMatch(/window\.open|location\.(href|assign)\s*=|fetch\(|XMLHttpRequest/);
+    }
+    // A leitura não carrega em nada; a extensão só em «Mostrar mais resultados».
+    expect(leitura).not.toMatch(/\.click\(\)/);
     expect(conteudo.match(/\.click\(\)/g)).toEqual(['.click()']);
     expect(conteudo).toMatch(/mais\.click\(\)/);
     // Pausa entre passos (como uma pessoa).
     expect(conteudo).toMatch(/2000 \+ Math\.random\(\) \* 2000/);
+  });
+
+  it('a sessão do LinkedIn só se lê quando o Bruno carrega em «Ligar esta conta»', () => {
+    const fundo = ler('extensao/guardar-na-vaidesign/fundo.js');
+    expect(fundo.match(/chrome\.cookies\.get/g)).toHaveLength(1);
+    expect(fundo).toMatch(/name: 'li_at'/);
+    expect(fundo).toMatch(/tipo === 'ligar_conta'/);
+  });
+});
+
+describe('o robô do LinkedIn (VPS)', () => {
+  const robo = ler('public/robo-linkedin/robo.mjs');
+
+  it('só abre o separador «Pessoas» da empresa pedida', () => {
+    expect(robo.match(/\.goto\(/g)).toHaveLength(1);
+    expect(robo).toMatch(/const url = `https:\/\/www\.linkedin\.com\/company\/\$\{pedido\.slug\}\/people\/`;/);
+  });
+
+  it('só carrega em «Mostrar mais resultados»: nunca convites, mensagens ou seguir', () => {
+    expect(robo.match(/\.click\(/g)).toEqual(['.click(']);
+    expect(robo).toMatch(/const b = globalThis\.vaiDesignLer\.botaoMostrarMais\(\);/);
+    expect(robo).not.toMatch(/getByRole|getByText|\/in\/\$\{|messaging|invite/i);
+  });
+
+  it('vai devagar, só em horas de trabalho, e pára a conta quando o LinkedIn reclama', () => {
+    expect(robo).toMatch(/entre\(3000, 7000\)/);
+    expect(robo).toMatch(/entre\(8, 15\) \* 60_000/);
+    expect(robo).toMatch(/horaDeTrabalhar\(\)/);
+    for (const estado of ['verificacao', 'sessao_expirada', 'limitada']) {
+      expect(robo).toContain(`'${estado}'`);
+    }
+  });
+
+  it('não escreve o cookie nos logs', () => {
+    for (const linha of robo.split('\n').filter((l) => /log\(/.test(l))) {
+      expect(linha).not.toMatch(/cookie/i);
+    }
   });
 });

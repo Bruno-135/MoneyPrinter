@@ -1,21 +1,35 @@
 {
   "manifest_version": 3,
   "name": "Guardar na VaiDesign",
-  "version": "1.0.0",
-  "description": "Guarda no painel da VaiDesign as pessoas do separador «Pessoas» de uma empresa no LinkedIn, quando carrega no botão. Não faz nada sozinha.",
-  "permissions": ["storage"],
+  "version": "1.1.0",
+  "description": "Guarda no painel da VaiDesign as pessoas de uma empresa no LinkedIn, só quando carrega no botão. Não faz nada sozinha.",
+  "permissions": [
+    "storage",
+    "cookies"
+  ],
   "host_permissions": [
+    "https://www.linkedin.com/*",
     "https://vaidesign.net/*",
     "https://www.vaidesign.net/*",
     "http://localhost:3000/*"
   ],
-  "background": { "service_worker": "fundo.js" },
+  "background": {
+    "service_worker": "fundo.js"
+  },
   "content_scripts": [
     {
-      "matches": ["https://www.linkedin.com/company/*"],
-      "js": ["conteudo.js"],
+      "matches": [
+        "https://www.linkedin.com/company/*"
+      ],
+      "js": [
+        "ler.js",
+        "conteudo.js"
+      ],
       "run_at": "document_idle"
     }
   ],
-  "action": { "default_title": "Guardar na VaiDesign", "default_popup": "janela.html" }
+  "action": {
+    "default_title": "Guardar na VaiDesign",
+    "default_popup": "janela.html"
+  }
 }

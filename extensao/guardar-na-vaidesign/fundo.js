@@ -34,10 +34,37 @@ async function guardar(envio) {
   }
 }
 
+// Ligar ao painel a conta do LinkedIn aberta neste Chrome: só quando o Bruno
+// carrega no botão da janela da extensão. O cookie vai por HTTPS para o painel,
+// que o cifra com a chave do robô (só a VPS o consegue ler) e não o guarda em claro.
+async function ligarConta(nome) {
+  const { codigo } = await chrome.storage.local.get('codigo');
+  const ligacao = lerCodigo(codigo);
+  if (!ligacao) return { erro: 'Primeiro cole o código do painel e carregue em «Gravar».' };
+  const cookie = await chrome.cookies.get({ url: 'https://www.linkedin.com', name: 'li_at' });
+  if (!cookie?.value) return { erro: 'Não há sessão do LinkedIn neste Chrome. Entre na conta e tente outra vez.' };
+  try {
+    const resposta = await fetch(`${ligacao.url}/api/extensao/linkedin/conta`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ligacao.token}` },
+      body: JSON.stringify({ nome, cookie: cookie.value }),
+    });
+    const corpo = await resposta.json().catch(() => ({}));
+    if (!resposta.ok) return { erro: corpo?.error?.message || `O painel respondeu ${resposta.status}.` };
+    return { ok: true };
+  } catch {
+    return { erro: 'Não consegui falar com o painel. Está ligado à internet?' };
+  }
+}
+
 chrome.runtime.onMessage.addListener((mensagem, _quem, responder) => {
   if (mensagem?.tipo === 'guardar') {
     guardar(mensagem.envio).then(responder);
     return true; // resposta assíncrona
+  }
+  if (mensagem?.tipo === 'ligar_conta') {
+    ligarConta(String(mensagem.nome || '').slice(0, 80)).then(responder);
+    return true;
   }
   return false;
 });

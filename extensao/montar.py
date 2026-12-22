@@ -20,3 +20,8 @@ with zipfile.ZipFile(DESTINO, "w", zipfile.ZIP_STORED) as z:
             info.external_attr = 0o644 << 16
             z.writestr(info, f.read_bytes())
 print(f"OK {DESTINO.relative_to(RAIZ.parent)}")
+
+# O robô da VPS usa a MESMA leitura da página que a extensão.
+COPIA = RAIZ.parent / "public" / "robo-linkedin" / "ler.js"
+COPIA.write_bytes((PASTA / "ler.js").read_bytes())
+print(f"OK {COPIA.relative_to(RAIZ.parent)}")

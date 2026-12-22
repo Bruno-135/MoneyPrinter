@@ -22,6 +22,16 @@
     <label for="maximo">Máximo de pessoas por empresa</label>
     <input id="maximo" type="number" min="10" max="1000" step="10" />
     <button id="gravar" type="button">Gravar</button>
+    <hr style="margin-top:14px" />
+    <h1>Conta do LinkedIn ligada</h1>
+    <p class="aviso" style="margin-top:0">
+      Liga ao painel a conta que tem aberta neste Chrome, para o robô ler as empresas que pedir
+      no painel. Risco seu: a conta pode ser limitada. Convites e mensagens nunca.
+    </p>
+    <label for="nomeConta">Nome para a conta (ex.: Bruno, Conta 2)</label>
+    <input id="nomeConta" maxlength="80" />
+    <button id="ligarConta" type="button">Ligar esta conta ao painel</button>
+    <div id="estadoConta" class="estado" style="display:none"></div>
     <p class="aviso">
       A extensão só lê o separador «Pessoas» quando carrega no botão da página. Não manda
       convites nem mensagens e não visita perfis.

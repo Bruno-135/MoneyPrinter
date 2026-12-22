@@ -31,3 +31,20 @@ document.getElementById('gravar').addEventListener('click', async () => {
   const { codigo } = await chrome.storage.local.get('codigo');
   mostrar(codigo);
 });
+
+const estadoConta = document.getElementById('estadoConta');
+document.getElementById('ligarConta').addEventListener('click', async () => {
+  const nome = document.getElementById('nomeConta').value.trim();
+  estadoConta.style.display = 'block';
+  if (!nome) {
+    estadoConta.textContent = 'Dê um nome à conta.';
+    estadoConta.className = 'estado';
+    return;
+  }
+  estadoConta.textContent = 'A ligar…';
+  const r = await chrome.runtime.sendMessage({ tipo: 'ligar_conta', nome });
+  estadoConta.textContent = r?.ok
+    ? 'Conta ligada. Já aparece no painel, em LinkedIn.'
+    : r?.erro || 'Não consegui ligar.';
+  estadoConta.className = r?.ok ? 'estado ok' : 'estado';
+});

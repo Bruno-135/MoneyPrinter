@@ -30,8 +30,9 @@
  * anuláveis e partia a fila de contactos — o gerador não sabe o que numa vista
  * é obrigatório, e a correção acima existe precisamente por isso.
  *
- * Também à mão (0079): as tabelas `linkedin_empresas` e `linkedin_pessoas` e as
- * funções `linkedin_*` (extensão do Chrome).
+ * Também à mão (0079): as tabelas `linkedin_empresas`, `linkedin_pessoas`,
+ * `linkedin_contas` e `linkedin_pedidos` e as funções `linkedin_*` que o site
+ * chama (as do robô, `linkedin_robo_*` com token, só a VPS as usa).
  *
  * Também à mão (0069): as colunas `cnpj_fechou_em`, `whatsapp_*` e `maps_*` de
  * `businesses`, `selo_conferido_*` de `cnpj_config` e a tabela `cnpj_fichas`.
@@ -1874,6 +1875,129 @@ export type Database = {
         }
         Relationships: []
       }
+      linkedin_contas: {
+        Row: {
+          id: string
+          owner_id: string
+          nome: string
+          cookie_cifrado: string
+          chave_id: string
+          estado: string
+          estado_msg: string | null
+          estado_em: string
+          teto_empresas_dia: number
+          teto_paginas_dia: number
+          dia: string | null
+          empresas_hoje: number
+          paginas_hoje: number
+          ultima_leitura_em: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          nome: string
+          cookie_cifrado: string
+          chave_id: string
+          estado?: string
+          estado_msg?: string | null
+          estado_em?: string
+          teto_empresas_dia?: number
+          teto_paginas_dia?: number
+          dia?: string | null
+          empresas_hoje?: number
+          paginas_hoje?: number
+          ultima_leitura_em?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          nome?: string
+          cookie_cifrado?: string
+          chave_id?: string
+          estado?: string
+          estado_msg?: string | null
+          estado_em?: string
+          teto_empresas_dia?: number
+          teto_paginas_dia?: number
+          dia?: string | null
+          empresas_hoje?: number
+          paginas_hoje?: number
+          ultima_leitura_em?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      linkedin_pedidos: {
+        Row: {
+          id: string
+          owner_id: string
+          conta_id: string
+          slug: string
+          maximo: number
+          estado: string
+          empresa_id: string | null
+          resultado: Json | null
+          erro: string | null
+          pedido_em: string
+          inicio_em: string | null
+          fim_em: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          conta_id: string
+          slug: string
+          maximo?: number
+          estado?: string
+          empresa_id?: string | null
+          resultado?: Json | null
+          erro?: string | null
+          pedido_em?: string
+          inicio_em?: string | null
+          fim_em?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          conta_id?: string
+          slug?: string
+          maximo?: number
+          estado?: string
+          empresa_id?: string | null
+          resultado?: Json | null
+          erro?: string | null
+          pedido_em?: string
+          inicio_em?: string | null
+          fim_em?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "linkedin_pedidos_conta_id_fkey"
+            columns: ["conta_id"]
+            isOneToOne: false
+            referencedRelation: "linkedin_contas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "linkedin_pedidos_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "linkedin_empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       linkedin_empresas: {
         Row: {
           id: string
@@ -3097,6 +3221,13 @@ export type Database = {
           p_erro: string | null;
         };
         Returns: undefined;
+      };
+      linkedin_robo_gerar_token: { Args: Record<string, never>; Returns: string };
+      linkedin_estado_do_robo: { Args: Record<string, never>; Returns: Json };
+      linkedin_chave_do_robo: { Args: { p_token: string }; Returns: Json };
+      linkedin_ligar_conta_pela_extensao: {
+        Args: { p_token: string; p_nome: string; p_cookie_cifrado: string; p_chave_id: string };
+        Returns: string;
       };
       linkedin_gerar_token: { Args: { p_aceito_o_risco: boolean }; Returns: string };
       linkedin_apagar_token: { Args: Record<string, never>; Returns: undefined };

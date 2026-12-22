@@ -11,89 +11,16 @@
   if (window.__guardarNaVaiDesign) return;
   window.__guardarNaVaiDesign = true;
 
-  const FORA_DA_REDE = /^(membro do linkedin|linkedin member|miembro de linkedin)$/i;
   const LOTE = 200;
   let aCorrer = false;
   let parar = false;
 
   const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
   const pausa = () => esperar(2000 + Math.random() * 2000);
-  const texto = (el) => (el?.innerText || el?.textContent || '').replace(/\s+/g, ' ').trim();
+  const { lerEmpresa, lerCartoes, botaoMostrarMais } = globalThis.vaiDesignLer;
 
   function naPaginaDasPessoas() {
     return /^\/company\/[^/]+\/people\/?/i.test(location.pathname);
-  }
-
-  // ---------- a empresa ----------
-  function lerEmpresa() {
-    const slug = location.pathname.split('/')[2] || '';
-    const nome =
-      texto(document.querySelector('main h1')) ||
-      (document.title.split('|')[0] || '').replace(/\(\d+\)\s*/, '').trim();
-    let site = null;
-    const topo = document.querySelector('main section') || document.querySelector('main');
-    for (const a of topo ? topo.querySelectorAll('a[href]') : []) {
-      const href = a.href;
-      if (/linkedin\.com\/redir\/redirect/i.test(href)) {
-        site = href;
-        break;
-      }
-      try {
-        const u = new URL(href);
-        if (/^https?:$/.test(u.protocol) && !/(^|\.)linkedin\.com$/i.test(u.hostname)) {
-          site = href;
-          break;
-        }
-      } catch {
-        /* ignora */
-      }
-    }
-    return { url: `https://www.linkedin.com/company/${slug}/`, nome, site };
-  }
-
-  // ---------- os cartões ----------
-  function lerCartoes() {
-    const vistos = new Map();
-    const cartoes = new Set();
-    for (const a of document.querySelectorAll('main a[href*="/in/"]')) {
-      cartoes.add(a.closest('li') || a.closest('.artdeco-card') || a.parentElement);
-    }
-    for (const li of cartoes) {
-      if (!li) continue;
-      const link = li.querySelector('a[href*="/in/"]');
-      if (!link) continue;
-      const perfil = link.href.split('?')[0];
-      const nome =
-        texto(li.querySelector('.artdeco-entity-lockup__title')) ||
-        texto(li.querySelector('[class*="lockup__title"]')) ||
-        texto(link) ||
-        li.querySelector('img')?.alt ||
-        '';
-      if (!nome || FORA_DA_REDE.test(nome)) continue;
-      const cargo =
-        texto(li.querySelector('.artdeco-entity-lockup__subtitle')) ||
-        texto(li.querySelector('[class*="lockup__subtitle"]')) ||
-        null;
-      let local =
-        texto(li.querySelector('.artdeco-entity-lockup__caption')) ||
-        texto(li.querySelector('[class*="lockup__caption"]')) ||
-        null;
-      // Às vezes a legenda são as ligações em comum, não o local.
-      if (local && /(conex|connection|seguidor|follower|em comum|mutual)/i.test(local)) local = null;
-      const img = li.querySelector('img[src*="licdn.com"]');
-      const foto = img && !/ghost|data:/i.test(img.src) ? img.src : null;
-      if (!vistos.has(perfil)) vistos.set(perfil, { nome, cargo, local, perfil_url: perfil, foto_url: foto });
-    }
-    return [...vistos.values()];
-  }
-
-  function botaoMostrarMais() {
-    for (const b of document.querySelectorAll('main button')) {
-      if (/mostrar mais resultados|show more results|ver mais resultados|mais resultados/i.test(texto(b))) {
-        return b.disabled ? null : b;
-      }
-    }
-    return null;
   }
 
   // ---------- o botão ----------
