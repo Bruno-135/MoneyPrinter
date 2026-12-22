@@ -217,16 +217,18 @@ porque é o que permite filtrar e contar por elas.
 Detalhe tabela a tabela, com o porquê de cada decisão, em `supabase/README.md`.
 
 O schema está aplicado no projeto Supabase `amjqibwoqfkbmtbyysgy`
-("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0078). A 0074 foi aplicada a 18/12 SEM a parte 2b (apagar e recriar
+("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0079). A 0074 foi aplicada a 18/12 SEM a parte 2b (apagar e recriar
 `exemplo_publico`, que o Supabase só faz com confirmação manual); em vez disso a 0076 cria
 `exemplo_publico_v2`, sem apagar nada, e é essa que o `/v/<codigo>` chama. A `exemplo_publico`
 antiga fica sem uso. A 0077 (21/12) cria o esquema `relatorios` com
 `relatorios.resumo_diario(dia)` e o papel `n8n_resumo`, que só pode chamar essa função (o
 resumo diário do n8n na VPS; fora da API do site e dos tipos de `database.types.ts`). A 0078
 (21/12) junta `relatorios.avisos()` e `relatorios.resumo_semanal()`, para os avisos do n8n.
-A 0079 (22/12, extensão do LinkedIn) está no repositório mas AINDA NÃO FOI APLICADA (o modo
-automático da conversa bloqueou; aplica-se com a aprovação do Bruno, antes ou logo depois do
-merge do PR da FASE 1 — sem ela o ecrã /painel/linkedin dá erro).
+A 0079 (22/12, LinkedIn: extensão, contas ligadas, robô) foi APLICADA a 22/12 com aprovação do
+Bruno; renomeou `relatorios.avisos()` para `relatorios.avisos_base()` e criou uma `avisos()`
+nova que lhe junta as contas do LinkedIn paradas. Os avisos do linter «função security definer
+executável por anon» nas `linkedin_*` com `p_token` são de propósito (como as `cnpj_*`): sem o
+token certo não fazem nada; as internas (`linkedin_gravar`, `linkedin_dono_*`) não estão abertas.
 
 Duas notas que condicionam o código das etapas seguintes:
 
@@ -2206,9 +2208,9 @@ anteriores; ir marcando [x] à medida que se faz.
           já sabe escrever esse aviso (`docs/vps/n8n-avisos/avisos.js`), mas o projeto
           «n8n-avisos» da VPS tem de ser REIMPLANTADO com o `docs/vps/n8n-avisos.yml` novo.
           «n8n-avisos» REIMPLANTADO a 22/12 (aprovado pelo Bruno; mesmas variáveis; a memória dos
-          avisos recomeça: a primeira volta só aprende). POR FAZER: aplicar a 0079 (aprovada pelo
-          Bruno; o Supabase pediu confirmação e ficou sem resposta); instalar «robo-linkedin» na
-          VPS DEPOIS do merge (o robô vai buscar o código a vaidesign.net/robo-linkedin/).
+          avisos recomeça: a primeira volta só aprende). 0079 APLICADA a 22/12. POR FAZER:
+          instalar «robo-linkedin» na VPS DEPOIS do merge (o robô vai buscar o código a
+          vaidesign.net/robo-linkedin/); aprovado pelo Bruno a 22/12.
       · ANTES DE COMEÇAR, confirmar com o Bruno: extensão a ler funcionários só para uso
         interno (sim/não); teste da porta 25 na VPS (dar-lhe o comando, sem passwords no
         chat); domínio e caixa de envio para prospeção.
