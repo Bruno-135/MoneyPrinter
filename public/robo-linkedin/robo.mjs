@@ -1,0 +1,306 @@
+// Robô do LinkedIn — corre na VPS (projeto Docker «robo-linkedin»).
+//
+// DECISÃO DO DONO (22/12/2026): ler com contas do LinkedIn ligadas, por risco
+// dele. O QUE FAZ: de poucos em poucos minutos pergunta ao Supabase se há uma
+// empresa pedida no painel; abre o separador «Pessoas» dessa empresa com a
+// conta escolhida, desce devagar (3–7 s entre passos), carrega em «Mostrar
+// mais resultados» e lê nome, cargo, local, perfil e foto. Grava e fecha.
+// O QUE NUNCA FAZ: convites, mensagens, seguir, visitar perfis, ou abrir outra
+// página que não seja a da empresa pedida. Só trabalha das HORA_INICIO às
+// HORA_FIM (hora do Brasil), respeita os tetos por conta e por dia, e PÁRA a
+// conta se o LinkedIn pedir verificação, limitar ou a sessão cair (o Bruno
+// recebe o aviso pelo n8n).
+//
+// Vem de https://vaidesign.net/robo-linkedin/ a cada arranque: corrigir o robô
+// é um deploy normal do site. Os segredos vêm das variáveis do projeto.
+
+import { chromium } from 'playwright';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { decifrar, gerarChaves } from './cifra.mjs';
+
+const {
+  SUPABASE_URL,
+  SUPABASE_KEY,
+  ROBO_TOKEN,
+  HORA_INICIO = '8',
+  HORA_FIM = '20',
+  FUSO = 'America/Sao_Paulo',
+  // Quantas contas leem ao mesmo tempo (cada uma num Chromium seu).
+  CONTAS_EM_PARALELO = '2',
+} = process.env;
+const PASTA = '/dados';
+const LER_JS = await readFile(new URL('./ler.js', import.meta.url), 'utf8');
+const NAVEGADOR =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+const entre = (a, b) => a + Math.random() * (b - a);
+const log = (...x) => console.log(new Date().toISOString(), ...x);
+
+async function rpc(nome, args) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${nome}`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${SUPABASE_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(args),
+  });
+  const texto = await r.text();
+  if (!r.ok) throw new Error(`${nome}: ${r.status} ${texto.slice(0, 200)}`);
+  return texto ? JSON.parse(texto) : null;
+}
+
+async function chaves() {
+  await mkdir(PASTA, { recursive: true });
+  const priv = `${PASTA}/chave-privada.pem`;
+  const pub = `${PASTA}/chave-publica.pem`;
+  if (!existsSync(priv) || !existsSync(pub)) {
+    const par = gerarChaves();
+    await writeFile(priv, par.privateKey, { mode: 0o600 });
+    await writeFile(pub, par.publicKey);
+    log('Chaves novas criadas.');
+  }
+  return { privada: await readFile(priv, 'utf8'), publica: await readFile(pub, 'utf8') };
+}
+
+function horaDeTrabalhar() {
+  const h = Number(
+    new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: FUSO }).format(
+      new Date(),
+    ),
+  );
+  return h >= Number(HORA_INICIO) && h < Number(HORA_FIM);
+}
+
+/** O LinkedIn mandou-nos para fora da página? Diz o estado em que a conta fica. */
+async function problemaDaConta(pagina) {
+  const url = pagina.url();
+  if (/\/checkpoint\//i.test(url)) return ['verificacao', 'O LinkedIn pediu uma verificação.'];
+  if (/\/(login|authwall|uas\/login|signup)/i.test(url)) {
+    return ['sessao_expirada', 'A sessão da conta caiu (o LinkedIn pediu para entrar).'];
+  }
+  const corpo = (await pagina.locator('body').innerText().catch(() => '')).slice(0, 5000);
+  if (/(conta foi restringida|account (has been |is )?restricted|temporarily restricted|restringimos temporariamente)/i.test(corpo)) {
+    return ['limitada', 'O LinkedIn limitou a conta.'];
+  }
+  if (/(verifica(r|ção) que (você )?é (uma pessoa|humano)|security verification|let'?s do a quick security check)/i.test(corpo)) {
+    return ['verificacao', 'O LinkedIn pediu uma verificação de segurança.'];
+  }
+  return null;
+}
+
+async function ler(pedido, cookie) {
+  const navegador = await chromium.launch({ headless: true });
+  let paginas = 0;
+  try {
+    const contexto = await navegador.newContext({
+      userAgent: NAVEGADOR,
+      locale: 'pt-BR',
+      timezoneId: FUSO,
+      viewport: { width: 1366, height: 900 },
+    });
+    await contexto.addCookies([
+      {
+        name: 'li_at',
+        value: cookie,
+        domain: '.linkedin.com',
+        path: '/',
+        httpOnly: true,
+        secure: true,
+        sameSite: 'None',
+      },
+    ]);
+    const pagina = await contexto.newPage();
+    const url = `https://www.linkedin.com/company/${pedido.slug}/people/`;
+    await pagina.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    paginas++;
+    await esperar(entre(5000, 9000));
+
+    const problema = await problemaDaConta(pagina);
+    if (problema) return { problema, paginas };
+    if (!/\/company\/[^/]+\/people/i.test(new URL(pagina.url()).pathname)) {
+      return { erro: 'O LinkedIn não abriu o separador «Pessoas» desta empresa.', paginas };
+    }
+
+    await pagina.addScriptTag({ content: LER_JS });
+    const contar = () => pagina.evaluate(() => globalThis.vaiDesignLer.lerCartoes().length);
+    let vistas = await contar();
+    let semNovas = 0;
+    while (vistas < pedido.maximo && semNovas < 3 && paginas < pedido.paginas_restantes) {
+      await pagina.mouse.wheel(0, Math.round(entre(500, 800)));
+      await esperar(entre(3000, 7000));
+      // O único botão em que o robô carrega: «Mostrar mais resultados».
+      const carregou = await pagina.evaluate(() => {
+        const b = globalThis.vaiDesignLer.botaoMostrarMais();
+        if (!b) return false;
+        b.scrollIntoView({ block: 'center' });
+        b.click();
+        return true;
+      });
+      if (carregou) {
+        paginas++;
+        await esperar(entre(3000, 7000));
+      }
+      const problemaAMeio = await problemaDaConta(pagina);
+      if (problemaAMeio) return { problema: problemaAMeio, paginas };
+      const agora = await contar();
+      semNovas = agora > vistas ? 0 : semNovas + 1;
+      vistas = agora;
+    }
+
+    const empresa = await pagina.evaluate(() => globalThis.vaiDesignLer.lerEmpresa());
+    const pessoas = (await pagina.evaluate(() => globalThis.vaiDesignLer.lerCartoes())).slice(
+      0,
+      pedido.maximo,
+    );
+    return { empresa, pessoas, paginas };
+  } finally {
+    await navegador.close().catch(() => {});
+  }
+}
+
+// ---------- limpeza (a mesma regra de src/lib/linkedin/guardar.ts) ----------
+const FORA_DA_REDE = /^(membro do linkedin|linkedin member|miembro de linkedin)$/i;
+function pedaco(endereco, tipo) {
+  try {
+    const u = new URL(endereco);
+    if (!/(^|\.)linkedin\.com$/i.test(u.hostname)) return null;
+    const m = u.pathname.match(tipo === 'in' ? /^\/in\/([^/]+)/i : /^\/company\/([^/]+)/i);
+    if (!m) return null;
+    const p = encodeURIComponent(decodeURIComponent(m[1])).toLowerCase();
+    return /^[A-Za-z0-9._%-]{1,200}$/.test(p) ? p : null;
+  } catch {
+    return null;
+  }
+}
+function siteReal(href) {
+  if (!href) return null;
+  try {
+    const u = new URL(href, 'https://www.linkedin.com');
+    if (/(^|\.)linkedin\.com$/i.test(u.hostname)) return siteReal(u.searchParams.get('url'));
+    return /^https?:$/.test(u.protocol) ? u.toString().slice(0, 500) : null;
+  } catch {
+    return null;
+  }
+}
+function dominio(site) {
+  if (!site) return null;
+  try {
+    const h = new URL(site).hostname.toLowerCase().replace(/^www\./, '');
+    const redes = /(^|\.)(linkedin|facebook|instagram|whatsapp|google|youtube|twitter|tiktok)\.com$|^(wa\.me|linktr\.ee|x\.com)$/;
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h) && !redes.test(h) ? h : null;
+  } catch {
+    return null;
+  }
+}
+function limpar(pedido, lido) {
+  const site = siteReal(lido.empresa.site);
+  const vistos = new Set();
+  const pessoas = [];
+  for (const p of lido.pessoas) {
+    const perfil = p.perfil_url ? pedaco(p.perfil_url, 'in') : null;
+    const nome = (p.nome || '').replace(/\s+/g, ' ').replace(/\s*[•·].*$/, '').trim().slice(0, 200);
+    if (!perfil || !nome || FORA_DA_REDE.test(nome) || vistos.has(perfil)) continue;
+    vistos.add(perfil);
+    const foto = p.foto_url && /^https:\/\/[^/]*licdn\.com\//i.test(p.foto_url) ? p.foto_url : null;
+    pessoas.push({
+      perfil,
+      nome,
+      cargo: p.cargo ? p.cargo.slice(0, 500) : null,
+      local: p.local ? p.local.slice(0, 200) : null,
+      foto_url: foto,
+    });
+  }
+  return {
+    // Grava-se SEMPRE com a empresa pedida (a base recusa outra).
+    empresa: { slug: pedido.slug, nome: (lido.empresa.nome || pedido.slug).slice(0, 300), site, dominio: dominio(site) },
+    pessoas,
+  };
+}
+
+// ---------- a volta ----------
+async function main() {
+  if (!SUPABASE_URL || !SUPABASE_KEY || !ROBO_TOKEN) {
+    log('Faltam SUPABASE_URL, SUPABASE_KEY ou ROBO_TOKEN nas variáveis do projeto.');
+    await esperar(3600_000);
+    return;
+  }
+  const chave = await chaves();
+  await rpc('linkedin_robo_ola', { p_token: ROBO_TOKEN, p_chave_publica: chave.publica });
+  log('Robô do LinkedIn ligado.');
+
+  const n = Math.min(4, Math.max(1, Number(CONTAS_EM_PARALELO) || 1));
+  log(`${n} leitor(es) em paralelo: cada conta lê uma empresa de cada vez.`);
+  // Arranques desencontrados, para não abrirem todos ao mesmo segundo.
+  await Promise.all(
+    Array.from({ length: n }, (_, i) => esperar(i * entre(60_000, 120_000)).then(() => leitor(chave, i + 1))),
+  );
+}
+
+async function leitor(chave, numero) {
+  for (;;) {
+    if (!horaDeTrabalhar()) {
+      // Fora de horas não lê nada; só diz ao painel que está vivo.
+      if (numero === 1) {
+        await rpc('linkedin_robo_ola', { p_token: ROBO_TOKEN, p_chave_publica: chave.publica }).catch(() => {});
+      }
+      await esperar(entre(10, 15) * 60_000);
+      continue;
+    }
+    let pedido = null;
+    try {
+      pedido = await rpc('linkedin_robo_proximo', { p_token: ROBO_TOKEN });
+    } catch (e) {
+      log(`[${numero}] Supabase não respondeu:`, e.message);
+    }
+    if (!pedido) {
+      await esperar(entre(3, 6) * 60_000);
+      continue;
+    }
+
+    log(`[${numero}] A ler ${pedido.slug} (pedido ${pedido.pedido})…`);
+    let resultado;
+    try {
+      resultado = await ler(pedido, decifrar(pedido.cookie, chave.privada));
+    } catch (e) {
+      resultado = { erro: `Falhou: ${String(e.message || e).slice(0, 300)}`, paginas: 1 };
+    }
+
+    try {
+      if (resultado.problema) {
+        const [estado, texto] = resultado.problema;
+        log(`Conta parada (${estado}): ${texto}`);
+        await rpc('linkedin_robo_falhou', {
+          p_token: ROBO_TOKEN, p_pedido: pedido.pedido, p_estado_conta: estado,
+          p_erro: texto, p_paginas: resultado.paginas,
+        });
+      } else if (resultado.erro) {
+        log(resultado.erro);
+        await rpc('linkedin_robo_falhou', {
+          p_token: ROBO_TOKEN, p_pedido: pedido.pedido, p_estado_conta: null,
+          p_erro: resultado.erro, p_paginas: resultado.paginas,
+        });
+      } else {
+        const limpo = limpar(pedido, resultado);
+        const r = await rpc('linkedin_robo_concluir', {
+          p_token: ROBO_TOKEN, p_pedido: pedido.pedido, p_empresa: limpo.empresa,
+          p_pessoas: limpo.pessoas, p_paginas: resultado.paginas,
+        });
+        log(`Feito: ${r.novas} novas, ${r.ja_existiam} já existiam.`);
+      }
+    } catch (e) {
+      log('Não consegui gravar:', e.message);
+    }
+    // Entre empresas, uma pausa longa, como uma pessoa (e a base dá 8 min a cada conta).
+    await esperar(entre(8, 15) * 60_000);
+  }
+}
+
+main().catch(async (e) => {
+  log('Erro:', e.message);
+  await esperar(60_000);
+  process.exit(1);
+});

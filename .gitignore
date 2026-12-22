@@ -41,3 +41,6 @@ next-env.d.ts
 # Supabase CLI
 supabase/.temp/
 supabase/.branches/
+
+# A extensão do Chrome que o painel manda descarregar (extensao/montar.py).
+!public/extensao/guardar-na-vaidesign.zip

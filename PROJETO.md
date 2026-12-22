@@ -195,6 +195,8 @@ em `supabase/README.md`.)
 | `client_payments` | O estado de pagamento de cada mês, por cliente: valor congelado, moeda e se está pago |
 | `cnpj_fichas` | Fichas da Receita (BrasilAPI) dos leads da Base CNPJ, pedidas ao abrir a ficha e guardadas (sem CPFs) |
 | `whatsapp_robo` | Configuração do robô (WhatsApp e Instagram): modelo, sobre, objetivo, regras, avisos, orçamento; `funil` (`atual` / `novo`, migração 0073) escolhe o funil de conversa — o novo só se liga com aprovação do dono; `modelo_primeiro` (migração 0074, desligado) faz o funil novo mostrar primeiro o modelo do ramo — também só com aprovação do dono |
+| `linkedin_empresas` / `linkedin_pessoas` | LinkedIn, VERSÃO 1 (migração 0079): empresas e funcionários guardados pela extensão do Chrome «Guardar na VaiDesign» ou pelo robô da VPS (nome, cargo, local, perfil, foto; «Membro do LinkedIn» fica de fora). `linkedin_tokens` guarda só o sha256 do token da extensão e quando o dono aceitou o risco |
+| `linkedin_contas` / `linkedin_pedidos` / `linkedin_robo` | Contas do LinkedIn ligadas (sessão cifrada com a chave do robô, estado, tetos por dia), a fila de empresas a ler pelo robô, e o token/chave pública do robô (migração 0079) |
 | `sites_de_exemplo` | Os sites de exemplo que o robô manda (`/v/<codigo>`, migração 0067): visitas, validade e, desde a 0074, `site_montado` (a landing page foi montada pelo robô com os dados do Maps, e o link mostra-a com o modelo do ramo) |
 
 Vista `monthly_site_report` agrega visitas e cliques por site e por mês
@@ -215,13 +217,18 @@ porque é o que permite filtrar e contar por elas.
 Detalhe tabela a tabela, com o porquê de cada decisão, em `supabase/README.md`.
 
 O schema está aplicado no projeto Supabase `amjqibwoqfkbmtbyysgy`
-("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0078). A 0074 foi aplicada a 18/12 SEM a parte 2b (apagar e recriar
+("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0079). A 0074 foi aplicada a 18/12 SEM a parte 2b (apagar e recriar
 `exemplo_publico`, que o Supabase só faz com confirmação manual); em vez disso a 0076 cria
 `exemplo_publico_v2`, sem apagar nada, e é essa que o `/v/<codigo>` chama. A `exemplo_publico`
 antiga fica sem uso. A 0077 (21/12) cria o esquema `relatorios` com
 `relatorios.resumo_diario(dia)` e o papel `n8n_resumo`, que só pode chamar essa função (o
 resumo diário do n8n na VPS; fora da API do site e dos tipos de `database.types.ts`). A 0078
 (21/12) junta `relatorios.avisos()` e `relatorios.resumo_semanal()`, para os avisos do n8n.
+A 0079 (22/12, LinkedIn: extensão, contas ligadas, robô) foi APLICADA a 22/12 com aprovação do
+Bruno; renomeou `relatorios.avisos()` para `relatorios.avisos_base()` e criou uma `avisos()`
+nova que lhe junta as contas do LinkedIn paradas. Os avisos do linter «função security definer
+executável por anon» nas `linkedin_*` com `p_token` são de propósito (como as `cnpj_*`): sem o
+token certo não fazem nada; as internas (`linkedin_gravar`, `linkedin_dono_*`) não estão abertas.
 
 Duas notas que condicionam o código das etapas seguintes:
 
@@ -1226,7 +1233,7 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
    cópias» no planeamento; (4) ~~n8n na VPS para tarefas agendadas e relatório diário no
    WhatsApp~~ FEITO (21/12, migração 0077): resumo diário às 8h do Brasil só para o número de
    avisos do Bruno; + avisos na hora e resumo semanal (21/12, migração 0078; pagamentos à espera de datas de vencimento); ver «N8N» e «AVISOS NO N8N» em «Vigia e cópias» no planeamento; (5) testar a porta 25 →
-   verificador de e-mails, por aprovar.
+   verificador de e-mails — PORTA 25 ABERTA (testada a 22/12); verificador na fase 2 do LinkedIn.
 5. ~~Fluxo de mensagens — diagnóstico das conversas e funil novo em
    `docs/fluxo-de-mensagens.md`.~~ FEITO (17/12, migração 0073): o Bruno APROVOU e o funil novo
    foi LIGADO a 17/12/2026 (`whatsapp_robo.funil = 'novo'`). Falta só ver as primeiras conversas
@@ -1279,7 +1286,10 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
 
 **Regras que valem para tudo:** nada sai para clientes (mensagens, e-mails, propostas,
 pagamentos) sem autorização do Bruno; chaves nunca pelo chat; Google Maps sempre dentro do
-grátis do mês; nada automático no LinkedIn; primeira mensagem no Instagram sempre manual.
+grátis do mês; nada automático no LinkedIn — EXCETO a LEITURA da lista «Pessoas» de uma
+empresa pedida, com uma conta ligada pelo dono (DECISÃO DO DONO, 22/12/2026, por risco dele:
+o LinkedIn pode limitar a conta); convites, mensagens, seguir e visitas a perfis continuam
+PROIBIDOS; primeira mensagem no Instagram sempre manual.
 
 ### DOMÍNIOS E E-MAILS DO BRUNO (levantado a 17/12/2026)
 
@@ -2148,6 +2158,62 @@ anteriores; ir marcando [x] à medida que se faz.
         cada cliente liga a sua caixa de e-mail; registo de clientes com dados separados,
         planos, pagamento (Stripe/Mercado Pago), termos e privacidade do produto. Diferença
         para a snov.io: Brasil/Portugal, WhatsApp na cadência, IA, robô, funil e propostas.
+      · ANDAMENTO (conversa aberta a 22/12 pela coordenação; um PR por fase):
+        FASE 0 — FEITA (22/12, aprovada pelo Bruno): PORTA 25 DE SAÍDA ABERTA. Projeto Docker
+        temporário «teste-porta25» (alpine + nc) abriu a ligação a gmail-smtp-in.l.google.com:25,
+        recebeu «220 mx.google.com ESMTP», mandou QUIT («221 closing connection») e foi apagado.
+        Nenhum e-mail enviado. DNS reverso do IP 189.105.35.6 = srv2203143.hstgr.cloud (bom para
+        a confirmação SMTP da fase 2; ir devagar para o IP não ir a listas negras).
+        DECISÃO DO DONO (22/12, pela conversa principal): além da extensão, CONTAS DO LINKEDIN
+        LIGADAS — o robô na VPS lê com elas, por risco do Bruno («Sim, eu sei, é um risco, mas
+        dá para fazer isso então»). Na hora de procurar ele escolhe «Extensão (o meu Chrome)» ou
+        «Conta ligada: X». Só LEITURA da lista «Pessoas» da empresa pedida; convites,
+        mensagens, seguir e visitas a perfis continuam PROIBIDOS (testes em
+        `src/lib/linkedin/extensao.test.ts` leem o código e falham se aparecerem).
+        FASE 1 — FEITA no código (PR #28, migração 0079 por aplicar):
+        · Extensão em `extensao/guardar-na-vaidesign/` (Manifest V3, sem compilação). Zip para
+          descarregar em `public/extensao/guardar-na-vaidesign.zip`, refeito com
+          `python3 extensao/montar.py` (o teste `src/lib/linkedin/extensao.test.ts` falha se o
+          zip ficar desatualizado, e confirma que o único clique é «Mostrar mais resultados»).
+        · Só corre em linkedin.com/company/*; o botão aparece no separador «Pessoas». Com um
+          clique: desce devagar (2–4 s entre passos), carrega em «Mostrar mais resultados»,
+          pára sozinha quando não aparecem novas (3 voltas) ou no máximo (300 por omissão,
+          muda-se no ícone), ou quando o Bruno volta a clicar. Lê nome, cargo, local, perfil,
+          foto, nome e site da empresa. Envia em lotes de 200.
+        · Rota `POST /api/extensao/linkedin` (token no cabeçalho Authorization; limpeza em
+          `src/lib/linkedin/guardar.ts`; a função `linkedin_guardar` confere de novo).
+        · Ecrã `/painel/linkedin` (menu «LinkedIn (empresas)», área «varrimento»): aviso do
+          risco, colar o link (o servidor NÃO vai ao LinkedIn: o link só abre o separador
+          «Pessoas» no Chrome do Bruno), instalar a extensão, gerar o código (só o dono, só
+          com «Li e aceito o risco»; o código é «VD1.» + endereço do painel e token; aparece
+          uma vez), desligar, lista de empresas (site editável — sem site não há e-mails na
+          fase 2) e de pessoas.
+        · CONTAS LIGADAS: tabelas `linkedin_contas` (sessão = cookie `li_at` CIFRADO com a chave
+          pública do robô — AES-256-GCM + RSA-OAEP, `src/lib/linkedin/cifra.ts`; a chave
+          privada só existe no volume do robô na VPS; nem a base nem a Vercel o leem),
+          `linkedin_pedidos` (a fila) e `linkedin_robo` (token do robô, sha256; chave pública).
+          Ligar uma conta: no Chrome com essa conta aberta, ícone da extensão → nome →
+          «Ligar esta conta ao painel» (lê o `li_at` só nesse clique; rota
+          `/api/extensao/linkedin/conta` cifra e grava). Ou colar o `li_at` no painel. Sair da
+          conta nesse Chrome derruba a sessão (religar).
+        · ROBÔ: projeto Docker «robo-linkedin» (Playwright 1.49.1, compose gerado no painel por
+          `src/lib/linkedin/robo.ts`; o token vai na variável ROBO_TOKEN do projeto). Vai buscar
+          `public/robo-linkedin/{robo.mjs,cifra.mjs,ler.js}` a vaidesign.net a cada arranque
+          (`ler.js` = cópia do da extensão, feita por `extensao/montar.py`). Só das 8h às 20h
+          (Brasil); 3–7 s entre passos; 8–15 min entre empresas; VÁRIAS CONTAS AO MESMO TEMPO
+          (pedido do Bruno, 22/12): CONTAS_EM_PARALELO leitores (2 por omissão, máx. 4), cada
+          conta lê uma empresa de cada vez e descansa 8 min entre empresas; se uma conta for
+          limitada, as outras continuam; tetos por conta e por dia
+          (5 empresas e 40 páginas por omissão, mudam-se no painel; página = abrir a empresa
+          ou «Mostrar mais»). Se o LinkedIn pedir verificação, limitar ou a sessão cair, a
+          conta PÁRA (só volta com «retomar» do dono) e entra em `relatorios.avisos()` (tipo
+          «linkedin»; a 0079 renomeia a antiga para `relatorios.avisos_base()`). O n8n-avisos
+          já sabe escrever esse aviso (`docs/vps/n8n-avisos/avisos.js`), mas o projeto
+          «n8n-avisos» da VPS tem de ser REIMPLANTADO com o `docs/vps/n8n-avisos.yml` novo.
+          «n8n-avisos» REIMPLANTADO a 22/12 (aprovado pelo Bruno; mesmas variáveis; a memória dos
+          avisos recomeça: a primeira volta só aprende). 0079 APLICADA a 22/12. POR FAZER:
+          instalar «robo-linkedin» na VPS DEPOIS do merge (o robô vai buscar o código a
+          vaidesign.net/robo-linkedin/); aprovado pelo Bruno a 22/12.
       · ANTES DE COMEÇAR, confirmar com o Bruno: extensão a ler funcionários só para uso
         interno (sim/não); teste da porta 25 na VPS (dar-lhe o comando, sem passwords no
         chat); domínio e caixa de envio para prospeção.
