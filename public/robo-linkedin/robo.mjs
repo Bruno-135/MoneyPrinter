@@ -26,6 +26,8 @@ const {
   HORA_INICIO = '8',
   HORA_FIM = '20',
   FUSO = 'America/Sao_Paulo',
+  // Quantas contas leem ao mesmo tempo (cada uma num Chromium seu).
+  CONTAS_EM_PARALELO = '2',
 } = process.env;
 const PASTA = '/dados';
 const LER_JS = await readFile(new URL('./ler.js', import.meta.url), 'utf8');
@@ -230,10 +232,21 @@ async function main() {
   await rpc('linkedin_robo_ola', { p_token: ROBO_TOKEN, p_chave_publica: chave.publica });
   log('Robô do LinkedIn ligado.');
 
+  const n = Math.min(4, Math.max(1, Number(CONTAS_EM_PARALELO) || 1));
+  log(`${n} leitor(es) em paralelo: cada conta lê uma empresa de cada vez.`);
+  // Arranques desencontrados, para não abrirem todos ao mesmo segundo.
+  await Promise.all(
+    Array.from({ length: n }, (_, i) => esperar(i * entre(60_000, 120_000)).then(() => leitor(chave, i + 1))),
+  );
+}
+
+async function leitor(chave, numero) {
   for (;;) {
     if (!horaDeTrabalhar()) {
       // Fora de horas não lê nada; só diz ao painel que está vivo.
-      await rpc('linkedin_robo_ola', { p_token: ROBO_TOKEN, p_chave_publica: chave.publica }).catch(() => {});
+      if (numero === 1) {
+        await rpc('linkedin_robo_ola', { p_token: ROBO_TOKEN, p_chave_publica: chave.publica }).catch(() => {});
+      }
       await esperar(entre(10, 15) * 60_000);
       continue;
     }
@@ -241,14 +254,14 @@ async function main() {
     try {
       pedido = await rpc('linkedin_robo_proximo', { p_token: ROBO_TOKEN });
     } catch (e) {
-      log('Supabase não respondeu:', e.message);
+      log(`[${numero}] Supabase não respondeu:`, e.message);
     }
     if (!pedido) {
       await esperar(entre(3, 6) * 60_000);
       continue;
     }
 
-    log(`A ler ${pedido.slug} (pedido ${pedido.pedido})…`);
+    log(`[${numero}] A ler ${pedido.slug} (pedido ${pedido.pedido})…`);
     let resultado;
     try {
       resultado = await ler(pedido, decifrar(pedido.cookie, chave.privada));
@@ -281,7 +294,7 @@ async function main() {
     } catch (e) {
       log('Não consegui gravar:', e.message);
     }
-    // Entre empresas, uma pausa longa, como uma pessoa.
+    // Entre empresas, uma pausa longa, como uma pessoa (e a base dá 8 min a cada conta).
     await esperar(entre(8, 15) * 60_000);
   }
 }

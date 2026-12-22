@@ -2195,7 +2195,10 @@ anteriores; ir marcando [x] à medida que se faz.
           `src/lib/linkedin/robo.ts`; o token vai na variável ROBO_TOKEN do projeto). Vai buscar
           `public/robo-linkedin/{robo.mjs,cifra.mjs,ler.js}` a vaidesign.net a cada arranque
           (`ler.js` = cópia do da extensão, feita por `extensao/montar.py`). Só das 8h às 20h
-          (Brasil); 3–7 s entre passos; 8–15 min entre empresas; tetos por conta e por dia
+          (Brasil); 3–7 s entre passos; 8–15 min entre empresas; VÁRIAS CONTAS AO MESMO TEMPO
+          (pedido do Bruno, 22/12): CONTAS_EM_PARALELO leitores (2 por omissão, máx. 4), cada
+          conta lê uma empresa de cada vez e descansa 8 min entre empresas; se uma conta for
+          limitada, as outras continuam; tetos por conta e por dia
           (5 empresas e 40 páginas por omissão, mudam-se no painel; página = abrir a empresa
           ou «Mostrar mais»). Se o LinkedIn pedir verificação, limitar ou a sessão cair, a
           conta PÁRA (só volta com «retomar» do dono) e entra em `relatorios.avisos()` (tipo

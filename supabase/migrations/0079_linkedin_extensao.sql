@@ -560,12 +560,15 @@ begin
     and c.chave_id = v_chave
     and c.empresas_hoje < c.teto_empresas_dia
     and c.paginas_hoje < c.teto_paginas_dia
+    -- Pausa de cada conta entre empresas (as outras contas podem trabalhar ao mesmo tempo).
+    and (c.ultima_leitura_em is null or c.ultima_leitura_em < now() - interval '8 minutes')
     -- Uma conta lê uma empresa de cada vez.
     and not exists (select 1 from public.linkedin_pedidos q
                     where q.conta_id = c.id and q.estado = 'a_ler')
   order by p.pedido_em
   limit 1
-  for update of p skip locked;
+  -- Tranca também a conta: dois leitores em paralelo nunca pegam na mesma conta.
+  for update of p, c skip locked;
   if v_p.id is null then
     return null;
   end if;
@@ -652,7 +655,8 @@ begin
     return;
   end if;
   update public.linkedin_contas
-     set paginas_hoje = paginas_hoje + greatest(coalesce(p_paginas, 0), 0)
+     set paginas_hoje = paginas_hoje + greatest(coalesce(p_paginas, 0), 0),
+         ultima_leitura_em = now()
    where id = v_conta;
   if p_estado_conta in ('verificacao', 'limitada', 'sessao_expirada', 'religar') then
     update public.linkedin_contas

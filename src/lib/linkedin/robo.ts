@@ -14,13 +14,14 @@ export function composeDoRobo(supabaseUrl: string, chavePublica: string): string
     image: mcr.microsoft.com/playwright:v${VERSAO_PLAYWRIGHT}-noble
     container_name: robo-linkedin
     restart: unless-stopped
-    mem_limit: 900m
+    mem_limit: 1500m
     environment:
       SUPABASE_URL: ${supabaseUrl}
       SUPABASE_KEY: ${chavePublica}
       ROBO_TOKEN: \${ROBO_TOKEN}
       HORA_INICIO: "8"
       HORA_FIM: "20"
+      CONTAS_EM_PARALELO: "2"
     volumes:
       - robo-linkedin-dados:/dados
     working_dir: /app
