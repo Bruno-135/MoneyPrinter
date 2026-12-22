@@ -1263,6 +1263,10 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
        no planeamento) faz parte desta tarefa.
     Primeiro passo: um documento com as opções de cada tópico para o Bruno decidir.
 - Base de empresas de Portugal — PESQUISA FEITA, ver docs/base-empresas-portugal.md; à espera da decisão do Bruno.
+  DECISÃO DO DONO (22/12): Racius RECUSADA («pagar 30 €/mês e não ter telefone nem e-mail»). Proposta em aberto:
+  caminho GRÁTIS (Google Maps dá telefone/site; e-mail pela página de contactos do site e pelo NIF.PT, 1.000 grátis/mês),
+  começando por um teste com ~20 comércios de Portugal que já estão nos Leads — à espera do sim do Bruno.
+  Alternativa paga só por contacto: lote único eInforma (0,25 € + IVA por empresa, com telefone/e-mail).
 
 **Regras que valem para tudo:** nada sai para clientes (mensagens, e-mails, propostas,
 pagamentos) sem autorização do Bruno; chaves nunca pelo chat; Google Maps sempre dentro do
