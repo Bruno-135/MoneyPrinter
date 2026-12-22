@@ -13,6 +13,8 @@
     const nome =
       texto(document.querySelector('main h1')) ||
       (document.title.split('|')[0] || '').replace(/\(\d+\)\s*/, '').trim();
+    // O título do separador é «Empresa: Pessoas | LinkedIn»: fica só «Empresa».
+    const nomeLimpo = nome.replace(/\s*[:\-–]\s*(pessoas|people|personas)\s*$/i, '').trim() || nome;
     let site = null;
     const topo = document.querySelector('main section') || document.querySelector('main');
     for (const a of topo ? topo.querySelectorAll('a[href]') : []) {
@@ -31,7 +33,7 @@
         /* ignora */
       }
     }
-    return { url: `https://www.linkedin.com/company/${slug}/`, nome, site };
+    return { url: `https://www.linkedin.com/company/${slug}/`, nome: nomeLimpo, site };
   }
 
   function lerCartoes() {

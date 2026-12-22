@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { runInNewContext } from 'node:vm';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -79,5 +80,30 @@ describe('o robô do LinkedIn (VPS)', () => {
     for (const linha of robo.split('\n').filter((l) => /log\(/.test(l))) {
       expect(linha).not.toMatch(/cookie/i);
     }
+  });
+});
+
+describe('ler.js: o nome da empresa', () => {
+  function lerEmpresaCom(titulo: string, h1 = '') {
+    const sandbox: Record<string, unknown> = {
+      location: { pathname: '/company/consorcioembracon/people/' },
+      document: {
+        title: titulo,
+        querySelector: (q: string) => (q === 'main h1' && h1 ? { innerText: h1 } : null),
+        querySelectorAll: () => [],
+      },
+    };
+    sandbox.globalThis = sandbox;
+    runInNewContext(ler('extensao/guardar-na-vaidesign/ler.js'), sandbox);
+    return (sandbox.vaiDesignLer as { lerEmpresa: () => { nome: string } }).lerEmpresa();
+  }
+
+  it('tira o «: Pessoas» do título do separador', () => {
+    expect(lerEmpresaCom('(3) Consórcio Embracon: Pessoas | LinkedIn').nome).toBe('Consórcio Embracon');
+    expect(lerEmpresaCom('Acme: People | LinkedIn').nome).toBe('Acme');
+  });
+
+  it('deixa o nome como está quando não há sufixo', () => {
+    expect(lerEmpresaCom('x | LinkedIn', 'Pessoas & Cia').nome).toBe('Pessoas & Cia');
   });
 });
