@@ -1262,6 +1262,7 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
     g. A busca de e-mails pelo LinkedIn na versão para vender (item 11 e «VERSÃO PARA VENDER»
        no planeamento) faz parte desta tarefa.
     Primeiro passo: um documento com as opções de cada tópico para o Bruno decidir.
+- Base de empresas de Portugal — PESQUISA FEITA, ver docs/base-empresas-portugal.md; à espera da decisão do Bruno.
 
 **Regras que valem para tudo:** nada sai para clientes (mensagens, e-mails, propostas,
 pagamentos) sem autorização do Bruno; chaves nunca pelo chat; Google Maps sempre dentro do
