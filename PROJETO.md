@@ -196,6 +196,7 @@ em `supabase/README.md`.)
 | `cnpj_fichas` | Fichas da Receita (BrasilAPI) dos leads da Base CNPJ, pedidas ao abrir a ficha e guardadas (sem CPFs) |
 | `whatsapp_robo` | Configuração do robô (WhatsApp e Instagram): modelo, sobre, objetivo, regras, avisos, orçamento; `funil` (`atual` / `novo`, migração 0073) escolhe o funil de conversa — o novo só se liga com aprovação do dono; `modelo_primeiro` (migração 0074, desligado) faz o funil novo mostrar primeiro o modelo do ramo — também só com aprovação do dono |
 | `linkedin_empresas` / `linkedin_pessoas` | LinkedIn, VERSÃO 1 (migração 0079): empresas e funcionários guardados pela extensão do Chrome «Guardar na VaiDesign» ou pelo robô da VPS (nome, cargo, local, perfil, foto; «Membro do LinkedIn» fica de fora). `linkedin_tokens` guarda só o sha256 do token da extensão e quando o dono aceitou o risco |
+| `linkedin_pessoas` (0080) | + e-mail, estado do e-mail (válido / arriscado / inválido / desconhecido / na fila), endereços prováveis, nível, área e nota pelo cargo (IA). `linkedin_empresas` (0080): e-mails e telefone do site, formato dos e-mails, servidor MX, «aceita tudo» |
 | `linkedin_contas` / `linkedin_pedidos` / `linkedin_robo` | Contas do LinkedIn ligadas (sessão cifrada com a chave do robô, estado, tetos por dia), a fila de empresas a ler pelo robô, e o token/chave pública do robô (migração 0079) |
 | `sites_de_exemplo` | Os sites de exemplo que o robô manda (`/v/<codigo>`, migração 0067): visitas, validade e, desde a 0074, `site_montado` (a landing page foi montada pelo robô com os dados do Maps, e o link mostra-a com o modelo do ramo) |
 
@@ -217,7 +218,7 @@ porque é o que permite filtrar e contar por elas.
 Detalhe tabela a tabela, com o porquê de cada decisão, em `supabase/README.md`.
 
 O schema está aplicado no projeto Supabase `amjqibwoqfkbmtbyysgy`
-("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0079). A 0074 foi aplicada a 18/12 SEM a parte 2b (apagar e recriar
+("Prospecção e criação de site", eu-west-3, Postgres 17) através das migrações de `supabase/migrations/` (a última: 0080; a 0080 aplicada a 22/12). A 0074 foi aplicada a 18/12 SEM a parte 2b (apagar e recriar
 `exemplo_publico`, que o Supabase só faz com confirmação manual); em vez disso a 0076 cria
 `exemplo_publico_v2`, sem apagar nada, e é essa que o `/v/<codigo>` chama. A `exemplo_publico`
 antiga fica sem uso. A 0077 (21/12) cria o esquema `relatorios` com
@@ -2211,9 +2212,41 @@ anteriores; ir marcando [x] à medida que se faz.
           já sabe escrever esse aviso (`docs/vps/n8n-avisos/avisos.js`), mas o projeto
           «n8n-avisos» da VPS tem de ser REIMPLANTADO com o `docs/vps/n8n-avisos.yml` novo.
           «n8n-avisos» REIMPLANTADO a 22/12 (aprovado pelo Bruno; mesmas variáveis; a memória dos
-          avisos recomeça: a primeira volta só aprende). 0079 APLICADA a 22/12. POR FAZER:
-          instalar «robo-linkedin» na VPS DEPOIS do merge (o robô vai buscar o código a
-          vaidesign.net/robo-linkedin/); aprovado pelo Bruno a 22/12.
+          avisos recomeça: a primeira volta só aprende). 0079 APLICADA a 22/12. ROBÔ INSTALADO a
+          22/12 (aprovado pelo Bruno): projeto Docker «robo-linkedin» na VPS, a correr («Robô do
+          LinkedIn ligado», 2 leitores); chave pública na base. Token gerado na conversa, na base
+          só o sha256, o texto só na variável ROBO_TOKEN do projeto (Hostinger → Gerenciador Docker
+          → «robo-linkedin» → Ambiente). O compose instalado é o do main de 22/12 (descarrega
+          robo.mjs, cifra.mjs, ler.js). DEPOIS DE CADA MERGE das fases 2–4, reimplantar o projeto
+          com o compose novo (`composeDoRobo` em `src/lib/linkedin/robo.ts`, a mesma variável
+          ROBO_TOKEN), porque a lista de ficheiros e os pacotes de e-mail mudam.
+        FASE 2 — FEITA no código (22/12, ramo `claude/linkedin-emails-fase2`, migração 0080):
+        · O QUE O BRUNO QUER (22/12): «pegar só os e-mails mesmo… e-mail, cargo… se tiver telefone
+          também», para campanhas por e-mail. Resultado: nome, cargo, empresa, e-mail confirmado
+          e o TELEFONE DA EMPRESA (do site; marcado como da empresa). Nunca se abrem perfis
+          individuais para procurar telefones.
+        · «Descobrir e-mails» (por empresa, no painel): lê o site da empresa
+          (`contactosDoSite` em `src/lib/emails/recolher.ts`, mesmas regras de segurança),
+          guarda os e-mails publicados e o telefone, descobre o FORMATO
+          (`src/lib/linkedin/emails.ts`: «site» = bate com uma pessoa da lista; «pista» = pelo
+          feitio; senão os 8 formatos comuns, por ordem) e põe cada pessoa «na fila» com os
+          endereços prováveis («formato:email»).
+        · CONFIRMAR: o mesmo robô da VPS (`public/robo-linkedin/verificar.mjs`) — MX, porta 25,
+          EHLO, MAIL FROM, RCPT TO… e QUIT; NUNCA chega ao DATA (um teste confere). Primeiro um
+          endereço inventado: se o servidor disser que sim, «arriscado» (aceita tudo). 4–8 s
+          entre perguntas, 1–3 min entre empresas, 25 pessoas por volta. Ao primeiro endereço
+          confirmado aprende o formato e experimenta-o primeiro nos outros. Respostas 4xx
+          (esperar) → volta à fila; 3 voltas sem resposta → «desconhecido». HELO
+          srv2203143.hstgr.cloud (o DNS reverso do IP), MAIL FROM verificar@srv2203143.hstgr.cloud.
+          Estados: válido / arriscado / inválido / desconhecido (+ sem e-mail, na fila).
+        · QUALIFICAR (IA, Haiku 4.5 — o mais barato): nível (dono/sócio, diretor, gerente,
+          coordenador, especialista, analista, estagiário) e área (direção, financeiro, RH,
+          comercial, marketing, TI, operações, jurídico, compras); nota 0–100 por regra fixa
+          (`notaDaPessoa`: nível + 40 se for da área procurada). A lista vem por ordem de nota.
+        · «Descarregar (Excel)»: CSV com nome, cargo, nível, área, nota, e-mail, estado,
+          empresa, telefone da empresa, site, local e LinkedIn.
+        · Hunter/Snov (planos grátis): NÃO ligados — só se a confirmação pela porta 25 não
+          chegar; a chave pede-se pelo request_credential, nunca pelo chat.
       · ANTES DE COMEÇAR, confirmar com o Bruno: extensão a ler funcionários só para uso
         interno (sim/não); teste da porta 25 na VPS (dar-lhe o comando, sem passwords no
         chat); domínio e caixa de envio para prospeção.

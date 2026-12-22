@@ -18,6 +18,7 @@ import { chromium } from 'playwright';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { decifrar, gerarChaves } from './cifra.mjs';
+import { verificarEmpresa } from './verificar.mjs';
 
 const {
   SUPABASE_URL,
@@ -235,9 +236,39 @@ async function main() {
   const n = Math.min(4, Math.max(1, Number(CONTAS_EM_PARALELO) || 1));
   log(`${n} leitor(es) em paralelo: cada conta lê uma empresa de cada vez.`);
   // Arranques desencontrados, para não abrirem todos ao mesmo segundo.
-  await Promise.all(
-    Array.from({ length: n }, (_, i) => esperar(i * entre(60_000, 120_000)).then(() => leitor(chave, i + 1))),
-  );
+  await Promise.all([
+    ...Array.from({ length: n }, (_, i) => esperar(i * entre(60_000, 120_000)).then(() => leitor(chave, i + 1))),
+    verificador(),
+  ]);
+}
+
+// ---------- confirmar e-mails (fase 2; nunca envia nada) ----------
+async function verificador() {
+  for (;;) {
+    let lote = null;
+    try {
+      lote = await rpc('linkedin_verificar_proximo', { p_token: ROBO_TOKEN });
+    } catch (e) {
+      log('[e-mails] Supabase não respondeu:', e.message);
+    }
+    if (!lote || !lote.pessoas || lote.pessoas.length === 0) {
+      await esperar(entre(5, 10) * 60_000);
+      continue;
+    }
+    log(`[e-mails] A confirmar ${lote.pessoas.length} pessoas em ${lote.dominio}…`);
+    const r = await verificarEmpresa(lote, log);
+    try {
+      await rpc('linkedin_verificar_gravar', {
+        p_token: ROBO_TOKEN, p_empresa: lote.empresa, p_mx: r.mx, p_aceita_tudo: r.aceitaTudo,
+        p_formato: r.formato, p_resultados: r.resultados,
+      });
+      const validos = r.resultados.filter((x) => x.estado === 'valido').length;
+      log(`[e-mails] ${lote.dominio}: ${validos} válidos de ${r.resultados.length}${r.aceitaTudo ? ' (aceita tudo)' : ''}.`);
+    } catch (e) {
+      log('[e-mails] Não consegui gravar:', e.message);
+    }
+    await esperar(entre(1, 3) * 60_000);
+  }
 }
 
 async function leitor(chave, numero) {

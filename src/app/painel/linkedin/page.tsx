@@ -14,7 +14,16 @@ import {
   guardarTetos,
   mudarEstadoDaConta,
 } from './actions';
-import { GerarTokenDoRobo, LigarContaAMao, LigarExtensao, Procurar } from './componentes';
+import {
+  BotaoDaEmpresa,
+  GerarTokenDoRobo,
+  LigarContaAMao,
+  LigarExtensao,
+  Procurar,
+} from './componentes';
+import { formatoPorId } from '@/lib/linkedin/emails';
+import { COR_DO_EMAIL_LINKEDIN, ETIQUETA_DO_EMAIL_LINKEDIN } from '@/lib/linkedin/estado';
+import { ROTULO_AREA, ROTULO_NIVEL, type Area, type Nivel } from '@/lib/linkedin/qualificar';
 
 /**
  * LinkedIn (VERSÃO 1, uso interno). A extensão do Chrome «Guardar na
@@ -27,6 +36,8 @@ import { GerarTokenDoRobo, LigarContaAMao, LigarExtensao, Procurar } from './com
 
 export const metadata: Metadata = { title: 'LinkedIn' };
 export const dynamic = 'force-dynamic';
+// Ler o site da empresa e qualificar pela IA pode passar dos 10 s.
+export const maxDuration = 60;
 
 const CAIXA = 'flex flex-col gap-3 rounded-2xl border border-line bg-surf p-4 text-sm sm:p-6';
 
@@ -88,7 +99,9 @@ export default async function LinkedinPage({
     db.rpc('linkedin_estado_do_token'),
     db
       .from('linkedin_empresas')
-      .select('id, slug, nome, site, dominio, guardada_em, linkedin_pessoas(count)')
+      .select(
+        'id, slug, nome, site, dominio, guardada_em, telefone, formato, formato_fonte, aceita_tudo, site_lido_em, linkedin_pessoas(count)',
+      )
       .order('guardada_em', { ascending: false })
       .limit(200),
     db.rpc('linkedin_estado_do_robo'),
@@ -129,8 +142,11 @@ export default async function LinkedinPage({
   const { data: pessoas } = aberta
     ? await db
         .from('linkedin_pessoas')
-        .select('id, perfil, nome, cargo, local, foto_url, vista_em')
+        .select(
+          'id, perfil, nome, cargo, local, foto_url, vista_em, email, email_estado, email_motivo, nivel, area, nota',
+        )
         .eq('empresa_id', aberta.id)
+        .order('nota', { ascending: false, nullsFirst: false })
         .order('nome')
         .limit(1000)
     : { data: null };
@@ -473,12 +489,48 @@ export default async function LinkedinPage({
             <h2 className="text-base font-semibold">
               {aberta.nome} · {(pessoas ?? []).length} pessoas
             </h2>
-            <form action={apagarEmpresa}>
-              <input type="hidden" name="id" value={aberta.id} />
-              <button type="submit" className="text-red-600 underline">
-                Apagar empresa e pessoas
-              </button>
-            </form>
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href={`/painel/linkedin/${aberta.id}/pessoas.csv`}
+                className="text-brand-600 underline"
+              >
+                Descarregar (Excel)
+              </a>
+              <form action={apagarEmpresa}>
+                <input type="hidden" name="id" value={aberta.id} />
+                <button type="submit" className="text-red-600 underline">
+                  Apagar empresa e pessoas
+                </button>
+              </form>
+            </div>
+          </div>
+          <ResumoDosEmails pessoas={pessoas ?? []} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-2 rounded-lg border border-line p-3">
+              <p className="font-semibold">1. Descobrir os e-mails</p>
+              <p className="text-ink2">
+                Lê o site da empresa ({aberta.dominio ?? 'sem site — escreva-o na lista acima'}),
+                descobre o formato e o robô confirma cada endereço no servidor de e-mail da
+                empresa, sem enviar nada.
+              </p>
+              {aberta.formato && (
+                <p className="text-ink3">
+                  Formato {aberta.formato_fonte === 'pista' ? 'provável' : 'confirmado'}:{' '}
+                  <b>{formatoPorId(aberta.formato)?.exemplo ?? aberta.formato}@{aberta.dominio}</b>
+                  {aberta.aceita_tudo ? ' · o servidor aceita tudo (resultados «arriscados»)' : ''}
+                </p>
+              )}
+              {aberta.telefone && <p className="text-ink3">Telefone da empresa: {aberta.telefone}</p>}
+              <BotaoDaEmpresa id={aberta.id} accao="emails" />
+            </div>
+            <div className="flex flex-col gap-2 rounded-lg border border-line p-3">
+              <p className="font-semibold">2. Qualificar pelo cargo (IA)</p>
+              <p className="text-ink2">
+                A IA lê o cargo de cada pessoa e diz o nível (dono, diretor, gerente…) e a área. A
+                lista passa a vir por ordem de nota: quem decide primeiro.
+              </p>
+              <BotaoDaEmpresa id={aberta.id} accao="qualificar" />
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left">
@@ -486,7 +538,8 @@ export default async function LinkedinPage({
                 <tr>
                   <th className="py-1.5 pr-3 font-medium">Nome</th>
                   <th className="py-1.5 pr-3 font-medium">Cargo</th>
-                  <th className="py-1.5 font-medium">Local</th>
+                  <th className="py-1.5 pr-3 font-medium">E-mail</th>
+                  <th className="py-1.5 font-medium">Nota</th>
                 </tr>
               </thead>
               <tbody>
@@ -515,8 +568,26 @@ export default async function LinkedinPage({
                         </a>
                       </div>
                     </td>
-                    <td className="py-2 pr-3">{p.cargo ?? '—'}</td>
-                    <td className="py-2 text-ink3">{p.local ?? '—'}</td>
+                    <td className="py-2 pr-3">
+                      {p.cargo ?? '—'}
+                      {p.local && <div className="text-[12px] text-ink3">{p.local}</div>}
+                    </td>
+                    <td className="py-2 pr-3">
+                      {p.email && <div className="break-all font-mono text-[12px]">{p.email}</div>}
+                      <div className={`text-[12px] ${COR_DO_EMAIL_LINKEDIN[p.email_estado] ?? ''}`}>
+                        {ETIQUETA_DO_EMAIL_LINKEDIN[p.email_estado] ?? p.email_estado}
+                      </div>
+                      {p.email_motivo && <div className="text-[11px] text-ink3">{p.email_motivo}</div>}
+                    </td>
+                    <td className="py-2">
+                      {p.nota ?? '—'}
+                      {p.nivel && (
+                        <div className="text-[12px] text-ink3">
+                          {ROTULO_NIVEL[p.nivel as Nivel]}
+                          {p.area ? ` · ${ROTULO_AREA[p.area as Area]}` : ''}
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -524,6 +595,27 @@ export default async function LinkedinPage({
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+/** Quantos e-mails já há, por estado: a resposta rápida a «quantos posso usar?». */
+function ResumoDosEmails({ pessoas }: { pessoas: { email_estado: string }[] }) {
+  const conta = (e: string) => pessoas.filter((p) => p.email_estado === e).length;
+  const fila = conta('por_verificar') + conta('a_verificar');
+  return (
+    <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(120px,1fr))]">
+      {[
+        ['Válidos', conta('valido'), 'text-emerald-700 dark:text-emerald-300'],
+        ['Arriscados', conta('arriscado'), 'text-amber-700 dark:text-amber-300'],
+        ['Na fila', fila, ''],
+        ['Inválidos / sem e-mail', conta('invalido') + conta('desconhecido') + conta('sem_dados'), 'text-ink3'],
+      ].map(([rotulo, n, cor]) => (
+        <div key={rotulo as string} className="rounded-lg border border-line p-2.5">
+          <div className="text-[12px] text-ink3">{rotulo}</div>
+          <div className={`text-lg font-semibold ${cor}`}>{n}</div>
+        </div>
+      ))}
     </div>
   );
 }

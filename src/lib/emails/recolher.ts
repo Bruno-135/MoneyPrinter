@@ -1,6 +1,7 @@
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { emailsDaPagina, melhorEmail, paginasDeContacto } from './extrair';
+import { telefoneDaPagina } from '@/lib/linkedin/emails';
 
 /**
  * Ir ao site de um negócio buscar o e-mail que lá está.
@@ -182,4 +183,34 @@ export async function emailDoSite(site: string): Promise<Achado> {
   }
 
   return { email: melhorEmail([...new Set(achados)], host), abriu: true };
+}
+
+export interface ContactosDoSite {
+  abriu: boolean;
+  /** Todos os e-mails de negócio encontrados (início + até 3 páginas de contactos). */
+  emails: string[];
+  /** O primeiro telefone de um `tel:` — é o da EMPRESA. */
+  telefone: string | null;
+}
+
+/**
+ * Para o LinkedIn (fase 2): todos os e-mails que o site publica, para se
+ * descobrir o formato dos endereços das pessoas, e o telefone da empresa.
+ * Mesmas regras de segurança do `emailDoSite` (só endereços públicos).
+ */
+export async function contactosDoSite(site: string): Promise<ContactosDoSite> {
+  const entrada = comEsquema(site);
+  if (!entrada || ehSiteDePlataforma(site)) return { abriu: false, emails: [], telefone: null };
+  const inicial = await ler(entrada);
+  if (!inicial) return { abriu: false, emails: [], telefone: null };
+
+  const emails = emailsDaPagina(inicial.html);
+  let telefone = telefoneDaPagina(inicial.html);
+  for (const pagina of paginasDeContacto(inicial.html, inicial.url).slice(0, 3)) {
+    const lida = await ler(pagina);
+    if (!lida) continue;
+    emails.push(...emailsDaPagina(lida.html));
+    telefone ??= telefoneDaPagina(lida.html);
+  }
+  return { abriu: true, emails: [...new Set(emails)], telefone };
 }
