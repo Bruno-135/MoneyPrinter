@@ -161,3 +161,10 @@ describe('ler.js: contar os cartões para saber se a lista ainda cresce', () => 
     expect(robo).toMatch(/log\(`Parou \(\$\{motivo\}\)/);
   });
 });
+
+describe('o robô percebe quando a sessão do LinkedIn caiu', () => {
+  it('ERR_TOO_MANY_REDIRECTS pára a conta como «sessão expirada», em vez de falhar sempre', () => {
+    const robo = ler('public/robo-linkedin/robo.mjs');
+    expect(robo).toMatch(/ERR_TOO_MANY_REDIRECTS[\s\S]{0,80}return \{ problema: \['sessao_expirada'/);
+  });
+});
