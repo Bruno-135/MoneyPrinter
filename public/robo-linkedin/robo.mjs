@@ -104,6 +104,9 @@ async function ler(pedido, cookie) {
       locale: 'pt-BR',
       timezoneId: FUSO,
       viewport: { width: 1366, height: 900 },
+      // O LinkedIn tem uma CSP que recusa scripts injetados: sem isto, o
+      // addScriptTag do ler.js falha («Refused to execute inline script»).
+      bypassCSP: true,
     });
     await contexto.addCookies([
       {
