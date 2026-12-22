@@ -57,6 +57,8 @@ export const MENU: readonly SeccaoDeMenu[] = [
       { href: '/painel/instagram', label: 'Lista de Instagram', acesso: 'whatsapp' },
       { href: '/painel/instagram/autonomos', label: 'Autónomos no Instagram', acesso: 'whatsapp' },
       { href: '/painel/emails', label: 'E-mails dos leads', acesso: 'emails' },
+      { href: '/painel/campanhas', label: 'Campanhas de e-mail', acesso: 'emails' },
+      { href: '/painel/caixas', label: 'Caixas de e-mail', acesso: 'emails' },
     ],
   },
   {
@@ -115,6 +117,8 @@ const TITULOS: Record<string, [string, string]> = {
     'cole os perfis, o sistema lê e escreve a primeira mensagem',
   ],
   '/painel/emails': ['E-mails dos leads', 'extraídos dos sites, como uma folha'],
+  '/painel/campanhas': ['Campanhas de e-mail', 'listas, mensagens, lembretes e números'],
+  '/painel/caixas': ['Caixas de e-mail', 'as caixas que enviam, cada uma com o seu limite'],
   '/painel/clientes': ['Carteira de clientes', 'quem já comprou, e o quê'],
   '/painel/conteudo': ['Calendário de conteúdo', 'serviços recorrentes'],
   '/painel/suporte': ['Caixa de entrada do suporte', 'o que os clientes pedem'],
@@ -131,6 +135,7 @@ export function tituloDoEcra(caminho: string): [string, string] {
     return ['Ficha do lead', 'tudo o que decide a chamada'];
   }
   if (caminho.startsWith('/painel/emails/')) return ['E-mail do lead', 'ver antes de enviar'];
+  if (caminho.startsWith('/painel/campanhas/')) return ['Campanha de e-mail', 'lista, mensagem, envio e números'];
   if (caminho.startsWith('/painel/disparos/quentes/'))
     return ['Lead quente', 'tudo, a conversa e a etapa'];
   if (caminho.startsWith('/painel/disparos/'))

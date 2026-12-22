@@ -19,6 +19,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { decifrar, gerarChaves } from './cifra.mjs';
 import { verificarEmpresa } from './verificar.mjs';
+import { enviarUm, testarCaixa } from './enviar.mjs';
 
 const {
   SUPABASE_URL,
@@ -239,7 +240,77 @@ async function main() {
   await Promise.all([
     ...Array.from({ length: n }, (_, i) => esperar(i * entre(60_000, 120_000)).then(() => leitor(chave, i + 1))),
     verificador(),
+    enviador(chave),
   ]);
+}
+
+/** Confirma os endereços colados nas campanhas. true se havia trabalho. */
+async function validarListas() {
+  let lote = null;
+  try {
+    lote = await rpc('email_robo_validar_proximo', { p_token: ROBO_TOKEN });
+  } catch (e) {
+    log('[listas] Supabase não respondeu:', e.message);
+    return false;
+  }
+  if (!lote || !lote.pessoas || lote.pessoas.length === 0) return false;
+  const r = await verificarEmpresa(lote, log);
+  try {
+    await rpc('email_robo_validar_gravar', { p_token: ROBO_TOKEN, p_resultados: r.resultados });
+    log(`[listas] ${lote.dominio}: ${r.resultados.filter((x) => x.estado === 'valido').length} válidos de ${r.resultados.length}.`);
+  } catch (e) {
+    log('[listas] Não consegui gravar:', e.message);
+  }
+  await esperar(entre(1, 3) * 60_000);
+  return true;
+}
+
+// ---------- enviar as campanhas aprovadas (fase 3) e testar caixas novas ----------
+async function enviador(chave) {
+  for (;;) {
+    try {
+      for (const caixa of (await rpc('email_robo_caixas_a_testar', { p_token: ROBO_TOKEN })) || []) {
+        let r;
+        try {
+          r = await testarCaixa(caixa, decifrar(caixa.senha, chave.privada));
+        } catch {
+          r = { ok: false, msg: 'Não consegui ler a senha (a caixa foi ligada com outra chave): ligue-a outra vez.' };
+        }
+        await rpc('email_robo_caixa_testada', { p_token: ROBO_TOKEN, p_caixa: caixa.id, p_ok: r.ok, p_msg: r.msg });
+        log(`[envio] Caixa ${caixa.endereco}: ${r.ok ? 'ligada' : 'falhou'}.`);
+      }
+    } catch (e) {
+      log('[envio] Teste das caixas:', e.message);
+    }
+
+    let job = null;
+    try {
+      job = await rpc('email_robo_proximo', { p_token: ROBO_TOKEN });
+    } catch (e) {
+      log('[envio] Supabase não respondeu:', e.message);
+    }
+    if (!job) {
+      await esperar(entre(1, 2) * 60_000);
+      continue;
+    }
+    let r;
+    try {
+      r = await enviarUm(job, decifrar(job.caixa.senha, chave.privada));
+    } catch {
+      r = { ok: false, messageId: null, devolvido: false, erro: 'Senha da caixa ilegível: ligue-a outra vez.', erroDaCaixa: true };
+    }
+    try {
+      await rpc('email_robo_enviado', {
+        p_token: ROBO_TOKEN, p_destinatario: job.destinatario, p_passo: job.passo, p_ok: r.ok,
+        p_message_id: r.messageId, p_devolvido: r.devolvido, p_erro: r.erro, p_erro_da_caixa: r.erroDaCaixa,
+      });
+    } catch (e) {
+      log('[envio] Não consegui gravar o envio:', e.message);
+    }
+    log(`[envio] Passo ${job.passo} pela ${job.caixa.endereco}: ${r.ok ? 'enviado' : `falhou (${r.erro})`}.`);
+    // Um respiro curto entre envios (cada caixa já tem 3 min na base).
+    await esperar(entre(20, 60) * 1000);
+  }
 }
 
 // ---------- confirmar e-mails (fase 2; nunca envia nada) ----------
@@ -252,6 +323,8 @@ async function verificador() {
       log('[e-mails] Supabase não respondeu:', e.message);
     }
     if (!lote || !lote.pessoas || lote.pessoas.length === 0) {
+      // Sem pessoas do LinkedIn: limpa as listas das campanhas (o mesmo teste).
+      if (await validarListas()) continue;
       await esperar(entre(5, 10) * 60_000);
       continue;
     }

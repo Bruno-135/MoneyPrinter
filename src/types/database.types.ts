@@ -34,6 +34,9 @@
  * `linkedin_contas` e `linkedin_pedidos` e as funções `linkedin_*` que o site
  * chama (as do robô, `linkedin_robo_*` com token, só a VPS as usa).
  *
+ * Também à mão (0081): `email_caixas`, `email_campanhas`, `email_destinatarios`
+ * e `email_envios` (campanhas de e-mail; as funções `email_robo_*` só a VPS usa).
+ *
  * Também à mão (0080): as colunas de e-mail e de qualificação de
  * `linkedin_pessoas` e as de site/formato de `linkedin_empresas`.
  *
@@ -1875,6 +1878,309 @@ export type Database = {
           updated_at?: string
           selo_conferido_importacao?: string | null
           selo_conferido_em?: string | null
+        }
+        Relationships: []
+      }
+      email_caixas: {
+        Row: {
+          id: string
+          owner_id: string
+          nome: string
+          endereco: string
+          nome_remetente: string | null
+          smtp_host: string
+          smtp_porta: number
+          imap_host: string | null
+          imap_porta: number
+          utilizador: string
+          senha_cifrada: string
+          chave_id: string
+          assinatura: string | null
+          estado: string
+          estado_msg: string | null
+          estado_em: string
+          limite_diario: number
+          aquecimento: boolean
+          aquecer_desde: number
+          ligada_em: string
+          dia: string | null
+          enviados_hoje: number
+          ultimo_envio_em: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          nome: string
+          endereco: string
+          nome_remetente?: string | null
+          smtp_host: string
+          smtp_porta?: number
+          imap_host?: string | null
+          imap_porta?: number
+          utilizador: string
+          senha_cifrada: string
+          chave_id: string
+          assinatura?: string | null
+          estado?: string
+          estado_msg?: string | null
+          estado_em?: string
+          limite_diario?: number
+          aquecimento?: boolean
+          aquecer_desde?: number
+          ligada_em?: string
+          dia?: string | null
+          enviados_hoje?: number
+          ultimo_envio_em?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          nome?: string
+          endereco?: string
+          nome_remetente?: string | null
+          smtp_host?: string
+          smtp_porta?: number
+          imap_host?: string | null
+          imap_porta?: number
+          utilizador?: string
+          senha_cifrada?: string
+          chave_id?: string
+          assinatura?: string | null
+          estado?: string
+          estado_msg?: string | null
+          estado_em?: string
+          limite_diario?: number
+          aquecimento?: boolean
+          aquecer_desde?: number
+          ligada_em?: string
+          dia?: string | null
+          enviados_hoje?: number
+          ultimo_envio_em?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      email_campanhas: {
+        Row: {
+          id: string
+          owner_id: string
+          nome: string
+          tipo: string
+          estado: string
+          assunto_a: string
+          assunto_b: string | null
+          ab_decidir_aos: number
+          assunto_vencedor: string | null
+          corpo: string
+          variantes: string[]
+          lembrete_1: string | null
+          lembrete_1_dias: number
+          lembrete_2: string | null
+          lembrete_2_dias: number
+          caixas: string[]
+          fuso: string
+          so_dias_uteis: boolean
+          hora_inicio: number
+          hora_fim: number
+          incluir_arriscados: boolean
+          pixel_abertura: boolean
+          link_anexo: string | null
+          aprovada_em: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          nome: string
+          tipo?: string
+          estado?: string
+          assunto_a?: string
+          assunto_b?: string | null
+          ab_decidir_aos?: number
+          assunto_vencedor?: string | null
+          corpo?: string
+          variantes?: string[]
+          lembrete_1?: string | null
+          lembrete_1_dias?: number
+          lembrete_2?: string | null
+          lembrete_2_dias?: number
+          caixas?: string[]
+          fuso?: string
+          so_dias_uteis?: boolean
+          hora_inicio?: number
+          hora_fim?: number
+          incluir_arriscados?: boolean
+          pixel_abertura?: boolean
+          link_anexo?: string | null
+          aprovada_em?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          nome?: string
+          tipo?: string
+          estado?: string
+          assunto_a?: string
+          assunto_b?: string | null
+          ab_decidir_aos?: number
+          assunto_vencedor?: string | null
+          corpo?: string
+          variantes?: string[]
+          lembrete_1?: string | null
+          lembrete_1_dias?: number
+          lembrete_2?: string | null
+          lembrete_2_dias?: number
+          caixas?: string[]
+          fuso?: string
+          so_dias_uteis?: boolean
+          hora_inicio?: number
+          hora_fim?: number
+          incluir_arriscados?: boolean
+          pixel_abertura?: boolean
+          link_anexo?: string | null
+          aprovada_em?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      email_destinatarios: {
+        Row: {
+          id: string
+          owner_id: string
+          campanha_id: string
+          pessoa_id: string | null
+          email: string
+          nome: string | null
+          cargo: string | null
+          empresa: string | null
+          validade: string
+          validade_motivo: string | null
+          estado: string
+          excluido_motivo: string | null
+          caixa_id: string | null
+          assunto_variante: string | null
+          variante: number
+          proximo_em: string | null
+          ultimo_envio_em: string | null
+          message_id: string | null
+          erro: string | null
+          respondeu_em: string | null
+          interesse: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          campanha_id: string
+          pessoa_id?: string | null
+          email: string
+          nome?: string | null
+          cargo?: string | null
+          empresa?: string | null
+          validade?: string
+          validade_motivo?: string | null
+          estado?: string
+          excluido_motivo?: string | null
+          caixa_id?: string | null
+          assunto_variante?: string | null
+          variante?: number
+          proximo_em?: string | null
+          ultimo_envio_em?: string | null
+          message_id?: string | null
+          erro?: string | null
+          respondeu_em?: string | null
+          interesse?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          campanha_id?: string
+          pessoa_id?: string | null
+          email?: string
+          nome?: string | null
+          cargo?: string | null
+          empresa?: string | null
+          validade?: string
+          validade_motivo?: string | null
+          estado?: string
+          excluido_motivo?: string | null
+          caixa_id?: string | null
+          assunto_variante?: string | null
+          variante?: number
+          proximo_em?: string | null
+          ultimo_envio_em?: string | null
+          message_id?: string | null
+          erro?: string | null
+          respondeu_em?: string | null
+          interesse?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_destinatarios_campanha_id_fkey"
+            columns: ["campanha_id"]
+            isOneToOne: false
+            referencedRelation: "email_campanhas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_destinatarios_caixa_id_fkey"
+            columns: ["caixa_id"]
+            isOneToOne: false
+            referencedRelation: "email_caixas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_envios: {
+        Row: {
+          id: string
+          owner_id: string
+          destinatario_id: string
+          caixa_id: string | null
+          passo: number
+          message_id: string | null
+          ok: boolean
+          devolvido: boolean
+          erro: string | null
+          enviado_em: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          destinatario_id: string
+          caixa_id?: string | null
+          passo: number
+          message_id?: string | null
+          ok: boolean
+          devolvido?: boolean
+          erro?: string | null
+          enviado_em?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          destinatario_id?: string
+          caixa_id?: string | null
+          passo?: number
+          message_id?: string | null
+          ok?: boolean
+          devolvido?: boolean
+          erro?: string | null
+          enviado_em?: string
         }
         Relationships: []
       }
