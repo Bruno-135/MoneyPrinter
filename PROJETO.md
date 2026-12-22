@@ -2305,6 +2305,19 @@ anteriores; ir marcando [x] à medida que se faz.
           «lead quente» no WhatsApp (tipo «quente», canal «E-mail», em `relatorios.avisos()`).
           O n8n-avisos também passa a escrever «caixa parada» (tipo «caixa») — reimplantar o
           projeto «n8n-avisos» com o `docs/vps/n8n-avisos.yml` novo depois da 0082.
+        PRIMEIRO USO A SÉRIO (22/12): 0081 e 0082 aplicadas; extensão instalada e «conta
+          principal» ligada pelo Bruno. Embracon: 78 pessoas lidas pelo robô. Correções: #36
+          (CSP do LinkedIn → `bypassCSP`), #37 (nome sem «: Pessoas»), #38 (site lido na página
+          «Sobre» da empresa quando o «Pessoas» não o mostra). embracon.com.br aceita tudo
+          (catch-all) → 76 e-mails «arriscados», nenhum confirmável.
+        E-MAILS SEM BOTÃO (migração 0083 POR APLICAR): o robô prepara sozinho os e-mails de
+          cada empresa lida (`linkedin_robo_preparar_proxima`/`_gravar`): lê o site, descobre o
+          formato e põe os candidatos na fila do verificador. A lógica é UMA só,
+          `src/lib/linkedin/preparar.ts`, usada pelo botão (que fica, para repetir) e pelo robô
+          através da cópia empacotada `public/robo-linkedin/preparar.mjs` (refazer com
+          `node extensao/montar-preparar.mjs`; o teste avisa se estiver velha). O painel avisa
+          por empresa quando o domínio aceita tudo; «incluir arriscados» continua DESLIGADO
+          por omissão nas campanhas.
       · ANTES DE COMEÇAR, confirmar com o Bruno: extensão a ler funcionários só para uso
         interno (sim/não); teste da porta 25 na VPS (dar-lhe o comando, sem passwords no
         chat); domínio e caixa de envio para prospeção.

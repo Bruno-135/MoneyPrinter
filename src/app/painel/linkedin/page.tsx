@@ -452,6 +452,11 @@ export default async function LinkedinPage({
                           abrir no LinkedIn
                         </a>
                       </div>
+                      {e.aceita_tudo && (
+                        <p className="mt-1 max-w-xs text-[12px] font-semibold text-amber-700 dark:text-amber-400">
+                          ⚠ Este domínio aceita todos os e-mails; não dá para confirmar. Use com cuidado.
+                        </p>
+                      )}
                     </td>
                     <td className="py-2 pr-3">{e.linkedin_pessoas[0]?.count ?? 0}</td>
                     <td className="py-2 pr-3">
@@ -504,14 +509,21 @@ export default async function LinkedinPage({
               </form>
             </div>
           </div>
+          {aberta.aceita_tudo && (
+            <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+              ⚠ Este domínio aceita todos os e-mails; não dá para confirmar. Use com cuidado. Os endereços ficam «arriscados»: são os mais prováveis, mas alguns
+              podem voltar para trás. As campanhas só lhes enviam se ligar «incluir arriscados».
+            </p>
+          )}
           <ResumoDosEmails pessoas={pessoas ?? []} />
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-2 rounded-lg border border-line p-3">
-              <p className="font-semibold">1. Descobrir os e-mails</p>
+              <p className="font-semibold">1. Descobrir os e-mails (automático)</p>
               <p className="text-ink2">
-                Lê o site da empresa ({aberta.dominio ?? 'sem site — escreva-o na lista acima'}),
-                descobre o formato e o robô confirma cada endereço no servidor de e-mail da
-                empresa, sem enviar nada.
+                Depois de ler a empresa, o robô lê o site dela (
+                {aberta.dominio ?? 'sem site — escreva-o na lista acima'}), descobre o formato e
+                confirma cada endereço no servidor de e-mail da empresa, sem enviar nada. Não precisa
+                de carregar em nada; o botão serve só para repetir.
               </p>
               {aberta.formato && (
                 <p className="text-ink3">
