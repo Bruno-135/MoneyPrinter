@@ -2448,6 +2448,54 @@ export type Database = {
           },
         ]
       }
+      linkedin_logins: {
+        Row: {
+          id: string
+          owner_id: string
+          nome: string
+          email: string
+          senha_cifrada: string | null
+          chave_id: string
+          estado: string
+          codigo_tipo: string | null
+          codigo: string | null
+          mensagem: string | null
+          expira_em: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          nome: string
+          email: string
+          senha_cifrada?: string | null
+          chave_id: string
+          estado?: string
+          codigo_tipo?: string | null
+          codigo?: string | null
+          mensagem?: string | null
+          expira_em?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          nome?: string
+          email?: string
+          senha_cifrada?: string | null
+          chave_id?: string
+          estado?: string
+          codigo_tipo?: string | null
+          codigo?: string | null
+          mensagem?: string | null
+          expira_em?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       linkedin_empresas: {
         Row: {
           id: string

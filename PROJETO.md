@@ -2318,6 +2318,15 @@ anteriores; ir marcando [x] à medida que se faz.
           `node extensao/montar-preparar.mjs`; o teste avisa se estiver velha). O painel avisa
           por empresa quando o domínio aceita tudo; «incluir arriscados» continua DESLIGADO
           por omissão nas campanhas.
+        LIGAR PELO TELEMÓVEL (pedido do Bruno, 23/12; migração 0084 POR APLICAR): em «LinkedIn»,
+          «Ligar pelo telemóvel (sem a extensão)»: nome, e-mail e senha. O servidor cifra a senha
+          para a chave do robô (`linkedin_logins.senha_cifrada`); o robô (`login.mjs`) entra
+          devagar com o Playwright; se o LinkedIn pedir código (e-mail/SMS) o painel mostra um
+          campo e o robô espera (até 6 min); aprovação na app também espera. No fim guarda só o
+          `li_at` (cifrado pelo robô para si) em `linkedin_contas` e a base APAGA a senha — dê
+          certo ou não, e nunca depois de 10 minutos (o robô e o painel limpam). Captcha ou
+          bloqueio: pára, mostra no painel e avisa no WhatsApp para usar a extensão. Sem
+          capturas de ecrã; o e-mail e a senha nunca vão para o log.
       · ANTES DE COMEÇAR, confirmar com o Bruno: extensão a ler funcionários só para uso
         interno (sim/não); teste da porta 25 na VPS (dar-lhe o comando, sem passwords no
         chat); domínio e caixa de envio para prospeção.

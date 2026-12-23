@@ -17,7 +17,8 @@
 import { chromium } from 'playwright';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { decifrar, gerarChaves } from './cifra.mjs';
+import { cifrar, decifrar, gerarChaves, idDaChave } from './cifra.mjs';
+import { entrarNoLinkedin } from './login.mjs';
 import { verificarEmpresa } from './verificar.mjs';
 import { enviarResposta, enviarUm, testarCaixa } from './enviar.mjs';
 import { lerCaixa } from './caixa.mjs';
@@ -285,6 +286,7 @@ async function main() {
   // Arranques desencontrados, para não abrirem todos ao mesmo segundo.
   await Promise.all([
     ...Array.from({ length: n }, (_, i) => esperar(i * entre(60_000, 120_000)).then(() => leitor(chave, i + 1))),
+    loginador(chave),
     preparador(),
     verificador(),
     enviador(chave),
@@ -395,6 +397,72 @@ async function enviador(chave) {
     log(`[envio] Passo ${job.passo} pela ${job.caixa.endereco}: ${r.ok ? 'enviado' : `falhou (${r.erro})`}.`);
     // Um respiro curto entre envios (cada caixa já tem 3 min na base).
     await esperar(entre(20, 60) * 1000);
+  }
+}
+
+// ---------- ligar uma conta pelo telemóvel (e-mail + senha, sem a extensão) ----------
+// O painel cifra a senha para a chave do robô; o robô entra no LinkedIn devagar,
+// pede ao painel o código se o LinkedIn o pedir, guarda SÓ o cookie (cifrado) e
+// a base apaga a senha no fim. Nunca escreve o e-mail nem a senha no log.
+async function loginador(chave) {
+  for (;;) {
+    let pedido = null;
+    try {
+      pedido = await rpc('linkedin_robo_login_proximo', { p_token: ROBO_TOKEN });
+    } catch (e) {
+      log('[login] Supabase não respondeu:', e.message);
+      await esperar(entre(5, 10) * 60_000);
+      continue;
+    }
+    if (!pedido) {
+      await esperar(entre(20, 40) * 1000);
+      continue;
+    }
+    log(`[login] A ligar a conta «${pedido.nome}» pelo telemóvel…`);
+    let senha = null;
+    let r = { estado: 'falhou', mensagem: 'Não consegui entrar. Tente outra vez.' };
+    const navegador = await chromium.launch({ headless: true });
+    try {
+      senha = decifrar(pedido.senha, chave.privada);
+      const contexto = await navegador.newContext({
+        userAgent: NAVEGADOR,
+        locale: 'pt-BR',
+        timezoneId: FUSO,
+        viewport: { width: 1366, height: 900 },
+      });
+      r = await entrarNoLinkedin({
+        contexto,
+        email: pedido.email,
+        senha,
+        pedirCodigo: async (via) => {
+          const resposta = await rpc('linkedin_robo_login_codigo', {
+            p_token: ROBO_TOKEN, p_login: pedido.id, p_tipo: via,
+          }).catch(() => ({}));
+          if (resposta && resposta.expirou) throw new Error('Passaram 10 minutos. Tente outra vez.');
+          return resposta && resposta.codigo ? String(resposta.codigo) : null;
+        },
+      });
+    } catch (e) {
+      // Sem detalhes da página: podiam trazer o e-mail.
+      r = { estado: 'falhou', mensagem: String(e.message || e).includes('10 minutos')
+        ? 'Passaram 10 minutos. Tente outra vez.' : 'Não consegui entrar. Tente outra vez.' };
+    } finally {
+      senha = null;
+      await navegador.close().catch(() => {});
+    }
+    try {
+      await rpc('linkedin_robo_login_fim', {
+        p_token: ROBO_TOKEN,
+        p_login: pedido.id,
+        p_estado: r.estado,
+        p_mensagem: r.mensagem,
+        p_cookie_cifrado: r.liAt ? cifrar(r.liAt, chave.publica) : null,
+        p_chave_id: idDaChave(chave.publica),
+      });
+    } catch (e) {
+      log('[login] Não consegui gravar o fim do login:', e.message);
+    }
+    log(`[login] Conta «${pedido.nome}»: ${r.estado}.`);
   }
 }
 
