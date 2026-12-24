@@ -18,6 +18,8 @@ import {
   BotaoDaEmpresa,
   GerarTokenDoRobo,
   LigarContaAMao,
+  LigarPeloTelemovel,
+  EstadoDoLogin,
   LigarExtensao,
   Procurar,
 } from './componentes';
@@ -95,6 +97,7 @@ export default async function LinkedinPage({
     { data: estadoDoRobo },
     { data: contas },
     { data: pedidos },
+    { data: logins },
   ] = await Promise.all([
     db.rpc('linkedin_estado_do_token'),
     db
@@ -132,7 +135,23 @@ export default async function LinkedinPage({
       .select('id, slug, estado, erro, resultado, pedido_em, fim_em, linkedin_contas(nome)')
       .order('pedido_em', { ascending: false })
       .limit(20),
+    db
+      .from('linkedin_logins')
+      .select('id, nome, estado, mensagem, codigo_tipo, created_at')
+      .gte('created_at', haMinutos(30))
+      .order('created_at', { ascending: false })
+      .limit(1),
   ]);
+  const login = (logins ?? [])[0] ?? null;
+  // Rede de segurança: nenhuma senha fica guardada mais de 10 minutos, mesmo
+  // que o robô esteja desligado (o robô também limpa, a cada volta).
+  if (quem.ehDono) {
+    await db
+      .from('linkedin_logins')
+      .update({ senha_cifrada: null, codigo: null })
+      .lt('expira_em', haMinutos(0))
+      .not('senha_cifrada', 'is', null);
+  }
   const token = estado as Estado | null;
   const robo = estadoDoRobo as EstadoDoRobo | null;
   const roboOnline = !!robo?.visto_em && haMenosDe(robo.visto_em, 30 * 60_000);
@@ -376,8 +395,17 @@ export default async function LinkedinPage({
           </div>
         )}
         {quem.ehDono && (
+          <details className="rounded-lg border border-line p-3" open={!!login}>
+            <summary className="cursor-pointer font-semibold">Ligar pelo telemóvel (sem a extensão)</summary>
+            <div className="mt-3 flex flex-col gap-3">
+              {login && <EstadoDoLogin login={login} />}
+              <LigarPeloTelemovel nomeSugerido={(contas ?? [])[0]?.nome ?? 'conta principal'} />
+            </div>
+          </details>
+        )}
+        {quem.ehDono && (
           <details className="rounded-lg border border-line p-3">
-            <summary className="cursor-pointer font-semibold">Ligar uma conta</summary>
+            <summary className="cursor-pointer font-semibold">Ligar uma conta (extensão, no computador)</summary>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink2">
               <li>No Chrome, entre no LinkedIn com a conta que quer ligar.</li>
               <li>
@@ -630,4 +658,9 @@ function ResumoDosEmails({ pessoas }: { pessoas: { email_estado: string }[] }) {
       ))}
     </div>
   );
+}
+
+/** O instante de há N minutos, em ISO (fora do componente, por causa da regra de pureza). */
+function haMinutos(minutos: number): string {
+  return new Date(Date.now() - minutos * 60_000).toISOString();
 }

@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { linkDasPessoas } from '@/lib/linkedin/guardar';
 import { PALAVRAS_SUGERIDAS } from '@/lib/linkedin/palavras';
 import {
@@ -9,6 +10,8 @@ import {
   qualificarPessoas,
   gerarTokenDoRobo,
   ligarContaAMao,
+  ligarPeloTelemovel,
+  enviarCodigoDoLogin,
   pedirLeitura,
   type Estado,
 } from './actions';
@@ -280,5 +283,113 @@ export function BotaoDaEmpresa({ id, accao }: { id: string; accao: 'emails' | 'q
       </button>
       <Aviso estado={estado} />
     </form>
+  );
+}
+
+// ======================= ligar pelo telemóvel =======================
+
+const CAMPO_GRANDE =
+  'w-full rounded-lg border border-line bg-surf2 px-3 py-3 text-base'; // text-base: o iPhone não faz zoom
+
+/** Ligar ou religar uma conta só com o telemóvel: nome, e-mail e senha do LinkedIn. */
+export function LigarPeloTelemovel({ nomeSugerido }: { nomeSugerido: string }) {
+  const [estado, accao, aCorrer] = useActionState<Estado, FormData>(ligarPeloTelemovel, null);
+  return (
+    <form action={accao} className="flex flex-col gap-3">
+      <label className="flex flex-col gap-1 text-sm">
+        Nome da conta
+        <input name="nome" defaultValue={nomeSugerido} maxLength={80} required className={CAMPO_GRANDE} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        E-mail do LinkedIn
+        <input
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="username"
+          autoCapitalize="none"
+          required
+          className={CAMPO_GRANDE}
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Senha do LinkedIn
+        <input name="senha" type="password" autoComplete="current-password" required className={CAMPO_GRANDE} />
+      </label>
+      <p className="text-[13px] text-ink3">
+        A senha vai cifrada só para o robô, é usada uma vez para entrar e é apagada logo a seguir
+        (no máximo 10 minutos). Fica guardada apenas a sessão, como com a extensão. Se o LinkedIn
+        mostrar um captcha, use a extensão no computador.
+      </p>
+      <button type="submit" disabled={aCorrer} className={`${BOTAO} w-full py-3 text-base sm:w-auto`}>
+        {aCorrer ? 'A enviar…' : 'Ligar a conta'}
+      </button>
+      <Aviso estado={estado} />
+    </form>
+  );
+}
+
+export interface LoginEmCurso {
+  id: string;
+  nome: string;
+  estado: string;
+  mensagem: string | null;
+  codigo_tipo: string | null;
+}
+
+const A_DECORRER = ['na_fila', 'a_entrar', 'pede_codigo', 'pede_aprovacao'];
+
+/** O estado do último pedido; atualiza sozinho enquanto o robô trabalha. */
+export function EstadoDoLogin({ login }: { login: LoginEmCurso }) {
+  const router = useRouter();
+  const [estado, accao, aCorrer] = useActionState<Estado, FormData>(enviarCodigoDoLogin, null);
+  const decorre = A_DECORRER.includes(login.estado);
+  useEffect(() => {
+    if (!decorre) return;
+    const t = setInterval(() => router.refresh(), 3000);
+    return () => clearInterval(t);
+  }, [decorre, router]);
+
+  const cor =
+    login.estado === 'feito'
+      ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200'
+      : login.estado === 'falhou' || login.estado === 'captcha'
+        ? 'border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/30 dark:text-red-200'
+        : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200';
+  const titulo =
+    login.estado === 'feito'
+      ? `Conta «${login.nome}» ligada ✓`
+      : login.estado === 'captcha'
+        ? 'O LinkedIn pediu um captcha'
+        : login.estado === 'falhou'
+          ? 'Não deu para ligar'
+          : login.estado === 'na_fila'
+            ? 'À espera do robô (menos de 1 minuto)…'
+            : `A ligar «${login.nome}»…`;
+
+  return (
+    <div className={`flex flex-col gap-2 rounded-lg border p-3 ${cor}`} aria-live="polite">
+      <p className="font-semibold">{titulo}</p>
+      {login.mensagem && <p className="text-sm">{login.mensagem}</p>}
+      {login.estado === 'pede_codigo' && (
+        <form action={accao} className="flex flex-col gap-2 sm:flex-row">
+          <input type="hidden" name="id" value={login.id} />
+          <input
+            name="codigo"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="código"
+            maxLength={10}
+            required
+            className={`${CAMPO_GRANDE} sm:w-40`}
+            aria-label="Código do LinkedIn"
+          />
+          <button type="submit" disabled={aCorrer} className={`${BOTAO} py-3 text-base`}>
+            Enviar código
+          </button>
+        </form>
+      )}
+      <Aviso estado={estado} />
+    </div>
   );
 }

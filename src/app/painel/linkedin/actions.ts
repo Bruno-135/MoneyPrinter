@@ -131,6 +131,63 @@ export async function ligarContaAMao(_antes: Estado, form: FormData): Promise<Es
   return { texto: `Conta «${nome}» ligada.`, erro: false };
 }
 
+/**
+ * Ligar (ou religar) uma conta pelo telemóvel, sem a extensão: o Bruno dá o
+ * e-mail e a senha do LinkedIn. A senha é cifrada AQUI com a chave pública do
+ * robô e nunca fica em claro em lado nenhum; o robô entra, guarda só o cookie
+ * e a base apaga a senha no fim (ou aos 10 minutos). Migração 0084.
+ */
+export async function ligarPeloTelemovel(_antes: Estado, form: FormData): Promise<Estado> {
+  await exigirSerDono();
+  const nome = String(form.get('nome') ?? '').trim().slice(0, 80);
+  const email = String(form.get('email') ?? '').trim().toLowerCase();
+  const senha = String(form.get('senha') ?? '');
+  if (!nome) return { texto: 'Dê um nome à conta (ex.: conta principal).', erro: true };
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) {
+    return { texto: 'Escreva o e-mail com que entra no LinkedIn.', erro: true };
+  }
+  if (senha.length < 6 || senha.length > 200) return { texto: 'Escreva a senha do LinkedIn.', erro: true };
+
+  const db = await createClient();
+  const { data: robo } = await db.rpc('linkedin_estado_do_robo');
+  const publica = (robo as { chave_publica?: string | null } | null)?.chave_publica;
+  if (!publica) return { texto: 'O robô ainda não está ligado na VPS.', erro: true };
+
+  // Um de cada vez: os pedidos anteriores que ainda não acabaram deixam de contar.
+  await db
+    .from('linkedin_logins')
+    .update({ senha_cifrada: null, codigo: null, estado: 'falhou', mensagem: 'Substituído por um pedido novo.' })
+    .in('estado', ['na_fila', 'a_entrar', 'pede_codigo', 'pede_aprovacao']);
+
+  const { error } = await db.from('linkedin_logins').insert({
+    nome,
+    email,
+    senha_cifrada: cifrarParaORobo(senha, publica),
+    chave_id: idDaChave(publica),
+  });
+  if (error) return { texto: 'Não consegui pedir a ligação. Tente outra vez.', erro: true };
+  revalidatePath(CAMINHO);
+  return { texto: 'Pedido enviado. O robô vai entrar no LinkedIn: acompanhe aqui em baixo.', erro: false };
+}
+
+/** O código que o LinkedIn mandou (e-mail, SMS) durante a ligação pelo telemóvel. */
+export async function enviarCodigoDoLogin(_antes: Estado, form: FormData): Promise<Estado> {
+  await exigirSerDono();
+  const id = String(form.get('id') ?? '');
+  const codigo = String(form.get('codigo') ?? '').replace(/\s+/g, '');
+  if (!/^[0-9A-Za-z]{4,10}$/.test(codigo)) return { texto: 'O código tem só números (ou letras), sem espaços.', erro: true };
+  const db = await createClient();
+  const { data, error } = await db
+    .from('linkedin_logins')
+    .update({ codigo, mensagem: 'Código recebido. O robô está a confirmá-lo…' })
+    .eq('id', id)
+    .in('estado', ['pede_codigo', 'a_entrar'])
+    .select('id');
+  if (error || !data?.length) return { texto: 'Este pedido já acabou. Peça outro.', erro: true };
+  revalidatePath(CAMINHO);
+  return { texto: 'Código enviado.', erro: false };
+}
+
 /** Pausar ou retomar uma conta. Retomar também serve depois de uma verificação resolvida. */
 export async function mudarEstadoDaConta(form: FormData): Promise<void> {
   await exigirSerDono();

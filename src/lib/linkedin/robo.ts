@@ -32,7 +32,7 @@ export function composeDoRobo(supabaseUrl: string, chavePublica: string): string
       - -c
       - |
         cd /app
-        for f in robo.mjs cifra.mjs verificar.mjs enviar.mjs texto.mjs caixa.mjs caixa-texto.mjs preparar.mjs ler.js; do
+        for f in robo.mjs cifra.mjs verificar.mjs enviar.mjs texto.mjs caixa.mjs caixa-texto.mjs preparar.mjs login.mjs ler.js; do
           node -e "fetch('https://vaidesign.net/robo-linkedin/'+process.argv[1]).then(r=>{if(!r.ok)process.exit(1);return r.text()}).then(t=>require('fs').writeFileSync(process.argv[1],t))" $$f || exit 1
         done
         [ -d node_modules/imapflow ] || npm install --silent --no-save playwright@${VERSAO_PLAYWRIGHT} ${PACOTES_DE_EMAIL}
