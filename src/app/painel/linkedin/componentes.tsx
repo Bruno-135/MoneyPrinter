@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { linkDasPessoas } from '@/lib/linkedin/guardar';
+import { PALAVRAS_SUGERIDAS } from '@/lib/linkedin/palavras';
 import {
   descobrirEmails,
   gerarCodigoDaExtensao,
@@ -95,6 +96,31 @@ export function Procurar({ contas }: { contas: ContaParaEscolher[] }) {
           {modo === 'extensao' ? 'Abrir «Pessoas» no LinkedIn' : 'Pôr o robô a ler'}
         </button>
       </div>
+      {modo !== 'extensao' && (
+        <fieldset className="flex flex-col gap-2 rounded-lg border border-line p-3">
+          <legend className="px-1 text-sm font-semibold">Ler também por cargo e área</legend>
+          <p className="text-[13px] text-ink3">
+            O LinkedIn só mostra cerca de 80 pessoas por empresa grande. Com estas palavras, o robô
+            pesquisa dentro da mesma empresa (sem abrir perfis) e junta tudo sem repetir. Cada
+            palavra gasta uma página do teto do dia.
+          </p>
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            {PALAVRAS_SUGERIDAS.map((p) => (
+              <label key={p} className="flex items-center gap-1.5 text-sm">
+                <input type="checkbox" name="palavras" value={p} defaultChecked />
+                {p}
+              </label>
+            ))}
+          </div>
+          <input
+            name="palavras_extra"
+            maxLength={300}
+            placeholder="outras, separadas por vírgulas (ex.: logística, jurídico)"
+            className="rounded-lg border border-line bg-surf2 px-3 py-2 text-base sm:text-sm"
+            aria-label="Outras palavras"
+          />
+        </fieldset>
+      )}
       {erro && <p className="text-sm text-red-600">{erro}</p>}
       <Aviso estado={estado} />
     </form>

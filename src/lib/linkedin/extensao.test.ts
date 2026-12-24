@@ -56,8 +56,10 @@ describe('a extensão «Guardar na VaiDesign»', () => {
 describe('o robô do LinkedIn (VPS)', () => {
   const robo = ler('public/robo-linkedin/robo.mjs');
 
-  it('só abre o separador «Pessoas» e, para o site, a página «Sobre» da empresa pedida', () => {
-    expect(robo.match(/\.goto\(/g)).toHaveLength(2);
+  it('só abre o separador «Pessoas» (com ou sem pesquisa) e, para o site, a página «Sobre» da empresa pedida', () => {
+    expect(robo.match(/\.goto\(/g)).toHaveLength(3);
+    expect(robo).toMatch(/const fatia = `\$\{url\}\?keywords=\$\{encodeURIComponent\(palavra\)\}`;/);
+    expect(robo).toMatch(/await pagina\.goto\(fatia,/);
     expect(robo).toMatch(/const url = `https:\/\/www\.linkedin\.com\/company\/\$\{pedido\.slug\}\/people\/`;/);
     expect(robo).toMatch(/const sobre = `https:\/\/www\.linkedin\.com\/company\/\$\{pedido\.slug\}\/about\/`;/);
     expect(robo).toMatch(/await pagina\.goto\(url,/);
@@ -158,7 +160,7 @@ describe('ler.js: contar os cartões para saber se a lista ainda cresce', () => 
   it('o robô decide pelo total de cartões e diz porque parou', () => {
     const robo = ler('public/robo-linkedin/robo.mjs');
     expect(robo).toMatch(/const contar = \(\) => pagina\.evaluate\(\(\) => globalThis\.vaiDesignLer\.totalDeCartoes\(\)\);/);
-    expect(robo).toMatch(/log\(`Parou \(\$\{motivo\}\)/);
+    expect(robo).toMatch(/log\(`Parou \(\$\{base\.motivo\}\)/);
   });
 });
 
