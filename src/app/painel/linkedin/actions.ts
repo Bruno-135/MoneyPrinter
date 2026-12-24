@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { exigirAcesso, exigirSerDono } from '@/lib/equipa/quem-sou';
 import { publicEnv } from '@/lib/env';
 import { prepararEmpresa } from '@/lib/linkedin/preparar';
+import { limparPalavras } from '@/lib/linkedin/palavras';
 import { formatoPorId } from '@/lib/linkedin/emails';
 import { notaDaPessoa } from '@/lib/linkedin/qualificar';
 import { POR_CHAMADA, classificarCargos } from '@/lib/linkedin/qualificar-ia';
@@ -188,7 +189,12 @@ export async function pedirLeitura(_antes: Estado, form: FormData): Promise<Esta
     .in('estado', ['na_fila', 'a_ler'])
     .maybeSingle();
   if (jaNaFila) return { texto: 'Esta empresa já está na fila.', erro: true };
-  const { error } = await db.from('linkedin_pedidos').insert({ conta_id: conta.id, slug, maximo });
+  // Ler por fatias: as palavras marcadas e as escritas à mão (migração 0085).
+  const palavras = limparPalavras([
+    ...form.getAll('palavras').map(String),
+    String(form.get('palavras_extra') ?? ''),
+  ]);
+  const { error } = await db.from('linkedin_pedidos').insert({ conta_id: conta.id, slug, maximo, palavras });
   if (error) return { texto: 'Não consegui pôr na fila.', erro: true };
   revalidatePath(CAMINHO);
   return {

@@ -2389,6 +2389,7 @@ export type Database = {
           conta_id: string
           slug: string
           maximo: number
+          palavras: string[]
           estado: string
           empresa_id: string | null
           resultado: Json | null
@@ -2405,6 +2406,7 @@ export type Database = {
           conta_id: string
           slug: string
           maximo?: number
+          palavras?: string[]
           estado?: string
           empresa_id?: string | null
           resultado?: Json | null
@@ -2421,6 +2423,7 @@ export type Database = {
           conta_id?: string
           slug?: string
           maximo?: number
+          palavras?: string[]
           estado?: string
           empresa_id?: string | null
           resultado?: Json | null

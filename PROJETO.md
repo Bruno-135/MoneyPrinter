@@ -2318,6 +2318,14 @@ anteriores; ir marcando [x] à medida que se faz.
           `node extensao/montar-preparar.mjs`; o teste avisa se estiver velha). O painel avisa
           por empresa quando o domínio aceita tudo; «incluir arriscados» continua DESLIGADO
           por omissão nas campanhas.
+        LER POR FATIAS (24/12; migração 0085 POR APLICAR): a Embracon (mais de 1000 pessoas) só
+          mostrou 78 no separador «Pessoas», sem botão «Mostrar mais» (limite do LinkedIn para
+          contas sem Premium). O pedido passa a ter `palavras` (cargo/área; sugeridas e marcadas:
+          diretor, gerente, coordenador, comercial, vendas, marketing, financeiro, RH, TI,
+          compras; até 15). O robô lê a lista base e depois cada fatia com a pesquisa DO PRÓPRIO
+          separador (`/company/<slug>/people/?keywords=<palavra>`), devagar, dentro do teto de
+          páginas, sem abrir perfis, e junta sem repetir. O log diz os botões vistos e quantas
+          novas trouxe cada fatia.
       · ANTES DE COMEÇAR, confirmar com o Bruno: extensão a ler funcionários só para uso
         interno (sim/não); teste da porta 25 na VPS (dar-lhe o comando, sem passwords no
         chat); domínio e caixa de envio para prospeção.
