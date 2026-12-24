@@ -142,49 +142,83 @@ async function ler(pedido, cookie) {
     }
 
     await pagina.addScriptTag({ content: LER_JS });
-    // Conta TODOS os cartões (também os «Membro do LinkedIn», que não se guardam):
-    // se só contasse os que têm nome, uma série de cartões fora da rede parecia
-    // «a lista acabou» e o robô parava cedo (Embracon: 78 de mais de 1000).
-    const contar = () => pagina.evaluate(() => globalThis.vaiDesignLer.totalDeCartoes());
-    const guardaveis = () => pagina.evaluate(() => globalThis.vaiDesignLer.lerCartoes().length);
-    let vistas = await contar();
-    let semNovas = 0;
-    let motivo = 'a lista acabou';
-    for (;;) {
-      if ((await guardaveis()) >= pedido.maximo) { motivo = `chegou ao máximo pedido (${pedido.maximo})`; break; }
-      if (paginas >= pedido.paginas_restantes) { motivo = 'chegou ao teto de páginas de hoje'; break; }
-      if (semNovas >= 5) break;
-      // Desce até ao fim da lista, devagar (o LinkedIn carrega mais ao chegar lá).
-      await pagina.mouse.move(Math.round(entre(500, 800)), Math.round(entre(300, 600)));
-      await pagina.mouse.wheel(0, Math.round(entre(900, 1400)));
-      await esperar(entre(1500, 3000));
-      await pagina.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-      await esperar(entre(3000, 7000));
-      // O único botão em que o robô carrega: «Mostrar mais resultados».
-      const carregou = await pagina.evaluate(() => {
-        const b = globalThis.vaiDesignLer.botaoMostrarMais();
-        if (!b) return false;
-        b.scrollIntoView({ block: 'center' });
-        b.click();
-        return true;
-      });
-      if (carregou) {
-        paginas++;
-        await esperar(entre(4000, 8000));
+    const lidas = new Map();
+    const juntar = async () => {
+      for (const p of await pagina.evaluate(() => globalThis.vaiDesignLer.lerCartoes())) {
+        if (!lidas.has(p.perfil_url)) lidas.set(p.perfil_url, p);
       }
-      const problemaAMeio = await problemaDaConta(pagina);
-      if (problemaAMeio) return { problema: problemaAMeio, paginas };
-      const agora = await contar();
-      semNovas = agora > vistas ? 0 : semNovas + 1;
-      vistas = agora;
-    }
-    log(`Parou (${motivo}): ${vistas} cartões na página, ${paginas} página(s) carregada(s).`);
+    };
+
+    // Desce a lista da página aberta até ao fim, devagar. Conta TODOS os cartões
+    // (também os «Membro do LinkedIn», que não se guardam): se só contasse os que
+    // têm nome, uma série de cartões fora da rede parecia «a lista acabou».
+    const rolar = async (voltasSemNovas) => {
+      const contar = () => pagina.evaluate(() => globalThis.vaiDesignLer.totalDeCartoes());
+      let vistas = await contar();
+      let semNovas = 0;
+      let motivo = 'a lista acabou';
+      for (;;) {
+        await juntar();
+        if (lidas.size >= pedido.maximo) { motivo = `chegou ao máximo pedido (${pedido.maximo})`; break; }
+        if (paginas >= pedido.paginas_restantes) { motivo = 'chegou ao teto de páginas de hoje'; break; }
+        if (semNovas >= voltasSemNovas) break;
+        await pagina.mouse.move(Math.round(entre(500, 800)), Math.round(entre(300, 600)));
+        await pagina.mouse.wheel(0, Math.round(entre(900, 1400)));
+        await esperar(entre(1500, 3000));
+        await pagina.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await esperar(entre(3000, 7000));
+        // O único botão em que o robô carrega: «Mostrar mais resultados».
+        const carregou = await pagina.evaluate(() => {
+          const b = globalThis.vaiDesignLer.botaoMostrarMais();
+          if (!b) return false;
+          b.scrollIntoView({ block: 'center' });
+          b.click();
+          return true;
+        });
+        if (carregou) {
+          paginas++;
+          await esperar(entre(4000, 8000));
+        }
+        const problemaAMeio = await problemaDaConta(pagina);
+        if (problemaAMeio) return { problema: problemaAMeio };
+        const agora = await contar();
+        semNovas = agora > vistas ? 0 : semNovas + 1;
+        vistas = agora;
+      }
+      return { vistas, motivo };
+    };
+
+    const base = await rolar(5);
+    if (base.problema) return { problema: base.problema, paginas };
+    // Diagnóstico, sem dados de pessoas: os textos dos botões do separador.
+    const botoes = await pagina.evaluate(() =>
+      [...new Set([...document.querySelectorAll('main button')]
+        .map((b) => (b.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 30))
+        .filter(Boolean))].slice(0, 12));
+    log(`Parou (${base.motivo}): ${base.vistas} cartões na página, ${paginas} página(s). Botões: ${botoes.join(' | ')}`);
 
     const empresa = await pagina.evaluate(() => globalThis.vaiDesignLer.lerEmpresa());
-    const pessoas = (await pagina.evaluate(() => globalThis.vaiDesignLer.lerCartoes())).slice(
-      0,
-      pedido.maximo,
-    );
+
+    // Por fatias: o LinkedIn só mostra ~80 pessoas no separador de uma empresa
+    // grande. A pesquisa DO PRÓPRIO separador (?keywords=) mostra outras. Só
+    // palavras de cargo e de área escolhidas pelo Bruno; nunca abre perfis.
+    for (const palavra of pedido.palavras || []) {
+      if (lidas.size >= pedido.maximo || paginas >= pedido.paginas_restantes) break;
+      const antes = lidas.size;
+      await esperar(entre(6000, 12000));
+      const fatia = `${url}?keywords=${encodeURIComponent(palavra)}`;
+      await pagina.goto(fatia, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      paginas++;
+      await esperar(entre(5000, 9000));
+      const problemaDaFatia = await problemaDaConta(pagina);
+      if (problemaDaFatia) return { problema: problemaDaFatia, paginas };
+      if (!/\/company\/[^/]+\/people/i.test(new URL(pagina.url()).pathname)) continue;
+      await pagina.addScriptTag({ content: LER_JS });
+      const r = await rolar(3);
+      if (r.problema) return { problema: r.problema, paginas };
+      log(`[fatia «${palavra}»] ${lidas.size - antes} novas (${r.motivo}).`);
+    }
+    const pessoas = [...lidas.values()].slice(0, pedido.maximo);
 
     // O separador «Pessoas» quase nunca mostra o site da empresa, e sem site
     // não há e-mails. Então abre a página «Sobre» da MESMA empresa e lê só o
