@@ -1285,6 +1285,14 @@ perguntar «o que falta fazer», responde-se daqui. Quem terminar um item risca-
     g. A busca de e-mails pelo LinkedIn na versão para vender (item 11 e «VERSÃO PARA VENDER»
        no planeamento) faz parte desta tarefa.
     Primeiro passo: um documento com as opções de cada tópico para o Bruno decidir.
+- RESERVA DA BASE CNPJ COMPLETA — PARA FAZER DEPOIS (pedido do dono, 01/01/2027). Guardar de
+  graça uma cópia de TODA a base da Receita (todos os estados, todos os ramos, ativas e
+  fechadas), como reserva, para não depender da Receita. Guardar os ZIP originais (~7 GB;
+  descompactada passa de 30 GB e aberta numa base de dados de 60 GB, por isso NÃO abrir tudo):
+  uma cópia no disco da VPS (cabe no livre) e outra no Cloudflare R2 (10 GB grátis). Atualizar
+  de 2 em 2 meses, como a importação, e guardar só a versão mais recente, para ficar dentro
+  do grátis. Com a reserva, o importador pode voltar a trazer qualquer estado ou ramo a partir
+  dos ficheiros guardados. Não começar sem o Bruno pedir.
 - Base de empresas de Portugal — PESQUISA FEITA (ver docs/base-empresas-portugal.md). PARADO a 22/12/2026: o Bruno não gostou de nenhuma das opções (recusou a Racius, «pagar 30 € e não ter telefone nem e-mail», e as listas pagas). Não avançar sem ele pedir.
 
 **Regras que valem para tudo:** nada sai para clientes (mensagens, e-mails, propostas,
